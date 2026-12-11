@@ -17,6 +17,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /co_so_kinh_doanh/{id} {
+      allow read, write: if false;
+    }
+
     match /audit_logs/{logId} {
       allow read, write: if false;
     }

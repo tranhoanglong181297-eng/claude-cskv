@@ -1,0 +1,113 @@
+"use client"
+
+import type { ColumnFiltersState } from "@tanstack/react-table"
+
+import { RecordPage } from "@/components/records/record-page"
+import type { FormField } from "@/components/records/record-form-dialog"
+
+import { coSoService } from "../services/co-so-services"
+import {
+  DIEU_KIEN_ANTT,
+  LOAI_NGANH_ANTT,
+  TRANG_THAI_CO_SO,
+  coSoInputSchema,
+  type CoSo,
+} from "../services/types/co-so-types"
+import { coSoColumns } from "./columns"
+
+const conditional = {
+  visibleWhen: (values: Record<string, string | boolean>) =>
+    Boolean(values.coDieuKienAntt),
+}
+
+const fields: FormField[] = [
+  { name: "tenCoSo", label: "Tên cơ sở", type: "text", required: true },
+  { name: "chuCoSo", label: "Chủ cơ sở", type: "text", required: true },
+  {
+    name: "soDienThoai",
+    label: "Số điện thoại",
+    type: "text",
+    required: true,
+  },
+  { name: "toDanPho", label: "Tổ dân phố", type: "number", required: true },
+  {
+    name: "diaChi",
+    label: "Địa chỉ",
+    type: "text",
+    required: true,
+    wide: true,
+  },
+  { name: "nganhNghe", label: "Ngành nghề", type: "text", required: true },
+  {
+    name: "trangThai",
+    label: "Trạng thái",
+    type: "select",
+    options: TRANG_THAI_CO_SO,
+    required: true,
+  },
+  {
+    name: "coDieuKienAntt",
+    label: "Thuộc ngành nghề kinh doanh có điều kiện về ANTT",
+    type: "switch",
+    wide: true,
+  },
+  {
+    name: "loaiNganhAntt",
+    label: "Loại ngành nghề ANTT",
+    type: "select",
+    options: LOAI_NGANH_ANTT,
+    required: true,
+    ...conditional,
+  },
+  {
+    name: "soGiayChungNhan",
+    label: "Số giấy chứng nhận đủ điều kiện ANTT",
+    type: "text",
+    ...conditional,
+  },
+  { name: "ngayCap", label: "Ngày cấp", type: "date", ...conditional },
+]
+
+const filters = () => [
+  {
+    columnId: "antt",
+    allLabel: "Tất cả cơ sở",
+    options: DIEU_KIEN_ANTT,
+  },
+  {
+    columnId: "loaiNganhAntt",
+    allLabel: "Tất cả loại ngành nghề",
+    options: LOAI_NGANH_ANTT,
+  },
+  {
+    columnId: "trangThai",
+    allLabel: "Tất cả trạng thái",
+    options: TRANG_THAI_CO_SO,
+  },
+]
+
+const toRows = (records: CoSo[]) => records
+
+export function CoSoView({
+  initialFilters,
+}: {
+  initialFilters: ColumnFiltersState
+}) {
+  return (
+    <RecordPage
+      title="Cơ sở kinh doanh"
+      description="Cơ sở kinh doanh trên địa bàn, gồm cả ngành nghề kinh doanh có điều kiện về ANTT."
+      noun="cơ sở"
+      service={coSoService}
+      schema={coSoInputSchema}
+      fields={fields}
+      defaultValues={{ trangThai: "dang_hoat_dong", coDieuKienAntt: false }}
+      columns={coSoColumns}
+      toRows={toRows}
+      filters={filters}
+      search={{ columnId: "tenCoSo", placeholder: "Tìm theo tên cơ sở" }}
+      initialFilters={initialFilters}
+      recordLabel={(record) => record.tenCoSo}
+    />
+  )
+}

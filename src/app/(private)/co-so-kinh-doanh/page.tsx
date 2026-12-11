@@ -1,0 +1,24 @@
+import { toColumnFilters, type SearchParams } from "@/lib/search-params"
+import { CoSoView } from "@/modules/co-so-kinh-doanh/components/co-so-view"
+import {
+  DIEU_KIEN_ANTT,
+  LOAI_NGANH_ANTT,
+  TRANG_THAI_CO_SO,
+} from "@/modules/co-so-kinh-doanh/services/types/co-so-types"
+
+export const metadata = { title: "Cơ sở kinh doanh" }
+
+export default async function CoSoKinhDoanhPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>
+}) {
+  const filters = toColumnFilters(await searchParams, {
+    antt: DIEU_KIEN_ANTT,
+    loaiNganhAntt: LOAI_NGANH_ANTT,
+    trangThai: TRANG_THAI_CO_SO,
+  })
+
+  // The key resets the table when only the query string changes.
+  return <CoSoView key={JSON.stringify(filters)} initialFilters={filters} />
+}

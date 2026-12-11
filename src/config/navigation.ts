@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Settings,
   ShieldAlert,
+  Store,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -37,7 +38,10 @@ export const navGroups: NavGroup[] = [
   },
   {
     label: "Dữ liệu khu phố",
-    items: [{ title: "Đối tượng", url: "/doi-tuong", icon: ShieldAlert }],
+    items: [
+      { title: "Đối tượng", url: "/doi-tuong", icon: ShieldAlert },
+      { title: "Cơ sở kinh doanh", url: "/co-so-kinh-doanh", icon: Store },
+    ],
   },
   {
     label: "Ứng dụng",
