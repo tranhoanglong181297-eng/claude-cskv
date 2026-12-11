@@ -7,6 +7,7 @@ import { DataTableColumnHeader } from "@/components/data-table/column-header"
 import { formatDate, labelOf } from "@/lib/format"
 
 import {
+  LOAI_HINH_CO_SO,
   LOAI_NGANH_ANTT,
   TRANG_THAI_CO_SO,
   type CoSo,
@@ -34,6 +35,12 @@ export const coSoColumns: ColumnDef<CoSo>[] = [
     )),
     filterFn: "includesString",
     enableHiding: false,
+  },
+  {
+    ...column("loaiHinh", "Loại hình", (r) =>
+      labelOf(LOAI_HINH_CO_SO, r.loaiHinh)
+    ),
+    filterFn: "equalsString",
   },
   column("chuCoSo", "Chủ cơ sở"),
   column("soDienThoai", "Số điện thoại"),

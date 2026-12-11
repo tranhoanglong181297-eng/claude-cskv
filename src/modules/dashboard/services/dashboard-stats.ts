@@ -33,6 +33,7 @@ export type DashboardStats = {
 const emptyCount = (): CountByLoai => ({
   ma_tuy: 0,
   hinh_su: 0,
+  kinh_te: 0,
   thi_hanh_an_cong_dong: 0,
 })
 

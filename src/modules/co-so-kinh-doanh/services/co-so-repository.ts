@@ -2,11 +2,21 @@
 import { createRepository } from "@/lib/firebase/repository"
 
 import { coSoMockData } from "./co-so-mock-data"
-import type { CoSo } from "./types/co-so-types"
+import { withLoaiHinh, type CoSo } from "./types/co-so-types"
 
 export const CO_SO_COLLECTION = "co_so_kinh_doanh"
 
-export const coSoRepository = createRepository<CoSo>({
+const repository = createRepository<CoSo>({
   collection: CO_SO_COLLECTION,
   mockData: () => structuredClone(coSoMockData),
 })
+
+// Records read from storage may predate loaiHinh.
+export const coSoRepository: typeof repository = {
+  ...repository,
+  list: async (options) => (await repository.list(options)).map(withLoaiHinh),
+  getById: async (id) => {
+    const record = await repository.getById(id)
+    return record ? withLoaiHinh(record) : null
+  },
+}

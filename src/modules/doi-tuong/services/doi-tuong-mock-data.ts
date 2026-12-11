@@ -37,6 +37,11 @@ const rows: Row[] = [
   ["Kiều Quang Vinh", 1997, "nam", 8, "ma_tuy", "dang_quan_ly", "2026-07-22"],
   ["Tạ Thị Ngọc", 1989, "nu", 8, "thi_hanh_an_cong_dong", "da_ket_thuc", "2024-05-03"],
   ["Lâm Chí Thành", 1986, "nam", 8, "hinh_su", "dang_quan_ly", "2026-09-29"],
+  ["Trịnh Văn Khoa", 1981, "nam", 1, "kinh_te", "dang_quan_ly", "2025-04-21"],
+  ["Đinh Thị Hạnh", 1984, "nu", 2, "kinh_te", "dang_quan_ly", "2026-06-30"],
+  ["La Quốc Việt", 1990, "nam", 4, "kinh_te", "da_ket_thuc", "2023-10-12"],
+  ["Nguyễn Hữu Phước", 1977, "nam", 5, "kinh_te", "dang_quan_ly", "2025-11-08"],
+  ["Trần Kim Oanh", 1992, "nu", 7, "kinh_te", "dang_quan_ly", "2026-10-03"],
 ]
 
 export const doiTuongMockData: DoiTuong[] = doiTuongSchema.array().parse(

@@ -3,6 +3,7 @@ import { z } from "zod"
 export const LOAI_DOI_TUONG = [
   { value: "ma_tuy", label: "Ma túy" },
   { value: "hinh_su", label: "Hình sự" },
+  { value: "kinh_te", label: "Kinh tế" },
   { value: "thi_hanh_an_cong_dong", label: "Thi hành án cộng đồng" },
 ] as const
 
@@ -42,7 +43,7 @@ export const doiTuongInputSchema = z.object({
     .int("Tổ dân phố phải là số nguyên")
     .min(1, "Tổ dân phố phải từ 1 trở lên")
     .max(999, "Tổ dân phố không hợp lệ"),
-  loai: z.enum(["ma_tuy", "hinh_su", "thi_hanh_an_cong_dong"], {
+  loai: z.enum(["ma_tuy", "hinh_su", "kinh_te", "thi_hanh_an_cong_dong"], {
     error: "Vui lòng chọn loại đối tượng",
   }),
   tinhTrang: z.enum(["dang_quan_ly", "da_ket_thuc"], {

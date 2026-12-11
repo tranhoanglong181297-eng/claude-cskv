@@ -8,6 +8,9 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import { LOAI_HINH_CO_SO } from "@/modules/co-so-kinh-doanh/services/types/co-so-types"
+import { LOAI_DOI_TUONG } from "@/modules/doi-tuong/services/types/doi-tuong-types"
+
 export type NavItem = {
   title: string
   url: string
@@ -38,8 +41,30 @@ export const navGroups: NavGroup[] = [
   {
     label: "Dữ liệu khu phố",
     items: [
-      { title: "Đối tượng", url: "/doi-tuong", icon: ShieldAlert },
-      { title: "Cơ sở kinh doanh", url: "/co-so-kinh-doanh", icon: Store },
+      {
+        title: "Đối tượng",
+        url: "/doi-tuong",
+        icon: ShieldAlert,
+        items: [
+          { title: "Tất cả đối tượng", url: "/doi-tuong" },
+          ...LOAI_DOI_TUONG.map((loai) => ({
+            title: loai.label,
+            url: `/doi-tuong?loai=${loai.value}`,
+          })),
+        ],
+      },
+      {
+        title: "Cơ sở kinh doanh",
+        url: "/co-so-kinh-doanh",
+        icon: Store,
+        items: [
+          { title: "Tất cả cơ sở", url: "/co-so-kinh-doanh" },
+          ...LOAI_HINH_CO_SO.map((loai) => ({
+            title: loai.label,
+            url: `/co-so-kinh-doanh?loaiHinh=${loai.value}`,
+          })),
+        ],
+      },
       { title: "Dân cư", url: "/dan-cu", icon: House },
     ],
   },

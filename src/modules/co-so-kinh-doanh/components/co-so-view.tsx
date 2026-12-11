@@ -8,6 +8,7 @@ import type { FormField } from "@/components/records/record-form-dialog"
 import { coSoService } from "../services/co-so-services"
 import {
   DIEU_KIEN_ANTT,
+  LOAI_HINH_CO_SO,
   LOAI_NGANH_ANTT,
   TRANG_THAI_CO_SO,
   coSoInputSchema,
@@ -17,7 +18,7 @@ import { coSoColumns } from "./columns"
 
 const conditional = {
   visibleWhen: (values: Record<string, string | boolean>) =>
-    Boolean(values.coDieuKienAntt),
+    values.loaiHinh === "co_dkantt",
 }
 
 const fields: FormField[] = [
@@ -46,9 +47,11 @@ const fields: FormField[] = [
     required: true,
   },
   {
-    name: "coDieuKienAntt",
-    label: "Thuộc ngành nghề kinh doanh có điều kiện về ANTT",
-    type: "switch",
+    name: "loaiHinh",
+    label: "Loại hình cơ sở",
+    type: "select",
+    options: LOAI_HINH_CO_SO,
+    required: true,
     wide: true,
   },
   {
@@ -70,8 +73,13 @@ const fields: FormField[] = [
 
 const filters = () => [
   {
+    columnId: "loaiHinh",
+    allLabel: "Tất cả loại hình",
+    options: LOAI_HINH_CO_SO,
+  },
+  {
     columnId: "antt",
-    allLabel: "Tất cả cơ sở",
+    allLabel: "Tất cả điều kiện ANTT",
     options: DIEU_KIEN_ANTT,
   },
   {
@@ -101,7 +109,7 @@ export function CoSoView({
       service={coSoService}
       schema={coSoInputSchema}
       fields={fields}
-      defaultValues={{ trangThai: "dang_hoat_dong", coDieuKienAntt: false }}
+      defaultValues={{ trangThai: "dang_hoat_dong" }}
       columns={coSoColumns}
       toRows={toRows}
       filters={filters}

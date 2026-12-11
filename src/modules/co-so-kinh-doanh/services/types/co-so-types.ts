@@ -1,5 +1,13 @@
 import { z } from "zod"
 
+/** Business type: every business has exactly one. */
+export const LOAI_HINH_CO_SO = [
+  { value: "co_dkantt", label: "CSKD có ĐKANTT" },
+  { value: "nha_tro", label: "Nhà trọ" },
+  { value: "nha_nguyen_can", label: "Nhà thuê nguyên căn" },
+  { value: "khac", label: "CSKD khác" },
+] as const
+
 export const LOAI_NGANH_ANTT = [
   { value: "cam_do", label: "Cầm đồ" },
   { value: "karaoke_vu_truong", label: "Karaoke / Vũ trường" },
@@ -37,7 +45,9 @@ const coSoBaseSchema = z.object({
     .min(1, "Tổ dân phố phải từ 1 trở lên")
     .max(999, "Tổ dân phố không hợp lệ"),
   nganhNghe: z.string().trim().min(1, "Vui lòng nhập ngành nghề"),
-  coDieuKienAntt: z.boolean({ error: "Vui lòng chọn có/không điều kiện ANTT" }),
+  loaiHinh: z.enum(["co_dkantt", "nha_tro", "nha_nguyen_can", "khac"], {
+    error: "Vui lòng chọn loại hình cơ sở",
+  }),
   loaiNganhAntt: z
     .enum(
       [
@@ -62,12 +72,13 @@ const coSoBaseSchema = z.object({
 })
 
 /**
- * Create / full-record validation. Conditional businesses need a type; the
- * others have the ANTT fields cleared.
+ * Create / full-record validation. coDieuKienAntt is derived from loaiHinh.
+ * Conditional businesses need a business line; the others have the ANTT fields
+ * cleared.
  */
 export const coSoInputSchema = coSoBaseSchema
   .superRefine((value, ctx) => {
-    if (value.coDieuKienAntt && !value.loaiNganhAntt) {
+    if (value.loaiHinh === "co_dkantt" && !value.loaiNganhAntt) {
       ctx.addIssue({
         code: "custom",
         path: ["loaiNganhAntt"],
@@ -76,10 +87,11 @@ export const coSoInputSchema = coSoBaseSchema
     }
   })
   .transform((value) =>
-    value.coDieuKienAntt
-      ? value
+    value.loaiHinh === "co_dkantt"
+      ? { ...value, coDieuKienAntt: true }
       : {
           ...value,
+          coDieuKienAntt: false,
           loaiNganhAntt: "" as const,
           soGiayChungNhan: "",
           ngayCap: "",
@@ -91,6 +103,7 @@ export const coSoUpdateSchema = coSoBaseSchema.partial()
 
 export const coSoSchema = coSoBaseSchema.extend({
   id: z.string(),
+  coDieuKienAntt: z.boolean(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
   createdBy: z.string().optional(),
@@ -100,3 +113,13 @@ export const coSoSchema = coSoBaseSchema.extend({
 
 export type CoSoInput = z.infer<typeof coSoInputSchema>
 export type CoSo = z.infer<typeof coSoSchema>
+
+/**
+ * Fill loaiHinh on records saved before it existed, and keep coDieuKienAntt in
+ * step with it.
+ */
+export function withLoaiHinh(record: CoSo): CoSo {
+  const loaiHinh =
+    record.loaiHinh || (record.coDieuKienAntt ? "co_dkantt" : "khac")
+  return { ...record, loaiHinh, coDieuKienAntt: loaiHinh === "co_dkantt" }
+}
