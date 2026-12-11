@@ -55,7 +55,15 @@ export async function parseBody<S extends z.ZodType>(
     return { response: fail("Dữ liệu gửi lên không phải JSON hợp lệ", 400) }
   }
 
-  const parsed = schema.safeParse(body)
+  return validate(body, schema)
+}
+
+/** Validate a value. Returns the data or a 400 response. */
+export function validate<S extends z.ZodType>(
+  value: unknown,
+  schema: S
+): { data: z.infer<S> } | { response: NextResponse } {
+  const parsed = schema.safeParse(value)
   if (!parsed.success) {
     const flattened = parsed.error.flatten() as {
       fieldErrors: ApiErrors
