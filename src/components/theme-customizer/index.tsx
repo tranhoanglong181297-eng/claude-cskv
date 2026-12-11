@@ -107,7 +107,7 @@ export function ThemeCustomizer({ open, onOpenChange }: ThemeCustomizerProps) {
                 <Settings className="h-4 w-4" />
               </div>
               <SheetTitle className="text-lg font-semibold">
-                Customizer
+                Tùy chỉnh giao diện
               </SheetTitle>
               <div className="ml-auto flex items-center gap-2">
                 <Button
@@ -129,7 +129,7 @@ export function ThemeCustomizer({ open, onOpenChange }: ThemeCustomizerProps) {
               </div>
             </div>
             <SheetDescription className="text-sm text-muted-foreground sr-only">
-              Customize the them and layout of your dashboard.
+              Tùy chỉnh màu sắc và bố cục giao diện.
             </SheetDescription>
           </SheetHeader>
 
@@ -155,8 +155,8 @@ export function ThemeCustomizer({ open, onOpenChange }: ThemeCustomizerProps) {
                   </TabsTrigger>
                 </TabsList>
                 {/* <TabsList className="grid w-full grid-cols-2 rounded-none h-12 p-1.5">
-                  <TabsTrigger value="theme" className="cursor-pointer data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Palette className="h-4 w-4 mr-1" /> Theme</TabsTrigger>
-                  <TabsTrigger value="layout" className="cursor-pointer data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Layout className="h-4 w-4 mr-1" /> Layout</TabsTrigger>
+                  <TabsTrigger value="theme" className="cursor-pointer data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Palette className="h-4 w-4 mr-1" /> Màu sắc</TabsTrigger>
+                  <TabsTrigger value="layout" className="cursor-pointer data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Layout className="h-4 w-4 mr-1" /> Bố cục</TabsTrigger>
                 </TabsList> */}
               </div>
 
@@ -195,8 +195,8 @@ export function ThemeCustomizerTrigger({ onClick }: { onClick: () => void }) {
       size="icon"
       variant="ghost"
       className={cn("h-9 w-9 cursor-pointer")}
-      title="Theme color"
-      aria-label="Theme color"
+      title="Tùy chỉnh giao diện"
+      aria-label="Tùy chỉnh giao diện"
     >
       <Palette className="h-4 w-4" />
     </Button>

@@ -27,8 +27,8 @@ export function UserDataTablePagination<TData>({
   return (
     <div className="flex items-center justify-between px-2">
       <div className="flex-1 text-sm text-muted-foreground hidden lg:block">
-        {table.getFilteredSelectedRowModel().rows.length} of{" "}
-        {table.getFilteredRowModel().rows.length} hàng được chọn.
+        Đã chọn {table.getFilteredSelectedRowModel().rows.length}/
+        {table.getFilteredRowModel().rows.length} dòng.
       </div>
       <div className="flex items-center space-x-6 lg:space-x-8">
         <div className="flex items-center space-x-2">

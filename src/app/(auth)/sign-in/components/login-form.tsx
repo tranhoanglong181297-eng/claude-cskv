@@ -31,8 +31,8 @@ import {
 } from "@/components/ui/form"
 
 const loginFormSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().email("Email không hợp lệ"),
+  password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự"),
 })
 
 type LoginFormValues = z.infer<typeof loginFormSchema>
@@ -46,8 +46,8 @@ export function LoginForm({
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: {
-      email: "admin@claudecode.ai",
-      password: "123456789",
+      email: "",
+      password: "",
     },
   })
 
@@ -111,9 +111,9 @@ export function LoginForm({
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">Welcome back</CardTitle>
+          <CardTitle className="text-xl">Đăng nhập</CardTitle>
           <CardDescription>
-            Enter your email below to login to your account
+            Nhập email và mật khẩu để đăng nhập hệ thống
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -130,7 +130,7 @@ export function LoginForm({
                         <FormControl>
                           <Input
                             type="email"
-                            placeholder="admin@claudecode.ai"
+                            placeholder="email@vidu.com"
                             {...field}
                           />
                         </FormControl>
@@ -144,12 +144,12 @@ export function LoginForm({
                     render={({ field }) => (
                       <FormItem>
                         <div className="flex items-center">
-                          <FormLabel>Password</FormLabel>
+                          <FormLabel>Mật khẩu</FormLabel>
                           <a
                             href="/forgot-password"
                             className="ml-auto text-sm underline-offset-4 hover:underline"
                           >
-                            Forgot your password?
+                            Quên mật khẩu?
                           </a>
                         </div>
                         <FormControl>
@@ -169,7 +169,7 @@ export function LoginForm({
                     className="w-full cursor-pointer"
                     disabled={isLoading}
                   >
-                    {form.formState.isSubmitting ? "Logging in..." : "Login"}
+                    {form.formState.isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
                   </Button>
 
                   <Button
@@ -185,13 +185,13 @@ export function LoginForm({
                         fill="currentColor"
                       />
                     </svg>
-                    {isGoogleLoading ? "Logging in..." : "Login with Google"}
+                    {isGoogleLoading ? "Đang đăng nhập..." : "Đăng nhập bằng Google"}
                   </Button>
                 </div>
                 <div className="text-center text-sm">
-                  Don&apos;t have an account?{" "}
+                  Chưa có tài khoản?{" "}
                   <a href="/sign-up" className="underline underline-offset-4">
-                    Sign up
+                    Đăng ký
                   </a>
                 </div>
               </div>
@@ -200,8 +200,7 @@ export function LoginForm({
         </CardContent>
       </Card>
       <div className="text-muted-foreground *:[a]:hover:text-primary text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
+        Hệ thống dành cho cán bộ được cấp quyền. Mọi thao tác đều được ghi nhật ký.
       </div>
     </div>
   )

@@ -354,7 +354,7 @@ export default function DocumentPage() {
       <div className="md:hidden px-4 md:px-6">
         <div className="flex items-center justify-center h-96 border rounded-lg bg-muted/20">
           <div className="text-center p-8">
-            <h3 className="text-lg font-semibold mb-2">Documents Dashboard</h3>
+            <h3 className="text-lg font-semibold mb-2">Quản lý tài liệu</h3>
             <p className="text-muted-foreground">
               Vui lòng sử dụng màn hình lớn hơn để xem đầy đủ giao diện quản lý
               tài liệu.

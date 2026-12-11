@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { Plus } from "lucide-react"
-import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -28,28 +27,25 @@ import {
   services,
   statuses,
 } from "@/modules/customers/services/customer-mock-data"
-import type { Customer } from "@/modules/customers/services/types/customer-types"
+import {
+  customerInputSchema,
+  type CustomerInput,
+} from "@/modules/customers/services/types/customer-types"
+import { ApiError, getErrorMessage } from "@/lib/api/client"
+import { cn } from "@/lib/utils"
 
-// Extended customer schema for the form
-const customerFormSchema = z.object({
-  id: z.string(),
-  fullName: z.string().min(2, "Full name must be at least 2 characters"),
-  email: z.email("Invalid email address"),
-  phoneNumber: z
-    .string()
-    .min(10, "Phone number must be at least 10 characters")
-    .max(20, "Phone number must not exceed 20 characters"),
-  serviceName: z.string().min(1, "Please select a service"),
-  status: z.string(),
-  priority: z.string(),
-  userId: z.string(),
-  createdAt: z.string().optional(),
-})
-
-type CustomerFormData = z.infer<typeof customerFormSchema>
+const EMPTY_FORM: CustomerInput = {
+  fullName: "",
+  email: "",
+  phoneNumber: "",
+  serviceName: "",
+  status: "new",
+  priority: "medium",
+}
 
 interface AddCustomerModalProps {
-  onAddCustomer?: (customer: Customer) => void | Promise<void>
+  /** Persist the customer. Throw (e.g. ApiError) to keep the dialog open. */
+  onAddCustomer?: (customer: CustomerInput) => void | Promise<void>
   trigger?: React.ReactNode
 }
 
@@ -58,103 +54,63 @@ export function AddCustomerModal({
   trigger,
 }: AddCustomerModalProps) {
   const [open, setOpen] = useState(false)
-  const [formData, setFormData] = useState<CustomerFormData>({
-    id: "",
-    fullName: "",
-    email: "",
-    phoneNumber: "",
-    serviceName: "",
-    status: "new",
-    priority: "medium",
-    userId: "",
-  })
+  const [formData, setFormData] = useState<CustomerInput>(EMPTY_FORM)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Generate unique customer ID
-  const generateCustomerId = () => {
-    return `CUS-${Date.now()}`
+  const resetForm = () => {
+    setFormData(EMPTY_FORM)
+    setErrors({})
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Client-side validation (the server validates again).
+    const parsed = customerInputSchema.safeParse(formData)
+    if (!parsed.success) {
+      const fieldErrors: Record<string, string> = {}
+      parsed.error.issues.forEach((issue) => {
+        const key = issue.path[0]
+        if (typeof key === "string" && !fieldErrors[key]) {
+          fieldErrors[key] = issue.message
+        }
+      })
+      setErrors(fieldErrors)
+      return
+    }
+
     setIsSubmitting(true)
-
     try {
-      // Validate form data
-      const validatedData = customerFormSchema.parse({
-        ...formData,
-        id: generateCustomerId(),
-        createdAt: new Date().toISOString(),
-      })
-
-      // Create the customer
-      const newCustomer: Customer = {
-        id: validatedData.id,
-        fullName: validatedData.fullName,
-        email: validatedData.email,
-        phoneNumber: validatedData.phoneNumber,
-        serviceName: validatedData.serviceName,
-        status: validatedData.status,
-        priority: validatedData.priority,
-        userId: validatedData.userId,
-        createdAt: validatedData.createdAt,
-      }
-
-      await onAddCustomer?.(newCustomer)
-
-      // Reset form and close modal
-      setFormData({
-        id: "",
-        fullName: "",
-        email: "",
-        phoneNumber: "",
-        serviceName: "",
-        status: "new",
-        priority: "medium",
-        userId: "",
-      })
-      setErrors({})
+      await onAddCustomer?.(parsed.data)
+      resetForm()
       setOpen(false)
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        const newErrors: Record<string, string> = {}
-        error.issues.forEach((issue) => {
-          if (issue.path[0]) {
-            newErrors[issue.path[0] as string] = issue.message
-          }
-        })
-        setErrors(newErrors)
-      } else {
-        setErrors({
-          root:
-            error instanceof Error
-              ? error.message
-              : "Failed to create customer",
-        })
+      const fieldErrors: Record<string, string> = {}
+      if (error instanceof ApiError && error.errors) {
+        for (const [key, messages] of Object.entries(error.errors)) {
+          if (messages?.[0]) fieldErrors[key] = messages[0]
+        }
       }
+      setErrors({ ...fieldErrors, root: getErrorMessage(error) })
     } finally {
       setIsSubmitting(false)
     }
   }
 
   const handleCancel = () => {
-    setFormData({
-      id: "",
-      fullName: "",
-      email: "",
-      phoneNumber: "",
-      serviceName: "",
-      status: "new",
-      priority: "medium",
-      userId: "",
-    })
-    setErrors({})
+    resetForm()
     setOpen(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next) resetForm()
+      }}
+    >
       <DialogTrigger asChild>
         {trigger || (
           <Button
@@ -164,16 +120,15 @@ export function AddCustomerModal({
             className="cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            Add Customer
+            Thêm khách hàng
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[525px]">
         <DialogHeader>
-          <DialogTitle>Add New Customer</DialogTitle>
+          <DialogTitle>Thêm khách hàng mới</DialogTitle>
           <DialogDescription>
-            Create a new customer record. The customer will be linked to your
-            account (RLS).
+            Nhập thông tin khách hàng. Dữ liệu được lưu trên máy chủ.
           </DialogDescription>
         </DialogHeader>
 
@@ -184,15 +139,15 @@ export function AddCustomerModal({
 
           {/* Full Name */}
           <div className="space-y-2">
-            <Label htmlFor="fullName">Full Name *</Label>
+            <Label htmlFor="fullName">Họ và tên *</Label>
             <Input
               id="fullName"
-              placeholder="Enter customer full name..."
+              placeholder="Nhập họ và tên khách hàng..."
               value={formData.fullName}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, fullName: e.target.value }))
               }
-              className={errors.fullName ? "border-red-500" : ""}
+              className={cn(errors.fullName && "border-red-500")}
             />
             {errors.fullName && (
               <p className="text-sm text-red-500">{errors.fullName}</p>
@@ -206,12 +161,12 @@ export function AddCustomerModal({
               <Input
                 id="email"
                 type="email"
-                placeholder="customer@example.com"
+                placeholder="khachhang@vidu.com"
                 value={formData.email}
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, email: e.target.value }))
                 }
-                className={errors.email ? "border-red-500" : ""}
+                className={cn(errors.email && "border-red-500")}
               />
               {errors.email && (
                 <p className="text-sm text-red-500">{errors.email}</p>
@@ -219,7 +174,7 @@ export function AddCustomerModal({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="phoneNumber">Phone Number *</Label>
+              <Label htmlFor="phoneNumber">Số điện thoại *</Label>
               <Input
                 id="phoneNumber"
                 placeholder="0901234567"
@@ -230,7 +185,7 @@ export function AddCustomerModal({
                     phoneNumber: e.target.value,
                   }))
                 }
-                className={errors.phoneNumber ? "border-red-500" : ""}
+                className={cn(errors.phoneNumber && "border-red-500")}
               />
               {errors.phoneNumber && (
                 <p className="text-sm text-red-500">{errors.phoneNumber}</p>
@@ -241,7 +196,7 @@ export function AddCustomerModal({
           {/* Service & Status - Side by Side */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="serviceName">Service *</Label>
+              <Label htmlFor="serviceName">Dịch vụ *</Label>
               <Select
                 value={formData.serviceName}
                 onValueChange={(value) =>
@@ -249,7 +204,7 @@ export function AddCustomerModal({
                 }
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select service" />
+                  <SelectValue placeholder="Chọn dịch vụ" />
                 </SelectTrigger>
                 <SelectContent>
                   {services.map((service) => (
@@ -265,7 +220,7 @@ export function AddCustomerModal({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="status">Status</Label>
+              <Label htmlFor="status">Trạng thái</Label>
               <Select
                 value={formData.status}
                 onValueChange={(value) =>
@@ -273,7 +228,7 @@ export function AddCustomerModal({
                 }
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select status" />
+                  <SelectValue placeholder="Chọn trạng thái" />
                 </SelectTrigger>
                 <SelectContent>
                   {statuses.map((status) => (
@@ -294,7 +249,7 @@ export function AddCustomerModal({
           {/* Priority */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="priority">Priority</Label>
+              <Label htmlFor="priority">Mức ưu tiên</Label>
               <Select
                 value={formData.priority}
                 onValueChange={(value) =>
@@ -302,7 +257,7 @@ export function AddCustomerModal({
                 }
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select priority" />
+                  <SelectValue placeholder="Chọn mức ưu tiên" />
                 </SelectTrigger>
                 <SelectContent>
                   {priorities.map((priority) => (
@@ -329,7 +284,7 @@ export function AddCustomerModal({
               className="cursor-pointer"
               disabled={isSubmitting}
             >
-              Cancel
+              Hủy
             </Button>
             <Button
               type="submit"
@@ -337,7 +292,7 @@ export function AddCustomerModal({
               disabled={isSubmitting}
             >
               <Plus className="w-4 h-4 mr-2" />
-              {isSubmitting ? "Creating..." : "Create Customer"}
+              {isSubmitting ? "Đang lưu..." : "Thêm khách hàng"}
             </Button>
           </div>
         </form>

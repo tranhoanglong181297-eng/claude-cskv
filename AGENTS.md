@@ -4,7 +4,7 @@ This file provides guidance to Qoder (qoder.com) when working with code in this 
 
 ## Project Overview
 
-Next.js 16 (App Router, Turbopack) admin dashboard template: TypeScript 5.9, Tailwind CSS v4 (CSS-variable theming), shadcn/ui (`new-york` style), TanStack Table v8, Firebase (Auth + Firestore + Storage + Admin SDK), NextAuth v5 (Credentials), Zustand, react-hook-form + zod, Recharts, sonner, date-fns. UI text and error messages are in **Vietnamese**.
+**claude-cskv — "Khu phố An Lộc"**: neighborhood data management app (business establishments, monitored persons, neighborhood boards) built on a Next.js 16 (App Router, Turbopack) admin dashboard template: TypeScript 5.9, Tailwind CSS v4 (CSS-variable theming), shadcn/ui (`new-york` style), TanStack Table v8, Firebase (Auth + Firestore + Storage + Admin SDK), NextAuth v5 (Credentials), Zustand, react-hook-form + zod, Recharts, sonner, date-fns. ALL user-facing text and error messages must be **Vietnamese** (with diacritics); app name comes from `src/config/site.ts`. See CLAUDE.md for the full conventions.
 
 ## Commands
 
@@ -34,7 +34,7 @@ The auth chain spans five files — understand it before touching any of them:
 2. **NextAuth CredentialsProvider** (`src/auth.ts`) verifies that token server-side via the Firebase REST endpoint `identitytoolkit.googleapis.com/v1/accounts:lookup` (deliberately _not_ firebase-admin, so login works without Admin SDK creds).
 3. **Role loading** (`src/lib/auth/user-access.ts`): `getUserAuthorization()` reads the `users` profile doc + `users_roles` assignments via the **Admin SDK** and returns `{ roles, isAdmin }`. The jwt callback re-fetches roles on every token refresh, so role changes propagate without re-login. `session.user` is augmented with `id`, `roles: string[]`, `isAdmin` (see `src/types/next-auth.d.ts`).
 4. **Route protection** (`src/proxy.ts`): Next.js 16's `proxy` (this repo does **not** use `middleware.ts`). `/api/*` routes are skipped (they self-protect); auth pages redirect logged-in users to `/dashboard`; everything else requires a session; `/admin/*` additionally requires `hasAdminAccess`.
-5. **Permission helpers** (`src/lib/auth/permissions.ts`): `hasAdminAccess()` (admin role `role-admin`, `isAdmin` flag, or hardcoded `ADMIN_EMAIL = admin@claudecode.ai`) and `hasDocumentManagerAccess()` (`role-document-manager`, admins implicit).
+5. **Permission helpers** (`src/lib/auth/permissions.ts`): `hasAdminAccess()` (admin role `role-admin`, `isAdmin` flag, or the super-admin email from the server env var `ADMIN_EMAIL`) and `hasDocumentManagerAccess()` (`role-document-manager`, admins implicit).
 
 `src/auth.config.ts` is the edge-compatible base config (no Firebase imports); `src/auth.ts` extends it with providers — keep this split.
 
@@ -47,7 +47,8 @@ The auth chain spans five files — understand it before touching any of them:
 ## Architecture: Data Layer
 
 - **Read pattern**: `getFirestoreCollection(name, fallback)` / `getFirestoreDocumentCollection` (`src/lib/firebase/firestore-query.ts`) try Firestore and fall back to bundled mock arrays on empty/error, then `JSON.parse(JSON.stringify(...))` to strip Firestore types. Services for newer features (customers, documents) query Firestore directly instead.
-- **No real-time**: never use `onSnapshot`. Client pages seed state from mock data, fetch in `useEffect`, and own mutations via local state + callbacks.
+- **No real-time**: never use `onSnapshot`.
+- **Business data (new convention)**: persisted via internal API routes (`withAuth` in `src/lib/api/route-helpers.ts`) + `createRepository` in `src/lib/firebase/repository.ts` (Admin SDK, soft delete, `audit_logs`). Without Admin credentials (or `DATA_MOCK_MODE="true"`) the repository runs in **mock mode** (in-memory, seeded from mock data). Clients call `src/lib/api/client.ts`. Reference: `customers` module. The read pattern above is legacy (template modules only).
 - **Client vs Admin SDK**: components/pages import only `@/lib/firebase/client` (`client.ts` validates `NEXT_PUBLIC_FIREBASE_*` env at load and throws on missing vars). `@/lib/firebase/admin` is server-only, lazy-init singleton; env priority: split vars (`FIREBASE_ADMIN_PROJECT_ID`/`CLIENT_EMAIL`/`PRIVATE_KEY`, keep `\n` escapes) → `FIREBASE_SERVICE_ACCOUNT_KEY` JSON blob → ADC.
 - Collections are plural snake_case (`tasks`, `users`, `users_roles`, `customers`, `documents`, `folders`). Seed with `serverTimestamp()`.
 
@@ -84,18 +85,18 @@ Runtime CSS-variable injection, not build-time themes:
 
 ## API Route Conventions
 
-Public API routes (`/api/*`) bypass the proxy and self-protect. Every route file declares one `CORS_HEADERS` const, exports an `OPTIONS()` preflight handler returning 204, and responds with `{ success: boolean, message: string, errors?: object }` + `CORS_HEADERS` (status: 201 create, 200 read/update, 400 validation via `zodSchema.safeParse` → `error.flatten().fieldErrors`, 401/403 via `getAdminApiErrorResponse`, 500 server).
+Internal routes (business data) use `withAuth` + `parseBody` + `ok/fail` from `src/lib/api/route-helpers.ts`: no CORS, 401/403/400/404/500, body `{ success, message, data?, errors?, meta: { mode } }`. Public API routes (`/api/*`) bypass the proxy and self-protect. Every route file declares one `CORS_HEADERS` const, exports an `OPTIONS()` preflight handler returning 204, and responds with `{ success: boolean, message: string, errors?: object }` + `CORS_HEADERS` (status: 201 create, 200 read/update, 400 validation via `zodSchema.safeParse` → `error.flatten().fieldErrors`, 401/403 via `getAdminApiErrorResponse`, 500 server).
 
 ## Route Map
 
 - `(auth)` group: `sign-in`, `sign-up`, `forgot-password`, `errors/*` — no sidebar.
-- `(private)` group: `dashboard`, `dashboard-2`, `tasks`, `calendar`, `chat`, `customers`, `documents`, `settings/*`, `admin/users` (role-gated), `resend`, `telegram` — wrapped by a client layout providing sidebar/header/footer + ThemeCustomizer.
+- `(private)` group: `dashboard`, `customers` (sample CRUD module), `documents`, `settings/user`, `settings/appearance`, `admin/users` (role-gated). Hidden from the menu (template code kept): `dashboard-2`, `tasks`, `calendar`, `chat`, `resend`, `telegram`, `settings/account|notifications|connections`. Menu lives in `src/config/navigation.ts` — wrapped by a client layout providing sidebar/header/footer + ThemeCustomizer.
 - `/` is a client redirect to `/dashboard`. There is no landing page and no `(dashboard)` group — always use `(private)`.
 
 ## Environment Variables
 
-See `.env.example`. Client: `NEXT_PUBLIC_FIREBASE_*` (7 vars, validated at boot). Server: `AUTH_SECRET` (NextAuth), `FIREBASE_ADMIN_*` or `FIREBASE_SERVICE_ACCOUNT_KEY`, `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`, `RESEND_API_KEY`.
+See `.env.example`. Client: `NEXT_PUBLIC_FIREBASE_*` (7 vars, validated at boot). Server: `AUTH_SECRET` (NextAuth), `ADMIN_EMAIL`, `DATA_MOCK_MODE`, `FIREBASE_ADMIN_*` or `FIREBASE_SERVICE_ACCOUNT_KEY`, `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`, `RESEND_API_KEY`/`RESEND_FROM_EMAIL`.
 
 ## Adding a Feature
 
-Follow `.claude/skills/nextjs-firebase-feature/SKILL.md` (read it first): zod types → mock data → service (`getFirestoreCollection`) → columns/toolbar/pagination/view-options/row-actions → data table → add modal → optional stat cards → page under `src/app/(private)/<feature>/` → `npx tsc --noEmit`.
+Follow `.claude/skills/nextjs-firebase-feature/SKILL.md` (read it first): zod types (+ input schema) → mock data → repository + API routes (`withAuth`) + client service (`api.*`) + `firestore.rules` deny + menu entry in `src/config/navigation.ts` → columns/toolbar/pagination/view-options/row-actions → data table → add modal → optional stat cards → page under `src/app/(private)/<feature>/` → `npx tsc --noEmit`.

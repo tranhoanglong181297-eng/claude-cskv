@@ -36,7 +36,7 @@ export function getCustomerColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label="Chọn tất cả"
           className="translate-y-[2px] cursor-pointer"
         />
       ),
@@ -44,7 +44,7 @@ export function getCustomerColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label="Chọn dòng"
           className="translate-y-[2px] cursor-pointer"
         />
       ),
@@ -53,18 +53,25 @@ export function getCustomerColumns({
     },
     {
       accessorKey: "id",
+      meta: { label: "Mã" },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="ID" />
+        <DataTableColumnHeader column={column} title="Mã" />
       ),
       cell: ({ row }) => (
-        <div className="w-[90px] font-medium">{row.getValue("id")}</div>
+        <div
+          className="w-[90px] truncate font-medium"
+          title={row.getValue("id")}
+        >
+          {row.getValue("id")}
+        </div>
       ),
       enableHiding: false,
     },
     {
       accessorKey: "fullName",
+      meta: { label: "Họ và tên" },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Full Name" />
+        <DataTableColumnHeader column={column} title="Họ và tên" />
       ),
       cell: ({ row }) => (
         <div className="flex space-x-2">
@@ -76,6 +83,7 @@ export function getCustomerColumns({
     },
     {
       accessorKey: "email",
+      meta: { label: "Email" },
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Email" />
       ),
@@ -87,8 +95,9 @@ export function getCustomerColumns({
     },
     {
       accessorKey: "phoneNumber",
+      meta: { label: "Số điện thoại" },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Phone" />
+        <DataTableColumnHeader column={column} title="Số điện thoại" />
       ),
       cell: ({ row }) => (
         <span className="text-sm">{row.getValue("phoneNumber")}</span>
@@ -96,8 +105,9 @@ export function getCustomerColumns({
     },
     {
       accessorKey: "serviceName",
+      meta: { label: "Dịch vụ" },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Service" />
+        <DataTableColumnHeader column={column} title="Dịch vụ" />
       ),
       cell: ({ row }) => {
         const service = services.find(
@@ -120,8 +130,9 @@ export function getCustomerColumns({
     },
     {
       accessorKey: "status",
+      meta: { label: "Trạng thái" },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Status" />
+        <DataTableColumnHeader column={column} title="Trạng thái" />
       ),
       cell: ({ row }) => {
         const status = statuses.find((s) => s.value === row.getValue("status"))
@@ -145,8 +156,9 @@ export function getCustomerColumns({
     },
     {
       accessorKey: "priority",
+      meta: { label: "Mức ưu tiên" },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Priority" />
+        <DataTableColumnHeader column={column} title="Mức ưu tiên" />
       ),
       cell: ({ row }) => {
         const priority = priorities.find(

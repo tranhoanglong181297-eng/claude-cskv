@@ -45,16 +45,16 @@ export default function AppearanceSettings() {
   return (
     <div className="space-y-6 px-4 lg:px-6">
         <div>
-          <h1 className="text-3xl font-bold">Appearance</h1>
+          <h1 className="text-3xl font-bold">Giao diện</h1>
           <p className="text-muted-foreground">
-            Customize the appearance of the application.
+            Tùy chỉnh giao diện hiển thị của phần mềm.
           </p>
         </div>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             {/* Theme Section */}
-            <h3 className="text-lg font-medium mb-2">Theme</h3>
+            <h3 className="text-lg font-medium mb-2">Chế độ màu</h3>
             <FormField
               control={form.control}
               name="theme"
@@ -87,7 +87,7 @@ export default function AppearanceSettings() {
                                   </div>
                                 </div>
                               </div>
-                              <span className="text-sm font-medium">Light</span>
+                              <span className="text-sm font-medium">Sáng</span>
                             </div>
                           </div>
                         </FormLabel>
@@ -113,7 +113,7 @@ export default function AppearanceSettings() {
                                   </div>
                                 </div>
                               </div>
-                              <span className="text-sm font-medium">Dark</span>
+                              <span className="text-sm font-medium">Tối</span>
                             </div>
                           </div>
                         </FormLabel>
@@ -130,17 +130,17 @@ export default function AppearanceSettings() {
               name="fontFamily"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Font Family</FormLabel>
+                  <FormLabel>Phông chữ</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className="cursor-pointer">
-                        <SelectValue placeholder="Select a font" />
+                        <SelectValue placeholder="Chọn phông chữ" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="inter">Inter</SelectItem>
                       <SelectItem value="roboto">Roboto</SelectItem>
-                      <SelectItem value="system">System Default</SelectItem>
+                      <SelectItem value="system">Mặc định hệ thống</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -152,17 +152,17 @@ export default function AppearanceSettings() {
               name="fontSize"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Font Size</FormLabel>
+                  <FormLabel>Cỡ chữ</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className="cursor-pointer">
-                        <SelectValue placeholder="Select font size" />
+                        <SelectValue placeholder="Chọn cỡ chữ" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="small">Small</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="large">Large</SelectItem>
+                      <SelectItem value="small">Nhỏ</SelectItem>
+                      <SelectItem value="medium">Vừa</SelectItem>
+                      <SelectItem value="large">Lớn</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -176,17 +176,17 @@ export default function AppearanceSettings() {
               name="sidebarWidth"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Sidebar Width</FormLabel>
+                  <FormLabel>Độ rộng thanh bên</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className="cursor-pointer">
-                        <SelectValue placeholder="Select sidebar width" />
+                        <SelectValue placeholder="Chọn độ rộng thanh bên" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="compact">Compact</SelectItem>
-                      <SelectItem value="comfortable">Comfortable</SelectItem>
-                      <SelectItem value="spacious">Spacious</SelectItem>
+                      <SelectItem value="compact">Gọn</SelectItem>
+                      <SelectItem value="comfortable">Thoải mái</SelectItem>
+                      <SelectItem value="spacious">Rộng rãi</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -198,17 +198,17 @@ export default function AppearanceSettings() {
               name="contentWidth"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Content Width</FormLabel>
+                  <FormLabel>Độ rộng nội dung</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className="cursor-pointer">
-                        <SelectValue placeholder="Select content width" />
+                        <SelectValue placeholder="Chọn độ rộng nội dung" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="fixed">Fixed</SelectItem>
-                      <SelectItem value="fluid">Fluid</SelectItem>
-                      <SelectItem value="container">Container</SelectItem>
+                      <SelectItem value="fixed">Cố định</SelectItem>
+                      <SelectItem value="fluid">Co giãn</SelectItem>
+                      <SelectItem value="container">Theo khung</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -218,7 +218,7 @@ export default function AppearanceSettings() {
 
             <div className="flex space-x-2 mt-12">
               <Button type="submit" className="cursor-pointer">
-                Save Preferences
+                Lưu thiết lập
               </Button>
               <Button variant="outline" type="button" className="cursor-pointer">Cancel</Button>
             </div>

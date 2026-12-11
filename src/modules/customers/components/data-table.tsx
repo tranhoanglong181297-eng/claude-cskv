@@ -27,12 +27,12 @@ import {
 
 import { DataTablePagination } from "./data-table-pagination"
 import { DataTableToolbar } from "./data-table-toolbar"
-import type { Customer } from "@/modules/customers/services/types/customer-types"
+import type { CustomerInput } from "@/modules/customers/services/types/customer-types"
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
-  onAddCustomer?: (customer: Customer) => void | Promise<void>
+  onAddCustomer?: (customer: CustomerInput) => void | Promise<void>
   onSeedCustomers?: () => void | Promise<void>
   isSeedingCustomers?: boolean
 }
@@ -125,7 +125,7 @@ export function DataTable<TData, TValue>({
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No results.
+                  Không có dữ liệu.
                 </TableCell>
               </TableRow>
             )}

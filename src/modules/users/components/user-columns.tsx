@@ -26,9 +26,9 @@ import {
 } from "../services/types/user-types"
 
 export const statusOptions = [
-  { value: "active", label: "Active" },
-  { value: "pending", label: "Pending" },
-  { value: "disabled", label: "Disabled" },
+  { value: "active", label: "Hoạt động" },
+  { value: "pending", label: "Chờ duyệt" },
+  { value: "disabled", label: "Vô hiệu hóa" },
 ] as const
 
 export const genderOptions = [
@@ -82,7 +82,7 @@ export function getUserColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label="Chọn tất cả"
           className="translate-y-0.5 cursor-pointer"
         />
       ),
@@ -90,7 +90,7 @@ export function getUserColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label="Chọn dòng"
           className="translate-y-0.5 cursor-pointer"
         />
       ),

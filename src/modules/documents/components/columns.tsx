@@ -62,7 +62,7 @@ export function getDocumentColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label="Chọn tất cả"
           className="translate-y-[2px] cursor-pointer"
         />
       ),
@@ -70,7 +70,7 @@ export function getDocumentColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label="Chọn dòng"
           className="translate-y-[2px] cursor-pointer"
         />
       ),
@@ -81,7 +81,7 @@ export function getDocumentColumns({
       id: "no",
       size: 60,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="No." />
+        <DataTableColumnHeader column={column} title="STT" />
       ),
       cell: ({ row, table }) => (
         <div className="w-12 text-center text-sm text-muted-foreground">

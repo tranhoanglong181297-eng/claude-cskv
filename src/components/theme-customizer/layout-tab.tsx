@@ -34,12 +34,12 @@ export function LayoutTab() {
       <div className="space-y-3">
         {/* Sidebar Variant */}
         <div>
-          <Label className="text-sm font-medium">Sidebar Variant</Label>
+          <Label className="text-sm font-medium">Kiểu thanh bên</Label>
           {sidebarConfig.variant && (
             <p className="text-xs text-muted-foreground mt-1">
-              {sidebarConfig.variant === "sidebar" && "Default: Standard sidebar layout"}
-              {sidebarConfig.variant === "floating" && "Floating: Floating sidebar with border"}
-              {sidebarConfig.variant === "inset" && "Inset: Inset sidebar with rounded corners"}
+              {sidebarConfig.variant === "sidebar" && "Mặc định: thanh bên tiêu chuẩn"}
+              {sidebarConfig.variant === "floating" && "Nổi: thanh bên nổi có viền"}
+              {sidebarConfig.variant === "inset" && "Lồng: thanh bên lồng, bo góc"}
             </p>
           )}
         </div>
@@ -87,7 +87,7 @@ export function LayoutTab() {
       {/* Sidebar Collapsible Mode */}
       <div className="space-y-3">
         <div>
-          <Label className="text-sm font-medium">Sidebar Collapsible Mode</Label>
+          <Label className="text-sm font-medium">Chế độ thu gọn thanh bên</Label>
           {sidebarConfig.collapsible && (
             <p className="text-xs text-muted-foreground mt-1">
               {sidebarConfig.collapsible === "offcanvas" && "Off Canvas: Slides out of view"}
@@ -155,7 +155,7 @@ export function LayoutTab() {
       {/* Sidebar Side */}
       <div className="space-y-3">
         <div>
-          <Label className="text-sm font-medium">Sidebar Position</Label>
+          <Label className="text-sm font-medium">Vị trí thanh bên</Label>
           {sidebarConfig.side && (
             <p className="text-xs text-muted-foreground mt-1">
               {sidebarConfig.side === "left" && "Left: Sidebar positioned on the left side"}

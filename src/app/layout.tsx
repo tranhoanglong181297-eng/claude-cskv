@@ -7,10 +7,14 @@ import { AuthProvider } from "@/components/auth-provider"
 import { inter } from "@/lib/fonts"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
+import { siteConfig } from "@/config/site"
 
 export const metadata: Metadata = {
-  title: "Shadcn Dashboard",
-  description: "A dashboard built with Next.js and shadcn/ui",
+  title: {
+    default: siteConfig.name,
+    template: `%s | ${siteConfig.name}`,
+  },
+  description: siteConfig.description,
 }
 
 export default function RootLayout({
@@ -19,9 +23,9 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${inter.variable} antialiased`}>
+    <html lang="vi" className={`${inter.variable} antialiased`}>
       <body className={inter.className}>
-        <ThemeProvider defaultTheme="system" storageKey="nextjs-ui-theme">
+        <ThemeProvider defaultTheme="system" storageKey="claude-cskv-theme">
           <TooltipProvider>
             <AuthProvider>
               <SidebarConfigProvider>{children}</SidebarConfigProvider>

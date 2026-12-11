@@ -4,6 +4,16 @@ import * as React from "react"
 import type { Row } from "@tanstack/react-table"
 import { MoreHorizontal } from "lucide-react"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -18,7 +28,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -39,6 +48,7 @@ import {
   customerSchema,
   type Customer,
 } from "@/modules/customers/services/types/customer-types"
+import { getErrorMessage } from "@/lib/api/client"
 
 interface DataTableRowActionsProps<TData> {
   row: Row<TData>
@@ -58,6 +68,8 @@ export function DataTableRowActions<TData>({
   const [draft, setDraft] = React.useState<Customer | null>(null)
   const [isSaving, setIsSaving] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = React.useState(false)
+  const [isDeleting, setIsDeleting] = React.useState(false)
 
   if (!parsed.success) {
     return null
@@ -73,7 +85,7 @@ export function DataTableRowActions<TData>({
 
   async function handleSaveEdit() {
     if (!draft?.fullName.trim()) {
-      setError("Full name is required")
+      setError("Vui lòng nhập họ và tên")
       return
     }
 
@@ -83,13 +95,19 @@ export function DataTableRowActions<TData>({
       await onUpdateCustomer?.({ ...draft, fullName: draft.fullName.trim() })
       setEditOpen(false)
     } catch (saveError) {
-      setError(
-        saveError instanceof Error
-          ? saveError.message
-          : "Failed to update customer"
-      )
+      setError(getErrorMessage(saveError))
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  async function handleConfirmDelete() {
+    try {
+      setIsDeleting(true)
+      await onDeleteCustomer?.(customer.id)
+      setConfirmDeleteOpen(false)
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -102,29 +120,26 @@ export function DataTableRowActions<TData>({
             className="flex h-8 w-8 p-0 data-[state=open]:bg-muted cursor-pointer"
           >
             <MoreHorizontal />
-            <span className="sr-only">Open menu</span>
+            <span className="sr-only">Mở menu</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[160px]">
           <DropdownMenuItem className="cursor-pointer" onClick={openEditDialog}>
-            Edit Customer
+            Sửa
           </DropdownMenuItem>
           <DropdownMenuItem
             className="cursor-pointer"
             onClick={() => onDuplicateCustomer?.(customer)}
           >
-            Duplicate
+            Nhân bản
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="cursor-pointer"
             variant="destructive"
-            onClick={() => onDeleteCustomer?.(customer.id)}
+            onClick={() => setConfirmDeleteOpen(true)}
           >
-            Delete
-            <DropdownMenuShortcut className="text-destructive">
-              ⌘⌫
-            </DropdownMenuShortcut>
+            Xóa
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -132,9 +147,9 @@ export function DataTableRowActions<TData>({
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-[525px]">
           <DialogHeader>
-            <DialogTitle>Edit Customer</DialogTitle>
+            <DialogTitle>Sửa thông tin khách hàng</DialogTitle>
             <DialogDescription>
-              Update the customer details and save them to Firestore.
+              Cập nhật thông tin rồi bấm Lưu thay đổi.
             </DialogDescription>
           </DialogHeader>
 
@@ -145,7 +160,7 @@ export function DataTableRowActions<TData>({
               ) : null}
               <div className="space-y-2">
                 <Label htmlFor={`customer-name-${customer.id}`}>
-                  Full Name
+                  Họ và tên
                 </Label>
                 <Input
                   id={`customer-name-${customer.id}`}
@@ -175,7 +190,7 @@ export function DataTableRowActions<TData>({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Phone</Label>
+                  <Label>Số điện thoại</Label>
                   <Input
                     value={draft.phoneNumber}
                     onChange={(event) =>
@@ -191,7 +206,7 @@ export function DataTableRowActions<TData>({
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Service</Label>
+                  <Label>Dịch vụ</Label>
                   <Select
                     value={draft.serviceName}
                     onValueChange={(value) =>
@@ -213,7 +228,7 @@ export function DataTableRowActions<TData>({
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Status</Label>
+                  <Label>Trạng thái</Label>
                   <Select
                     value={draft.status}
                     onValueChange={(value) =>
@@ -237,7 +252,7 @@ export function DataTableRowActions<TData>({
               </div>
 
               <div className="space-y-2">
-                <Label>Priority</Label>
+                <Label>Mức ưu tiên</Label>
                 <Select
                   value={draft.priority}
                   onValueChange={(value) =>
@@ -267,14 +282,38 @@ export function DataTableRowActions<TData>({
               onClick={() => setEditOpen(false)}
               disabled={isSaving}
             >
-              Cancel
+              Hủy
             </Button>
             <Button onClick={handleSaveEdit} disabled={isSaving}>
-              {isSaving ? "Saving..." : "Save changes"}
+              {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xóa khách hàng?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Khách hàng &quot;{customer.fullName}&quot; sẽ bị xóa khỏi danh sách.
+              Thao tác được ghi vào nhật ký hệ thống.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Hủy</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isDeleting}
+              onClick={(event) => {
+                event.preventDefault()
+                void handleConfirmDelete()
+              }}
+            >
+              {isDeleting ? "Đang xóa..." : "Xóa"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

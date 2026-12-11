@@ -66,9 +66,9 @@ export function ImportModal({ open, onOpenChange, onImport }: ImportModalProps) 
     <Dialog open={open} onOpenChange={onOpenChange} modal={true}>
       <DialogContent className="max-w-4xl w-[90vw]">
         <DialogHeader>
-          <DialogTitle>Import Custom CSS</DialogTitle>
+          <DialogTitle>Nhập CSS tùy chỉnh</DialogTitle>
           <DialogDescription>
-            Paste your CSS theme below. Include both <code>:root</code> (light mode) and <code>.dark</code> (dark mode) sections with CSS variables like <code>--primary</code>, <code>--background</code>, etc. The theme will automatically switch between light and dark modes.
+            Dán CSS mẫu màu vào bên dưới, gồm cả phần <code>:root</code> (chế độ sáng) và <code>.dark</code> (chế độ tối) với các biến như <code>--primary</code>, <code>--background</code>… Giao diện sẽ tự chuyển theo chế độ sáng/tối.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -94,10 +94,10 @@ export function ImportModal({ open, onOpenChange, onImport }: ImportModalProps) 
           </div>
           <div className="flex gap-2 justify-end">
             <Button variant="outline" onClick={() => onOpenChange(false)} className="cursor-pointer">
-              Cancel
+              Hủy
             </Button>
             <Button onClick={processImport} disabled={!importText.trim()} className="cursor-pointer">
-              Import Theme
+              Nhập mẫu màu
             </Button>
           </div>
         </div>

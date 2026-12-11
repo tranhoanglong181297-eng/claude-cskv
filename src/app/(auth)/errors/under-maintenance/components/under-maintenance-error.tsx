@@ -18,10 +18,10 @@ export function UnderMaintenanceError() {
       />
       <div className='text-center'>
         <h1 className='mb-4 text-3xl font-bold'>503</h1>
-        <h2 className="mb-3 text-2xl font-semibold">Under Maintenance</h2>
-        <p>The service is currently unavailable. Please try again later.</p>
+        <h2 className="mb-3 text-2xl font-semibold">Đang bảo trì</h2>
+        <p>Hệ thống đang bảo trì. Vui lòng quay lại sau.</p>
         <div className='mt-6 flex items-center justify-center gap-4 md:mt-8'>
-          <Button className='cursor-pointer' onClick={() => router.push('/dashboard')}>Go Back Home</Button>
+          <Button className='cursor-pointer' onClick={() => router.push('/dashboard')}>Về trang chủ</Button>
           <Button variant='outline' className='flex cursor-pointer items-center gap-1' onClick={() => router.push('#')}>
             Contact Us
           </Button>

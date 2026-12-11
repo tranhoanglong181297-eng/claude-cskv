@@ -83,7 +83,7 @@ export function ThemeTab({
       {/* Theme Presets */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label className="text-sm font-medium">Theme Presets</Label>
+          <Label className="text-sm font-medium">Mẫu màu có sẵn</Label>
           <Button
             variant="outline"
             size="sm"
@@ -91,7 +91,7 @@ export function ThemeTab({
             className="cursor-pointer"
           >
             <Dices className="h-3.5 w-3.5 mr-1.5" />
-            Random
+            Ngẫu nhiên
           </Button>
         </div>
 
@@ -105,7 +105,7 @@ export function ThemeTab({
           }}
         >
           <SelectTrigger className="w-full cursor-pointer">
-            <SelectValue placeholder="Choose Theme" />
+            <SelectValue placeholder="Chọn mẫu màu" />
           </SelectTrigger>
           <SelectContent className="max-h-60">
             <div className="p-2">
@@ -155,7 +155,7 @@ export function ThemeTab({
 
       {/* Radius Selection */}
       <div className="space-y-3">
-        <Label className="text-sm font-medium">Radius</Label>
+        <Label className="text-sm font-medium">Bo góc</Label>
         <div className="grid grid-cols-5 gap-2">
           {radiusOptions.map((option) => (
             <div
@@ -179,7 +179,7 @@ export function ThemeTab({
 
       {/* Mode Section */}
       <div className="space-y-3">
-        <Label className="text-sm font-medium">Mode</Label>
+        <Label className="text-sm font-medium">Chế độ</Label>
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant={!isDarkMode ? "secondary" : "outline"}
@@ -188,7 +188,7 @@ export function ThemeTab({
             className="cursor-pointer"
           >
             <Sun className="h-4 w-4 mr-1" />
-            Light
+            Sáng
           </Button>
           <Button
             variant={isDarkMode ? "secondary" : "outline"}
@@ -197,7 +197,7 @@ export function ThemeTab({
             className="cursor-pointer"
           >
             <Moon className="h-4 w-4 mr-1" />
-            Dark
+            Tối
           </Button>
         </div>
       </div>
@@ -213,7 +213,7 @@ export function ThemeTab({
           className="w-full cursor-pointer"
         >
           <Upload className="h-3.5 w-3.5 mr-1.5" />
-          Import Theme
+          Nhập mẫu màu
         </Button>
       </div>
 
@@ -229,7 +229,7 @@ export function ThemeTab({
         >
           <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-muted/50 transition-colors">
             <Label className="text-sm font-medium cursor-pointer">
-              Brand Colors
+              Màu thương hiệu
             </Label>
           </AccordionTrigger>
           <AccordionContent className="px-4 pb-4 pt-2 space-y-3 border-t border-border bg-muted/20">
@@ -254,11 +254,10 @@ export function ThemeTab({
       <div className="p-4 bg-muted rounded-lg space-y-3">
         <div className="flex items-center gap-2">
           <Palette className="h-4 w-4 text-primary" />
-          <span className="text-sm font-medium">Advanced Customization</span>
+          <span className="text-sm font-medium">Tùy chỉnh nâng cao</span>
         </div>
         <p className="text-xs text-muted-foreground">
-          For advanced theme customization with real-time preview, visual color
-          picker, and hundreds of prebuilt themes, visit{" "}
+          Để tùy chỉnh nâng cao với xem trước trực tiếp và hàng trăm mẫu màu, truy cập{" "}
           <a
             href="https://tweakcn.com/editor/theme"
             target="_blank"
@@ -278,7 +277,7 @@ export function ThemeTab({
           }
         >
           <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
-          Open Tweakcn
+          Mở Tweakcn
         </Button>
       </div>
     </div>

@@ -1,5 +1,11 @@
 export const ADMIN_ROLE_ID = "role-admin"
-export const ADMIN_EMAIL = "admin@claudecode.ai"
+/**
+ * Super-admin email, read from the server-only env var ADMIN_EMAIL.
+ * If it is not set there is NO implicit admin (only role-based admins).
+ * On the client this is always undefined; the client relies on the
+ * `isAdmin` flag computed on the server and stored in the session.
+ */
+export const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim().toLowerCase() || undefined
 export const DOCUMENT_MANAGER_ROLE_ID = "role-document-manager"
 
 type AdminAccessUser = {
@@ -9,7 +15,8 @@ type AdminAccessUser = {
 }
 
 export function isAdminIdentifier(value?: string | null): boolean {
-  return value?.trim().toLowerCase() === ADMIN_EMAIL
+  if (!ADMIN_EMAIL || !value) return false
+  return value.trim().toLowerCase() === ADMIN_EMAIL
 }
 
 export function hasAdminAccess(user?: AdminAccessUser | null): boolean {
