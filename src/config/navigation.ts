@@ -3,6 +3,7 @@ import {
   FileText,
   LayoutDashboard,
   Settings,
+  ShieldAlert,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -34,11 +35,10 @@ export const navGroups: NavGroup[] = [
     label: "Tổng quan",
     items: [{ title: "Tổng quan", url: "/dashboard", icon: LayoutDashboard }],
   },
-  // TODO(phase 2): group "Dữ liệu khu phố"
-  //   - Khu phố          /khu-pho
-  //   - Ban điều hành    /ban-dieu-hanh
-  //   - Cơ sở kinh doanh /co-so-kinh-doanh
-  //   - Đối tượng        /doi-tuong
+  {
+    label: "Dữ liệu khu phố",
+    items: [{ title: "Đối tượng", url: "/doi-tuong", icon: ShieldAlert }],
+  },
   {
     label: "Ứng dụng",
     items: [

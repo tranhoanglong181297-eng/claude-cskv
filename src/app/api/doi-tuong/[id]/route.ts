@@ -1,0 +1,76 @@
+import {
+  fail,
+  notFound,
+  ok,
+  parseBody,
+  validate,
+  withAuth,
+} from "@/lib/api/route-helpers"
+import { hasAdminAccess } from "@/lib/auth/permissions"
+import {
+  doiTuongRepository,
+  isAlreadyManaged,
+} from "@/modules/doi-tuong/services/doi-tuong-repository"
+import {
+  doiTuongInputSchema,
+  doiTuongUpdateSchema,
+} from "@/modules/doi-tuong/services/types/doi-tuong-types"
+
+type Params = { id: string }
+
+const NOT_FOUND = "Không tìm thấy đối tượng"
+
+// GET /api/doi-tuong/:id
+export const GET = withAuth<Params>(async (_request, { params }) => {
+  const record = await doiTuongRepository.getById(params.id)
+  return record ? ok(record) : notFound(NOT_FOUND)
+})
+
+// PATCH /api/doi-tuong/:id (admins only)
+export const PATCH = withAuth<Params>(
+  async (request, { params, actor }) => {
+    const parsed = await parseBody(request, doiTuongUpdateSchema)
+    if ("response" in parsed) return parsed.response
+
+    const existing = await doiTuongRepository.getById(params.id)
+    if (!existing) return notFound(NOT_FOUND)
+
+    // Validate the record as it will look after the update.
+    const merged = validate(
+      { ...existing, ...parsed.data },
+      doiTuongInputSchema
+    )
+    if ("response" in merged) return merged.response
+
+    if (await isAlreadyManaged(merged.data, params.id)) {
+      return fail("Người này đã được quản lý ở cùng loại đối tượng", 409, {
+        soCccd: ["Số CCCD đã có trong danh sách đang quản lý"],
+      })
+    }
+
+    const record = await doiTuongRepository.update(
+      params.id,
+      merged.data,
+      actor
+    )
+    return record ? ok(record, "Đã cập nhật đối tượng") : notFound(NOT_FOUND)
+  },
+  {
+    authorize: hasAdminAccess,
+    forbiddenMessage: "Chỉ quản trị viên mới được sửa đối tượng",
+  }
+)
+
+// DELETE /api/doi-tuong/:id — soft delete (admins only)
+export const DELETE = withAuth<Params>(
+  async (_request, { params, actor }) => {
+    const removed = await doiTuongRepository.remove(params.id, actor)
+    return removed
+      ? ok({ id: params.id }, "Đã xóa đối tượng")
+      : notFound(NOT_FOUND)
+  },
+  {
+    authorize: hasAdminAccess,
+    forbiddenMessage: "Chỉ quản trị viên mới được xóa đối tượng",
+  }
+)
