@@ -1,0 +1,106 @@
+"use client"
+
+import Link from "next/link"
+import { House, ShieldAlert, Store, Users, type LucideIcon } from "lucide-react"
+
+import { Card, CardContent } from "@/components/ui/card"
+import { LOAI_DOI_TUONG } from "@/modules/doi-tuong/services/types/doi-tuong-types"
+
+import type { DashboardStats } from "../services/dashboard-stats"
+
+const number = new Intl.NumberFormat("vi-VN")
+
+const DOI_TUONG_HREF = "/doi-tuong?tinhTrang=dang_quan_ly"
+
+function StatCard({
+  title,
+  value,
+  href,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  value: number
+  href: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <Card className="relative transition-colors hover:bg-accent/50">
+      <CardContent className="space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            {/* The title link is stretched over the whole card. */}
+            <Link
+              href={href}
+              className="text-sm font-medium text-muted-foreground after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            >
+              {title}
+            </Link>
+            <p className="mt-1 text-3xl font-bold">{number.format(value)}</p>
+          </div>
+          <div className="rounded-lg bg-secondary p-3">
+            <Icon className="size-6" />
+          </div>
+        </div>
+        <div className="text-sm text-muted-foreground">{children}</div>
+      </CardContent>
+    </Card>
+  )
+}
+
+export function StatCards({ stats }: { stats: DashboardStats }) {
+  const { doiTuong, coSoAntt, danCu } = stats
+
+  return (
+    <div className="grid gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
+      <StatCard
+        title="Đối tượng đang quản lý"
+        value={doiTuong.total}
+        href={DOI_TUONG_HREF}
+        icon={ShieldAlert}
+      >
+        <ul className="space-y-1">
+          {LOAI_DOI_TUONG.map((loai) => (
+            <li key={loai.value}>
+              <Link
+                href={`${DOI_TUONG_HREF}&loai=${loai.value}`}
+                className="relative z-10 flex justify-between gap-2 hover:text-foreground hover:underline"
+              >
+                <span>{loai.label}</span>
+                <span className="font-medium text-foreground">
+                  {number.format(doiTuong.byLoai[loai.value])}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </StatCard>
+      <StatCard
+        title="Cơ sở kinh doanh có điều kiện ANTT"
+        value={coSoAntt.total}
+        href="/co-so-kinh-doanh?antt=co&trangThai=dang_hoat_dong"
+        icon={Store}
+      >
+        Đang hoạt động
+      </StatCard>
+      <StatCard
+        title="Tổng số hộ khẩu"
+        value={danCu.soHo}
+        href="/dan-cu?ky=moi-nhat"
+        icon={House}
+      >
+        Số liệu kỳ mới nhất của {danCu.soTo} tổ dân phố
+      </StatCard>
+      <StatCard
+        title="Tổng số nhân khẩu"
+        value={danCu.soNhanKhau}
+        href="/dan-cu?ky=moi-nhat"
+        icon={Users}
+      >
+        Thường trú {number.format(danCu.soThuongTru)} · Tạm trú{" "}
+        {number.format(danCu.soTamTru)}
+      </StatCard>
+    </div>
+  )
+}
