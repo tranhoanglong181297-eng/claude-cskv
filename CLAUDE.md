@@ -56,21 +56,24 @@ src/
       errors/                   # forbidden, internal-server-error, not-found, unauthorized, under-maintenance
     api/auth/[...nextauth]/     # NextAuth API route handlers (GET/POST)
     (private)/                  # Route group: có sidebar + auth-bắt-buộc (xem proxy.ts)
-      dashboard/                # Trang Tổng quan (đang dùng số liệu mẫu, thay ở giai đoạn 4)
+      dashboard/                # Trang Tổng quan: số liệu từ GET /api/dashboard/stats
+      doi-tuong/, co-so-kinh-doanh/, dan-cu/  # Dữ liệu khu phố
       customers/                # Module mẫu CRUD qua API (tham chiếu cho module mới)
       documents/, admin/users/  # Tài liệu, Người dùng & Phân quyền
       settings/                 # user, appearance (account, notifications, connections: mẫu, ẩn khỏi menu)
-      dashboard-2/, tasks/, chat/, calendar/, resend/, telegram/  # module template, ẨN khỏi menu
+      tasks/, chat/, calendar/, resend/, telegram/  # module template, ẨN khỏi menu
     api/customers/              # API nội bộ mẫu (GET/POST, [id] GET/PATCH/DELETE, seed)
     layout.tsx                  # Root layout (ThemeProvider, SidebarConfigProvider, AuthProvider)
   components/
     ui/                         # shadcn/ui components + wrappers (chart, calendar, command-search, …)
     app-sidebar.tsx, site-header.tsx, site-footer.tsx
     theme-provider.tsx, mode-toggle.tsx, theme-customizer.tsx
+    data-table/, records/       # Bảng + CRUD generic cho các module dữ liệu khu phố
     auth-provider.tsx           # NextAuth SessionProvider wrapper
     dynamic-imports.ts          # Dynamic import các thư viện nặng
   modules/                      # Feature modules — xem "Module Pattern"
-    tasks/, users/, chat/, calendar/, dashboard-1/, dashboard-2/, settings/
+    doi-tuong/, co-so-kinh-doanh/, dan-cu/, dashboard/,
+    tasks/, users/, chat/, calendar/, settings/
   lib/
     firebase/
       client.ts                 # Firebase client (app, auth, db, storage) — validate env lúc load
@@ -126,7 +129,9 @@ src/modules/<feature>/
     stat-cards.tsx                         # Optional stat cards
 ```
 
-Các modules hiện có: **tasks** (đầy đủ nhất), **users** (react-hook-form + zod), **chat** (Zustand store), **calendar** (date normalization), **dashboard-1**, **dashboard-2**, **settings**.
+Các modules hiện có: **tasks** (đầy đủ nhất), **users** (react-hook-form + zod), **chat** (Zustand store), **calendar** (date normalization), **settings**.
+
+Dữ liệu khu phố: **doi-tuong** (xem: mọi tài khoản đăng nhập; thêm/sửa/xóa: chỉ admin), **co-so-kinh-doanh**, **dan-cu**, **dashboard** (tổng hợp phía server). Ba module đầu dùng `RecordPage` trong `src/components/records/` — module mới cùng dạng chỉ cần khai báo cột, bộ lọc, trường nhập.
 
 ## Quy ước quan trọng
 

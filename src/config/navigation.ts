@@ -1,8 +1,11 @@
 import {
   Contact,
   FileText,
+  House,
   LayoutDashboard,
   Settings,
+  ShieldAlert,
+  Store,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -25,7 +28,7 @@ export type NavGroup = {
  * Single source of truth for the sidebar and the ⌘K command search.
  *
  * Hidden template modules (still in the codebase, not in the menu):
- * /dashboard-2, /tasks, /chat, /calendar, /resend, /telegram,
+ * /tasks, /chat, /calendar, /resend, /telegram,
  * the demo pages under /errors/*, and the template-only settings pages
  * /settings/account, /settings/notifications, /settings/connections.
  */
@@ -34,11 +37,14 @@ export const navGroups: NavGroup[] = [
     label: "Tổng quan",
     items: [{ title: "Tổng quan", url: "/dashboard", icon: LayoutDashboard }],
   },
-  // TODO(phase 2): group "Dữ liệu khu phố"
-  //   - Khu phố          /khu-pho
-  //   - Ban điều hành    /ban-dieu-hanh
-  //   - Cơ sở kinh doanh /co-so-kinh-doanh
-  //   - Đối tượng        /doi-tuong
+  {
+    label: "Dữ liệu khu phố",
+    items: [
+      { title: "Đối tượng", url: "/doi-tuong", icon: ShieldAlert },
+      { title: "Cơ sở kinh doanh", url: "/co-so-kinh-doanh", icon: Store },
+      { title: "Dân cư", url: "/dan-cu", icon: House },
+    ],
+  },
   {
     label: "Ứng dụng",
     items: [

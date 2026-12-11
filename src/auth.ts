@@ -65,8 +65,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           )
           const authorization = await getUserAuthorization(
             firebaseUser.uid,
-            firebaseUser.email,
-            firebaseUser.name
+            firebaseUser.email
           )
 
           return {
@@ -93,8 +92,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       } else if (token.uid) {
         const authorization = await getUserAuthorization(
           token.uid,
-          token.email,
-          token.name
+          token.email
         )
         token.roles = authorization.roles
         token.isAdmin = authorization.isAdmin
