@@ -1,8 +1,10 @@
 import type { Metadata } from "next"
 
+import { siteConfig } from "@/config/site"
+
 export const metadata: Metadata = {
-  title: "Authentication - Claude Code",
-  description: "Sign in to your account or create a new one",
+  title: "Đăng nhập",
+  description: siteConfig.description,
 }
 
 export default function AuthLayout({

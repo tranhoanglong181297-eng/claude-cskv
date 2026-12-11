@@ -3,36 +3,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ─── Customers Collection (RLS - Row-Level Security) ──────────
-    // Each customer document has a `userId` field that must match the
-    // authenticated user's UID. This enforces row-level security so users
-    // can only read, create, update, and delete their own customer records.
+    // ─── Server-only collections ─────────────────────────────────
+    // Business data is read/written ONLY through the app's API routes using
+    // the Firebase Admin SDK (which bypasses these rules). Browsers get no
+    // direct access. Add every new business collection here
+    // (khu_pho, ban_dieu_hanh, co_so_kinh_doanh, doi_tuong, …).
 
     match /customers/{customerId} {
-      // Read: user must be authenticated and own the document (RLS).
-      // Admins can read all customer records.
-      allow read: if request.auth != null
-        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow read, write: if false;
+    }
 
-      // Create: authenticated users must set userId to their own UID.
-      // Public (unauthenticated) creates are allowed for the lead capture form
-      // (userId will be empty string for public submissions).
-      allow create: if (request.auth == null
-        && request.resource.data.userId == "")
-        || (request.auth != null
-        && request.resource.data.userId == request.auth.uid);
-
-      // Update: user must be authenticated and own the document.
-      // The userId field cannot be changed to a different user.
-      // Admins can update any customer record.
-      allow update: if request.auth != null
-        && (resource.data.userId == request.auth.uid || isAdmin())
-        && request.resource.data.userId == request.auth.uid;
-
-      // Delete: user must be authenticated and own the document.
-      // Admins can delete any customer record.
-      allow delete: if request.auth != null
-        && (resource.data.userId == request.auth.uid || isAdmin());
+    match /audit_logs/{logId} {
+      allow read, write: if false;
     }
 
     // ─── Users Collection ─────────────────────────────────────────

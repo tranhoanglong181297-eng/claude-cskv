@@ -20,7 +20,7 @@ import { Loader2, Mail } from "lucide-react"
 import { getFirebaseAuthErrorMessage, resetPassword } from "@/lib/firebase/auth"
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email("Please enter a valid email address."),
+  email: z.string().email("Vui lòng nhập email hợp lệ."),
 })
 
 type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>
@@ -62,10 +62,9 @@ export function ForgotPasswordForm({
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">Forgot your password?</CardTitle>
+          <CardTitle className="text-xl">Quên mật khẩu?</CardTitle>
           <CardDescription>
-            Enter your email address and we&apos;ll send you a link to reset
-            your password
+            Nhập email, hệ thống sẽ gửi đường dẫn để đặt lại mật khẩu
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -75,9 +74,9 @@ export function ForgotPasswordForm({
                 <Mail className="size-6 text-green-600 dark:text-green-400" />
               </div>
               <div className="space-y-1">
-                <p className="font-medium">Check your email</p>
+                <p className="font-medium">Kiểm tra email của bạn</p>
                 <p className="text-sm text-muted-foreground">
-                  We sent a password reset link to your email address.
+                  Đường dẫn đặt lại mật khẩu đã được gửi tới email của bạn.
                 </p>
               </div>
               <Button
@@ -88,7 +87,7 @@ export function ForgotPasswordForm({
                   form.reset()
                 }}
               >
-                Send again
+                Gửi lại
               </Button>
             </div>
           ) : (
@@ -99,7 +98,7 @@ export function ForgotPasswordForm({
                   <Input
                     id="email"
                     type="email"
-                    placeholder="m@example.com"
+                    placeholder="email@vidu.com"
                     disabled={form.formState.isSubmitting}
                     {...form.register("email")}
                   />
@@ -117,12 +116,12 @@ export function ForgotPasswordForm({
                   {form.formState.isSubmitting && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
-                  Send Reset Link
+                  Gửi đường dẫn đặt lại
                 </Button>
                 <div className="text-center text-sm">
-                  Remember your password?{" "}
+                  Đã nhớ mật khẩu?{" "}
                   <a href="/sign-in" className="underline underline-offset-4">
-                    Back to sign in
+                    Quay lại đăng nhập
                   </a>
                 </div>
               </div>

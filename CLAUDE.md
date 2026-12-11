@@ -4,7 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Tổng quan dự án
 
-Đây là template **Next.js 16 (App Router) dashboard** với TypeScript, shadcn/ui, Tailwind CSS v4, Firebase (Firestore + Auth + Storage + Admin), và Zustand. Cấu trúc theo pattern multi-feature: mỗi feature có service layer, components, và mock data riêng.
+**claude-cskv — "Khu phố An Lộc"**: phần mềm quản lý, thống kê dữ liệu khu phố (cơ sở kinh doanh, đối tượng, ban điều hành khu phố…). Xây trên template **Next.js 16 (App Router) dashboard** với TypeScript, shadcn/ui, Tailwind CSS v4, Firebase (Firestore + Auth + Storage + Admin), và Zustand. Cấu trúc theo pattern multi-feature: mỗi feature có service layer, components, và mock data riêng.
+
+### Quy tắc ngôn ngữ (BẮT BUỘC)
+
+- **Mọi chữ hiển thị cho người dùng phải là tiếng Việt có dấu**: label, nút, menu, tiêu đề trang, metadata, toast, thông báo lỗi/validate, trạng thái rỗng, trang lỗi, tiêu đề cột, phân trang, dialog.
+- Tên biến, tên file, comment, commit message: tiếng Anh.
+- `<html lang="vi">`; định dạng ngày dùng `vi-VN` / locale `vi` của date-fns; `Calendar` (react-day-picker) mặc định locale `vi`.
+- Tên phần mềm lấy từ `src/config/site.ts` (`siteConfig.name`) — không hard-code.
 
 ## Tech Stack
 
@@ -49,11 +56,12 @@ src/
       errors/                   # forbidden, internal-server-error, not-found, unauthorized, under-maintenance
     api/auth/[...nextauth]/     # NextAuth API route handlers (GET/POST)
     (private)/                  # Route group: có sidebar + auth-bắt-buộc (xem proxy.ts)
-      dashboard/, dashboard-2/  # dashboard-3 đã được gộp vào dashboard-2
-      tasks/, users/, chat/, calendar/
-      mock-data/                # Firestore seed UI
-      settings/                 # user, account, appearance, notifications, connections
-    landing/                    # Public landing page
+      dashboard/                # Trang Tổng quan (đang dùng số liệu mẫu, thay ở giai đoạn 4)
+      customers/                # Module mẫu CRUD qua API (tham chiếu cho module mới)
+      documents/, admin/users/  # Tài liệu, Người dùng & Phân quyền
+      settings/                 # user, appearance (account, notifications, connections: mẫu, ẩn khỏi menu)
+      dashboard-2/, tasks/, chat/, calendar/, resend/, telegram/  # module template, ẨN khỏi menu
+    api/customers/              # API nội bộ mẫu (GET/POST, [id] GET/PATCH/DELETE, seed)
     layout.tsx                  # Root layout (ThemeProvider, SidebarConfigProvider, AuthProvider)
   components/
     ui/                         # shadcn/ui components + wrappers (chart, calendar, command-search, …)
@@ -68,7 +76,8 @@ src/
       client.ts                 # Firebase client (app, auth, db, storage) — validate env lúc load
       admin.ts                  # Firebase Admin SDK (auth, db) — lazy init, hỗ trợ split env + JSON service account
       auth.ts                   # signIn/signUp helpers (client-side)
-      firestore-query.ts        # getFirestoreCollection (Firestore + mock fallback)
+      firestore-query.ts        # getFirestoreCollection (chỉ đọc, client — dùng cho module template cũ)
+      repository.ts             # createRepository: CRUD server-side (Admin SDK) + chế độ mock
     utils.ts                    # cn() helper (clsx + tailwind-merge)
     fonts.ts                    # Inter font config
   contexts/
@@ -78,7 +87,13 @@ src/
   types/
     next-auth.d.ts              # NextAuth types & module augmentation
     theme.ts, theme-customizer.ts
-  config/                       # Static config (theme data, customizer constants)
+  config/
+    site.ts                     # Tên phần mềm, mô tả (siteConfig)
+    navigation.ts               # Menu sidebar + tìm kiếm ⌘K (một nguồn duy nhất)
+    theme-data.ts, theme-customizer-constants.ts
+  lib/api/
+    route-helpers.ts            # withAuth, parseBody, ok/fail — cho API nội bộ
+    client.ts                   # api.get/post/patch/delete + ApiError (phía client)
   utils/                        # tweakcn/shadcn theme presets
   auth.config.ts                # NextAuth edge-compatible base configuration
   auth.ts                       # NextAuth node-compatible main initialization
@@ -117,9 +132,31 @@ Các modules hiện có: **tasks** (đầy đủ nhất), **users** (react-hook-
 
 ### Route groups & auth
 
-- Có **3 route group**: `(auth)` (public, không sidebar), `(private)` (yêu cầu đăng nhập, có sidebar), `landing` (public).
+- Có **2 route group**: `(auth)` (public, không sidebar), `(private)` (yêu cầu đăng nhập, có sidebar).
 - **KHÔNG dùng `(dashboard)`** — codebase dùng `(private)`. `proxy.ts` chạy ở edge check NextAuth session.
-- API routes (`/api/*`) bypass auth trong proxy — public APIs chịu trách nhiệm tự bảo vệ (xem mục API Routes).
+- API routes (`/api/*`) bypass auth trong proxy — mỗi route tự bảo vệ: API nội bộ dùng `withAuth` (xem mục API nội bộ), API công khai theo mục API Routes (public/CORS).
+- Menu: thêm/sửa mục trong `src/config/navigation.ts` (sidebar và ⌘K dùng chung). Nhóm `adminOnly` chỉ hiện với admin.
+
+### API nội bộ (session) — dùng cho MỌI dữ liệu nghiệp vụ
+
+Dữ liệu nghiệp vụ (khu phố, cơ sở kinh doanh, đối tượng, ban điều hành…) **được lưu thật** qua API route + `src/lib/firebase/repository.ts` (Admin SDK). Trang client gọi API bằng `src/lib/api/client.ts`. Mẫu tham chiếu: module `customers` (`src/app/api/customers/**`, `src/modules/customers/services/customer-repository.ts`, `customer-services.ts`).
+
+```typescript
+// src/app/api/<feature>/route.ts
+export const GET = withAuth(async () => ok(await repo.list()))
+export const POST = withAuth(async (request, { actor }) => {
+  const parsed = await parseBody(request, inputSchema)
+  if ("response" in parsed) return parsed.response
+  return ok(await repo.create(parsed.data, actor), "Đã thêm …", 201)
+})
+// [id]/route.ts: withAuth<{ id: string }>(…) cho GET/PATCH/DELETE; quyền: { authorize: hasAdminAccess }
+```
+
+- **Không** gửi CORS headers, **không** cần OPTIONS (cùng origin, có session). 401 chưa đăng nhập, 403 không đủ quyền, 400 dữ liệu sai, 404 không tìm thấy, 500 lỗi máy chủ.
+- Body: `{ success, message, data?, errors?, meta: { mode } }` — message tiếng Việt.
+- `repository` tự thêm `createdAt/updatedAt/createdBy/updatedBy`, **xóa mềm** (`isDeleted`), ghi **nhật ký** vào `audit_logs` cho mọi thêm/sửa/xóa.
+- **Chế độ dữ liệu**: chưa có Admin credentials (hoặc `DATA_MOCK_MODE="true"`) → **mock mode**: dữ liệu giữ trong bộ nhớ server, khởi tạo từ mock data, mất khi restart. Có credentials → Firestore thật.
+- **Không** dùng mock fallback ở phía client cho module nghiệp vụ; không ghi Firestore trực tiếp từ trình duyệt. Mỗi collection nghiệp vụ phải được chặn trong `firestore.rules` (`allow read, write: if false`).
 
 ### API Routes (public/CORS)
 
@@ -156,14 +193,14 @@ if (!parsed.success) {
 // … success → status: 201, headers: CORS_HEADERS
 ```
 
-### Firebase Firestore (client-side)
+### Firebase Firestore
 
-- **Collection naming**: số nhiều, snake_case (`tasks`, `users`, `conversations`, `messages`).
-- **Mock data fallback**: luôn truyền mock array làm fallback — service dùng `getFirestoreCollection(name, fallback)`. Hàm này thử Firestore, nếu empty/lỗi thì trả `fallback`.
+- **Collection naming**: số nhiều/danh từ tập hợp, snake_case (`customers`, `khu_pho`, `co_so_kinh_doanh`, `doi_tuong`, `ban_dieu_hanh`, `audit_logs`).
+- **Dữ liệu nghiệp vụ**: luôn qua API nội bộ + `repository.ts` (xem trên). Đây là quy ước MỚI, thay cho quy ước cũ "chỉ xử lý trên local state".
 - **No real-time**: **KHÔNG dùng** `onSnapshot`.
-- **CRUD pattern**: KHÔNG viết direct Firestore CRUD trong service — xử lý trên local state (callback pattern ở component).
-- **Timestamps**: `serverTimestamp()` khi seed dữ liệu mock.
-- **Client vs Admin**: components/pages chỉ dùng `client.ts`. Admin SDK ở `lib/firebase/admin.ts` chỉ dành cho server-side scripts.
+- **Timestamps**: `FieldValue.serverTimestamp()` (repository tự làm); API trả ngày dạng ISO string.
+- **Client vs Admin**: components/pages chỉ dùng `client.ts` (Auth, Storage, module template cũ). Admin SDK (`lib/firebase/admin.ts`, `repository.ts`) chỉ dùng trong API route / code server.
+- Module template cũ (tasks, chat, calendar, documents…) vẫn dùng `getFirestoreCollection` + mock fallback — không lấy làm mẫu cho module mới.
 
 ### Firebase Admin SDK (`src/lib/firebase/admin.ts`)
 
@@ -181,8 +218,9 @@ Lazy-initialized singleton, export `getAdminApp`, `getAdminAuth`, `getAdminDb`. 
 ### Auth flow
 
 - Firebase Client Auth xử lý luồng đăng nhập/đăng ký ở frontend.
+- **Super admin**: email trong env `ADMIN_EMAIL` luôn có quyền admin. Không đặt → chỉ admin theo role `role-admin`. Trên client, dùng cờ `session.user.isAdmin` (server tính sẵn).
 - NextAuth `CredentialsProvider` xác thực Firebase ID Token phía server qua Firebase REST `/accounts:lookup` (không dùng firebase-admin cho login flow).
-- `src/proxy.ts` bảo vệ route trong Next.js 16 bằng cách check NextAuth session cookie. Auth page (`/sign-in`, `/sign-up`, `/forgot-password`) + `/landing` được allow khi logged-out.
+- `src/proxy.ts` bảo vệ route trong Next.js 16 bằng cách check NextAuth session cookie. Auth page (`/sign-in`, `/sign-up`, `/forgot-password`) được allow khi logged-out.
 - NextAuth config split: `auth.config.ts` (edge-compatible, không import firebase) + `auth.ts` (node, có providers).
 
 ### Form validation
@@ -209,18 +247,21 @@ Xem `.env.example` đầy đủ. Nhóm chính:
 
 **Server (NextAuth + Admin)** (server-only):
 
-- `AUTH_SECRET` — NextAuth session secret.
+- `AUTH_SECRET` — NextAuth session secret (mỗi môi trường tự tạo, không commit).
+- `ADMIN_EMAIL` — email super admin.
+- `DATA_MOCK_MODE` — `"true"` ép chạy dữ liệu mẫu trong bộ nhớ; `"false"` ép dùng Firestore; để trống = tự nhận theo Admin credentials.
 - `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY` — Admin SDK split form (private key phải giữ `\n` escape).
 - `FIREBASE_SERVICE_ACCOUNT_KEY` — full JSON blob (fallback).
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — cho notification integrations.
+- `RESEND_API_KEY`, `RESEND_FROM_EMAIL` — gửi email (tùy chọn).
 
 ## Thêm feature mới
 
 Khi thêm feature mới, tham khảo skill **`nextjs-firebase-feature`** tại `.claude/skills/nextjs-firebase-feature/SKILL.md`. Các bước chính:
 
-1. Tạo types với zod schema
-2. Tạo mock data (array of items)
-3. Tạo service dùng `getFirestoreCollection`
+1. Tạo types với zod schema: schema bản ghi + `<feature>InputSchema` (thông báo lỗi tiếng Việt) + `UpdateSchema = InputSchema.partial()`
+2. Tạo mock data (array of items, nội dung tiếng Việt)
+3. Tạo `<feature>-repository.ts` (`createRepository`), API route `src/app/api/<feature>/` (`withAuth`), service client gọi `api.*`; thêm collection vào `firestore.rules` (deny all); thêm mục menu vào `src/config/navigation.ts`
 4. Tạo columns, row actions, toolbar, pagination, view options
 5. Tạo data table (Tanstack Table)
 6. Tạo add modal
@@ -233,5 +274,5 @@ Khi thêm feature mới, tham khảo skill **`nextjs-firebase-feature`** tại `
 
 - Không commit internal Firestore config hoặc private keys.
 - Error messages Firebase tiếng Việt đặt trong `auth.ts`.
-- Mock data seeder chạy phía server, dùng `client.ts` (không cần Admin SDK) cho flow chính.
+- Dữ liệu mẫu: mock mode tự nạp từ mock data; ở Firestore mode admin bấm "Nạp dữ liệu mẫu" (`POST /api/<feature>/seed`).
 - Nếu thêm feature mới: đọc `SKILL.md` trước khi code.

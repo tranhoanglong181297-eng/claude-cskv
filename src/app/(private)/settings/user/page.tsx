@@ -23,9 +23,9 @@ import { Separator } from "@/components/ui/separator"
 import { Logo } from "@/components/logo"
 
 const userFormSchema = z.object({
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
-  email: z.string().email("Invalid email address"),
+  firstName: z.string().min(1, "Vui lòng nhập tên"),
+  lastName: z.string().min(1, "Vui lòng nhập họ"),
+  email: z.string().email("Email không hợp lệ"),
   phone: z.string().optional(),
   website: z.string().optional(),
   location: z.string().optional(),
@@ -55,8 +55,8 @@ export default function UserSettingsPage() {
       role: "",
       bio: "",
       company: "",
-      timezone: "",
-      language: "",
+      timezone: "asia-ho-chi-minh",
+      language: "vi",
     },
   })
 
@@ -95,8 +95,8 @@ export default function UserSettingsPage() {
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <Card>
               <CardHeader>
-                <CardTitle>Profile Settings</CardTitle>
-                <CardDescription>Update your personal information and preferences</CardDescription>
+                <CardTitle>Hồ sơ cá nhân</CardTitle>
+                <CardDescription>Cập nhật thông tin cá nhân của bạn</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
             {/* Profile Picture Section */}
@@ -120,7 +120,7 @@ export default function UserSettingsPage() {
                     className="cursor-pointer"
                   >
                     <Upload className="mr-2 h-4 w-4" />
-                    Upload new photo
+                    Tải ảnh mới
                   </Button>
                   <Button 
                     variant="outline" 
@@ -128,11 +128,11 @@ export default function UserSettingsPage() {
                     onClick={handleReset}
                     className="cursor-pointer"
                   >
-                    Reset
+                    Đặt lại
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Allowed JPG, GIF or PNG. Max size of 800K
+                  Chấp nhận JPG, GIF hoặc PNG. Tối đa 800KB
                 </p>
               </div>
               <input
@@ -153,9 +153,9 @@ export default function UserSettingsPage() {
                 name="firstName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>First Name</FormLabel>
+                    <FormLabel>Tên</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter your first name" {...field} />
+                      <Input placeholder="Nhập tên" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -168,9 +168,9 @@ export default function UserSettingsPage() {
                 name="lastName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Last Name</FormLabel>
+                    <FormLabel>Họ và tên đệm</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter your last name" {...field} />
+                      <Input placeholder="Nhập họ và tên đệm" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -183,9 +183,9 @@ export default function UserSettingsPage() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>E-mail</FormLabel>
+                    <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="Enter your email" {...field} />
+                      <Input type="email" placeholder="Nhập email" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -198,9 +198,9 @@ export default function UserSettingsPage() {
                 name="company"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Company</FormLabel>
+                    <FormLabel>Đơn vị công tác</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter your company" {...field} />
+                      <Input placeholder="Ví dụ: Công an phường, UBND phường" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -213,9 +213,9 @@ export default function UserSettingsPage() {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone Number</FormLabel>
+                    <FormLabel>Số điện thoại</FormLabel>
                     <FormControl>
-                      <Input type="tel" placeholder="Enter your phone number" {...field} />
+                      <Input type="tel" placeholder="Nhập số điện thoại" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -228,9 +228,9 @@ export default function UserSettingsPage() {
                 name="location"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Location</FormLabel>
+                    <FormLabel>Địa chỉ</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter your location" {...field} />
+                      <Input placeholder="Nhập địa chỉ" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -243,9 +243,9 @@ export default function UserSettingsPage() {
                 name="website"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Website</FormLabel>
+                    <FormLabel>Trang web</FormLabel>
                     <FormControl>
-                      <Input type="url" placeholder="Enter your website" {...field} />
+                      <Input type="url" placeholder="Nhập trang web (nếu có)" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -258,20 +258,16 @@ export default function UserSettingsPage() {
                 name="language"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Language</FormLabel>
+                    <FormLabel>Ngôn ngữ</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select Language" />
+                          <SelectValue placeholder="Chọn ngôn ngữ" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="english">English</SelectItem>
-                        <SelectItem value="spanish">Spanish</SelectItem>
-                        <SelectItem value="french">French</SelectItem>
-                        <SelectItem value="german">German</SelectItem>
-                        <SelectItem value="italian">Italian</SelectItem>
-                        <SelectItem value="portuguese">Portuguese</SelectItem>
+                        <SelectItem value="vi">Tiếng Việt</SelectItem>
+                        <SelectItem value="en">Tiếng Anh</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -285,9 +281,9 @@ export default function UserSettingsPage() {
                 name="role"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Role</FormLabel>
+                    <FormLabel>Chức vụ</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter your role" {...field} />
+                      <Input placeholder="Nhập chức vụ" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -300,22 +296,15 @@ export default function UserSettingsPage() {
                 name="timezone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Timezone</FormLabel>
+                    <FormLabel>Múi giờ</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select Timezone" />
+                          <SelectValue placeholder="Chọn múi giờ" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="pst">PST (Pacific Standard Time)</SelectItem>
-                        <SelectItem value="est">EST (Eastern Standard Time)</SelectItem>
-                        <SelectItem value="cst">CST (Central Standard Time)</SelectItem>
-                        <SelectItem value="mst">MST (Mountain Standard Time)</SelectItem>
-                        <SelectItem value="utc">UTC (Coordinated Universal Time)</SelectItem>
-                        <SelectItem value="cet">CET (Central European Time)</SelectItem>
-                        <SelectItem value="jst">JST (Japan Standard Time)</SelectItem>
-                        <SelectItem value="aest">AEST (Australian Eastern Standard Time)</SelectItem>
+                        <SelectItem value="asia-ho-chi-minh">GMT+7 (Giờ Việt Nam)</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -330,10 +319,10 @@ export default function UserSettingsPage() {
               name="bio"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Bio</FormLabel>
+                  <FormLabel>Ghi chú</FormLabel>
                   <FormControl>
                     <Textarea 
-                      placeholder="Tell us a little about yourself..." 
+                      placeholder="Ghi chú thêm về bạn..." 
                       className="min-h-[100px]"
                       {...field}
                     />
@@ -346,10 +335,10 @@ export default function UserSettingsPage() {
             {/* Action Buttons */}
             <div className="flex justify-start gap-3">
               <Button type="submit" className="cursor-pointer">
-                Save Changes
+                Lưu thay đổi
               </Button>
               <Button variant="outline" type="button" className="cursor-pointer">
-                Cancel
+                Hủy
               </Button>
             </div>
           </CardContent>

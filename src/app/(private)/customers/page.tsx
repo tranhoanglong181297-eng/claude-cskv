@@ -1,6 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useSession } from "next-auth/react"
+import { toast } from "sonner"
 import { ArrowUp, BarChart3, CheckCircle2, Clock, Users } from "lucide-react"
 
 import {
@@ -10,6 +12,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { getErrorMessage } from "@/lib/api/client"
+import { hasAdminAccess } from "@/lib/auth/permissions"
 import { getCustomerColumns } from "@/modules/customers/components/columns"
 import { DataTable } from "@/modules/customers/components/data-table"
 import {
@@ -17,73 +22,85 @@ import {
   deleteCustomer,
   getCustomers,
   getCustomerStats,
-  seedCustomersWithClient,
+  seedCustomers,
+  toCustomerInput,
   updateCustomer,
 } from "@/modules/customers/services/customer-services"
-import type { Customer } from "@/modules/customers/services/types/customer-types"
+import type {
+  Customer,
+  CustomerInput,
+} from "@/modules/customers/services/types/customer-types"
 
 export default function CustomersPage() {
+  const { data: session } = useSession()
+  const isAdmin = hasAdminAccess(session?.user)
   const [customers, setCustomers] = useState<Customer[]>([])
+  const [dataMode, setDataMode] = useState<"firestore" | "mock" | undefined>()
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [isSeedingCustomers, setIsSeedingCustomers] = useState(false)
 
   const refreshCustomers = useCallback(async () => {
-    const customerList = await getCustomers()
-    setCustomers(customerList)
+    const result = await getCustomers()
+    setCustomers(result.data)
+    setDataMode(result.mode)
   }, [])
 
   useEffect(() => {
-    const loadCustomers = async () => {
-      try {
-        await refreshCustomers()
-      } catch (error) {
-        console.error("Failed to load customers:", error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadCustomers()
+    refreshCustomers()
+      .then(() => setLoadError(null))
+      .catch((error) => setLoadError(getErrorMessage(error)))
+      .finally(() => setLoading(false))
   }, [refreshCustomers])
 
-  const handleAddCustomer = useCallback(
-    async (newCustomer: Customer) => {
-      await createCustomer(newCustomer)
-      await refreshCustomers()
-    },
-    [refreshCustomers]
-  )
+  // Add: errors are re-thrown so the dialog can show field errors.
+  const handleAddCustomer = useCallback(async (input: CustomerInput) => {
+    const created = await createCustomer(input)
+    setCustomers((prev) => [created, ...prev])
+    toast.success("Đã thêm khách hàng")
+  }, [])
 
+  // Edit: errors are re-thrown so the dialog stays open with the message.
   const handleUpdateCustomer = useCallback(async (customer: Customer) => {
-    await updateCustomer(customer)
+    const updated = await updateCustomer(customer.id, toCustomerInput(customer))
     setCustomers((prev) =>
-      prev.map((item) => (item.id === customer.id ? customer : item))
+      prev.map((item) => (item.id === updated.id ? updated : item))
     )
+    toast.success("Đã cập nhật khách hàng")
   }, [])
 
   const handleDeleteCustomer = useCallback(async (customerId: string) => {
-    await deleteCustomer(customerId)
-    setCustomers((prev) => prev.filter((c) => c.id !== customerId))
+    try {
+      await deleteCustomer(customerId)
+      setCustomers((prev) => prev.filter((c) => c.id !== customerId))
+      toast.success("Đã xóa khách hàng")
+    } catch (error) {
+      toast.error(getErrorMessage(error))
+    }
   }, [])
 
   const handleDuplicateCustomer = useCallback(async (customer: Customer) => {
-    const duplicate: Customer = {
-      ...customer,
-      id: `CUS-${Date.now()}`,
-      fullName: `${customer.fullName} (Copy)`,
+    try {
+      const created = await createCustomer({
+        ...toCustomerInput(customer),
+        fullName: `${customer.fullName} (Bản sao)`,
+      })
+      setCustomers((prev) => [created, ...prev])
+      toast.success("Đã nhân bản khách hàng")
+    } catch (error) {
+      toast.error(getErrorMessage(error))
     }
-
-    await createCustomer(duplicate)
-    setCustomers((prev) => [duplicate, ...prev])
   }, [])
 
   const handleSeedCustomers = useCallback(async () => {
     try {
       setIsSeedingCustomers(true)
-      const seededCustomers = await seedCustomersWithClient()
-      setCustomers(seededCustomers)
+      const result = await seedCustomers()
+      setCustomers(result.data)
+      setDataMode(result.mode)
+      toast.success(result.message)
     } catch (error) {
-      console.error("Failed to seed customers:", error)
+      toast.error(getErrorMessage(error))
     } finally {
       setIsSeedingCustomers(false)
     }
@@ -106,7 +123,7 @@ export default function CustomersPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="text-muted-foreground">Loading customers...</div>
+        <div className="text-muted-foreground">Đang tải danh sách khách hàng...</div>
       </div>
     )
   }
@@ -115,20 +132,34 @@ export default function CustomersPage() {
     <>
       {/* Page Header */}
       <div className="flex flex-col gap-2 px-4 md:px-6">
-        <h1 className="text-2xl font-bold tracking-tight">Customers</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight">Khách hàng</h1>
+          {dataMode === "mock" ? (
+            <Badge variant="outline">Đang dùng dữ liệu mẫu</Badge>
+          ) : null}
+        </div>
         <p className="text-muted-foreground">
-          Manage your customer list with Row-Level Security (RLS). Each user
-          only sees customers they own.
+          Module mẫu minh họa cách thêm, sửa, xóa dữ liệu qua API. Các module
+          khu phố sẽ làm theo cùng cách này.
         </p>
+        {dataMode === "mock" ? (
+          <p className="text-xs text-muted-foreground">
+            Chưa cấu hình Firebase Admin: dữ liệu được giữ trong bộ nhớ máy chủ
+            và sẽ trở về dữ liệu mẫu khi khởi động lại máy chủ.
+          </p>
+        ) : null}
+        {loadError ? (
+          <p className="text-sm text-destructive">{loadError}</p>
+        ) : null}
       </div>
 
       {/* Mobile view placeholder */}
       <div className="md:hidden px-4 md:px-6">
         <div className="flex items-center justify-center h-96 border rounded-lg bg-muted/20">
           <div className="text-center p-8">
-            <h3 className="text-lg font-semibold mb-2">Customers Dashboard</h3>
+            <h3 className="text-lg font-semibold mb-2">Khách hàng</h3>
             <p className="text-muted-foreground">
-              Please use a larger screen to view the full customers interface.
+              Vui lòng dùng màn hình lớn hơn để xem đầy đủ danh sách khách hàng.
             </p>
           </div>
         </div>
@@ -143,7 +174,7 @@ export default function CustomersPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-muted-foreground text-sm font-medium">
-                    Total Customers
+                    Tổng khách hàng
                   </p>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-2xl font-bold">{stats.total}</span>
@@ -165,7 +196,7 @@ export default function CustomersPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-muted-foreground text-sm font-medium">
-                    New
+                    Mới
                   </p>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-2xl font-bold">{stats.new}</span>
@@ -187,7 +218,7 @@ export default function CustomersPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-muted-foreground text-sm font-medium">
-                    In Progress
+                    Đang xử lý
                   </p>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-2xl font-bold">
@@ -211,7 +242,7 @@ export default function CustomersPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-muted-foreground text-sm font-medium">
-                    Converted
+                    Đã chốt
                   </p>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-2xl font-bold">
@@ -234,10 +265,9 @@ export default function CustomersPage() {
         {/* Data Table */}
         <Card>
           <CardHeader>
-            <CardTitle>Customer Management</CardTitle>
+            <CardTitle>Danh sách khách hàng</CardTitle>
             <CardDescription>
-              View, filter, and manage all your customers. Data is scoped to
-              your account via RLS.
+              Xem, lọc và quản lý khách hàng.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -245,7 +275,7 @@ export default function CustomersPage() {
               data={customers}
               columns={customerColumns}
               onAddCustomer={handleAddCustomer}
-              onSeedCustomers={handleSeedCustomers}
+              onSeedCustomers={isAdmin ? handleSeedCustomers : undefined}
               isSeedingCustomers={isSeedingCustomers}
             />
           </CardContent>

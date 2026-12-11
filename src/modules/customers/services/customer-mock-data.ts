@@ -17,27 +17,27 @@ import { customerSchema } from "./types/customer-types"
 export const services = [
   {
     value: "web-development",
-    label: "Web Development",
+    label: "Phát triển web",
   },
   {
     value: "mobile-app",
-    label: "Mobile App",
+    label: "Ứng dụng di động",
   },
   {
     value: "ui-ux-design",
-    label: "UI/UX Design",
+    label: "Thiết kế UI/UX",
   },
   {
     value: "digital-marketing",
-    label: "Digital Marketing",
+    label: "Tiếp thị số",
   },
   {
     value: "consulting",
-    label: "Consulting",
+    label: "Tư vấn",
   },
   {
     value: "cloud-infrastructure",
-    label: "Cloud Infrastructure",
+    label: "Hạ tầng đám mây",
   },
   {
     value: "seo",
@@ -45,51 +45,51 @@ export const services = [
   },
   {
     value: "maintenance",
-    label: "Maintenance & Support",
+    label: "Bảo trì & hỗ trợ",
   },
 ]
 
 export const statuses = [
   {
     value: "new",
-    label: "New",
+    label: "Mới",
     icon: UserPlus,
   },
   {
     value: "contacted",
-    label: "Contacted",
+    label: "Đã liên hệ",
     icon: HandHeart,
   },
   {
     value: "in progress",
-    label: "In Progress",
+    label: "Đang xử lý",
     icon: PlayCircle,
   },
   {
     value: "converted",
-    label: "Converted",
+    label: "Đã chốt",
     icon: UserCheck,
   },
   {
     value: "lost",
-    label: "Lost",
+    label: "Đã mất",
     icon: UserMinus,
   },
 ]
 
 export const priorities = [
   {
-    label: "Low",
+    label: "Thấp",
     value: "low",
     icon: ChevronDown,
   },
   {
-    label: "Medium",
+    label: "Trung bình",
     value: "medium",
     icon: Minus,
   },
   {
-    label: "High",
+    label: "Cao",
     value: "high",
     icon: ChevronUp,
   },
@@ -109,7 +109,6 @@ const customersData = [
     serviceName: "web-development",
     status: "converted",
     priority: "vip",
-    userId: "",
     createdAt: "2025-01-15T08:00:00.000Z",
   },
   {
@@ -120,7 +119,6 @@ const customersData = [
     serviceName: "ui-ux-design",
     status: "in progress",
     priority: "high",
-    userId: "",
     createdAt: "2025-02-03T10:30:00.000Z",
   },
   {
@@ -131,7 +129,6 @@ const customersData = [
     serviceName: "mobile-app",
     status: "new",
     priority: "medium",
-    userId: "",
     createdAt: "2025-03-12T14:15:00.000Z",
   },
   {
@@ -142,7 +139,6 @@ const customersData = [
     serviceName: "digital-marketing",
     status: "contacted",
     priority: "high",
-    userId: "",
     createdAt: "2025-03-20T09:45:00.000Z",
   },
   {
@@ -153,7 +149,6 @@ const customersData = [
     serviceName: "consulting",
     status: "lost",
     priority: "low",
-    userId: "",
     createdAt: "2025-04-01T11:00:00.000Z",
   },
   {
@@ -164,7 +159,6 @@ const customersData = [
     serviceName: "cloud-infrastructure",
     status: "converted",
     priority: "high",
-    userId: "",
     createdAt: "2025-04-10T13:20:00.000Z",
   },
   {
@@ -175,7 +169,6 @@ const customersData = [
     serviceName: "seo",
     status: "in progress",
     priority: "medium",
-    userId: "",
     createdAt: "2025-05-05T15:10:00.000Z",
   },
   {
@@ -186,7 +179,6 @@ const customersData = [
     serviceName: "web-development",
     status: "new",
     priority: "vip",
-    userId: "",
     createdAt: "2025-05-18T08:45:00.000Z",
   },
   {
@@ -197,7 +189,6 @@ const customersData = [
     serviceName: "maintenance",
     status: "contacted",
     priority: "medium",
-    userId: "",
     createdAt: "2025-06-02T10:00:00.000Z",
   },
   {
@@ -208,7 +199,6 @@ const customersData = [
     serviceName: "mobile-app",
     status: "in progress",
     priority: "high",
-    userId: "",
     createdAt: "2025-06-15T16:30:00.000Z",
   },
   {
@@ -219,7 +209,6 @@ const customersData = [
     serviceName: "ui-ux-design",
     status: "converted",
     priority: "medium",
-    userId: "",
     createdAt: "2025-06-20T09:15:00.000Z",
   },
   {
@@ -230,7 +219,6 @@ const customersData = [
     serviceName: "consulting",
     status: "lost",
     priority: "low",
-    userId: "",
     createdAt: "2025-07-01T14:00:00.000Z",
   },
   {
@@ -241,7 +229,6 @@ const customersData = [
     serviceName: "cloud-infrastructure",
     status: "new",
     priority: "vip",
-    userId: "",
     createdAt: "2025-07-10T11:25:00.000Z",
   },
   {
@@ -252,7 +239,6 @@ const customersData = [
     serviceName: "digital-marketing",
     status: "contacted",
     priority: "high",
-    userId: "",
     createdAt: "2025-07-15T08:50:00.000Z",
   },
   {
@@ -263,7 +249,6 @@ const customersData = [
     serviceName: "seo",
     status: "in progress",
     priority: "medium",
-    userId: "",
     createdAt: "2025-07-20T13:40:00.000Z",
   },
 ]

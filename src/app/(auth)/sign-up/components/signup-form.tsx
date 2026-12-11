@@ -33,17 +33,17 @@ import {
 
 const signupFormSchema = z
   .object({
-    firstName: z.string().min(1, "First name is required"),
-    lastName: z.string().min(1, "Last name is required"),
-    email: z.string().email("Invalid email address"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
-    confirmPassword: z.string().min(6, "Please confirm your password"),
+    firstName: z.string().min(1, "Vui lòng nhập tên"),
+    lastName: z.string().min(1, "Vui lòng nhập họ"),
+    email: z.string().email("Email không hợp lệ"),
+    password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự"),
+    confirmPassword: z.string().min(6, "Vui lòng nhập lại mật khẩu"),
     terms: z
       .boolean()
-      .refine((val) => val === true, "You must agree to the terms"),
+      .refine((val) => val === true, "Bạn cần đồng ý với điều khoản sử dụng"),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
+    message: "Mật khẩu nhập lại không khớp",
     path: ["confirmPassword"],
   })
 
@@ -128,9 +128,9 @@ export function SignupForm({
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">Create Account</CardTitle>
+          <CardTitle className="text-xl">Tạo tài khoản</CardTitle>
           <CardDescription>
-            Enter your information to create a new account
+            Nhập thông tin để tạo tài khoản mới
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -149,9 +149,9 @@ export function SignupForm({
                       name="firstName"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>First Name</FormLabel>
+                          <FormLabel>Tên</FormLabel>
                           <FormControl>
-                            <Input placeholder="John" {...field} />
+                            <Input placeholder="An" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -162,9 +162,9 @@ export function SignupForm({
                       name="lastName"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Last Name</FormLabel>
+                          <FormLabel>Họ và tên đệm</FormLabel>
                           <FormControl>
-                            <Input placeholder="Doe" {...field} />
+                            <Input placeholder="Nguyễn Văn" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -180,7 +180,7 @@ export function SignupForm({
                         <FormControl>
                           <Input
                             type="email"
-                            placeholder="m@example.com"
+                            placeholder="email@vidu.com"
                             {...field}
                           />
                         </FormControl>
@@ -193,7 +193,7 @@ export function SignupForm({
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel>Mật khẩu</FormLabel>
                         <FormControl>
                           <Input type="password" {...field} />
                         </FormControl>
@@ -206,7 +206,7 @@ export function SignupForm({
                     name="confirmPassword"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
+                        <FormLabel>Nhập lại mật khẩu</FormLabel>
                         <FormControl>
                           <Input type="password" {...field} />
                         </FormControl>
@@ -227,7 +227,7 @@ export function SignupForm({
                           />
                         </FormControl>
                         <FormLabel className="text-sm">
-                          I agree to the terms of service and privacy policy
+                          Tôi đồng ý với điều khoản sử dụng và chính sách bảo mật
                         </FormLabel>
                       </FormItem>
                     )}
@@ -237,7 +237,7 @@ export function SignupForm({
                     className="w-full cursor-pointer"
                     disabled={isLoading}
                   >
-                    {isLoading ? "Creating Account..." : "Create Account"}
+                    {isLoading ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
                   </Button>
 
                   <Button
@@ -253,13 +253,13 @@ export function SignupForm({
                         fill="currentColor"
                       />
                     </svg>
-                    Sign up with Google
+                    Đăng ký bằng Google
                   </Button>
                 </div>
                 <div className="text-center text-sm">
-                  Already have an account?{" "}
+                  Đã có tài khoản?{" "}
                   <a href="/sign-in" className="underline underline-offset-4">
-                    Sign in
+                    Đăng nhập
                   </a>
                 </div>
               </div>
@@ -268,8 +268,7 @@ export function SignupForm({
         </CardContent>
       </Card>
       <div className="text-muted-foreground *:[a]:hover:text-primary text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
+        Hệ thống dành cho cán bộ được cấp quyền. Mọi thao tác đều được ghi nhật ký.
       </div>
     </div>
   )

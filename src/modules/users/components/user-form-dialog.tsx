@@ -326,9 +326,9 @@ function UserFormDialogBody({ user, onClose, onSuccess }: UserFormDialogBodyProp
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="disabled">Disabled</SelectItem>
+                    <SelectItem value="active">Hoạt động</SelectItem>
+                    <SelectItem value="pending">Chờ duyệt</SelectItem>
+                    <SelectItem value="disabled">Vô hiệu hóa</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />

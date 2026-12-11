@@ -7,6 +7,23 @@ description: Build or update a Next.js App Router dashboard feature module backe
 
 Use this skill when creating or updating a dashboard module that follows the current `src/modules/tasks` structure.
 
+## ⚠️ claude-cskv override (read first — wins over anything below)
+
+This project ("Khu phố An Lộc") changed two conventions. Where the rest of this file disagrees, follow THIS section:
+
+1. **Persistence**: business data (khu_pho, ban_dieu_hanh, co_so_kinh_doanh, doi_tuong, …) is persisted through **internal API routes + `src/lib/firebase/repository.ts`** (Admin SDK), never through client-side Firestore writes and never local-state-only. Reference implementation: the `customers` module.
+   - `src/modules/<feature>/services/<feature>-repository.ts` → `createRepository<T>({ collection, mockData })` (server only).
+   - `src/app/api/<feature>/route.ts` (GET list, POST create), `[id]/route.ts` (GET, PATCH, DELETE), `seed/route.ts` (POST, admins only) — all wrapped in `withAuth` from `src/lib/api/route-helpers.ts`, bodies validated with `parseBody(request, schema)`.
+   - `src/modules/<feature>/services/<feature>-services.ts` (client) calls `api.get/post/patch/delete` from `src/lib/api/client.ts`; pages show `getErrorMessage(error)` in sonner toasts.
+   - Types: record schema + `<feature>InputSchema` (Vietnamese messages) + `UpdateSchema = InputSchema.partial()`.
+   - Repository adds createdAt/updatedAt/createdBy/updatedBy, soft-deletes (`isDeleted`) and writes `audit_logs`.
+   - **Mock mode**: without Admin credentials (or with `DATA_MOCK_MODE="true"`) the repository keeps data in server memory, seeded from the module's mock data. Do not add client-side mock fallbacks for business modules.
+   - Add the collection to `firestore.rules` with `allow read, write: if false`.
+2. **Internal API routes do NOT use CORS headers or OPTIONS handlers** (same-origin, session-protected). The CORS rules below apply only to genuinely public routes and to the existing `/api/admin/*` routes.
+3. **Vietnamese UI**: every user-facing string is Vietnamese with diacritics; code/comments/commits in English. App name comes from `src/config/site.ts`.
+4. **Navigation**: add menu entries in `src/config/navigation.ts` (shared by sidebar and ⌘K search), not in `app-sidebar.tsx`.
+5. **Admin email**: `ADMIN_EMAIL` comes from the server env var `ADMIN_EMAIL` (no implicit admin when unset).
+
 ## Project Pattern
 
 - Use Next.js App Router **client pages** under `src/app/(private)/<feature>/page.tsx`. The route group is **`(private)`**, not `(dashboard)` — see `proxy.ts` which protects everything except `/sign-in`, `/sign-up`, `/forgot-password`, and `/landing`.
@@ -76,12 +93,12 @@ This replaces the previous pattern of unprotected API routes. The guard handles 
 
 ### Sidebar role filtering
 
-`src/components/app-sidebar.tsx` uses `hasAdminAccess(session?.user)` to conditionally filter navigation groups. The "Administration" group is only rendered for admin users. Non-admin users never see admin-only nav items.
+`src/components/app-sidebar.tsx` uses `hasAdminAccess(session?.user)` with `getVisibleNavGroups()` from `src/config/navigation.ts`. Groups marked `adminOnly` (e.g. "Quản trị") are only rendered for admin users. Non-admin users never see admin-only nav items.
 
 ### Constants and conventions
 
 - `ADMIN_ROLE_ID = "role-admin"` — the Firestore role ID that grants admin access.
-- `ADMIN_EMAIL = "admin@claudecode.ai"` — hard-coded admin email (checked case-insensitively).
+- `ADMIN_EMAIL` — read from the server env var `ADMIN_EMAIL` (checked case-insensitively; undefined on the client, where `session.user.isAdmin` is used instead).
 - Role assignments live in the `users_roles` Firestore collection, keyed by `uid`.
 - The three-tier admin check in `hasAdminAccess`: (1) `user.isAdmin === true`, (2) email matches `ADMIN_EMAIL`, (3) `user.roles` includes `ADMIN_ROLE_ID`.
 
@@ -660,7 +677,7 @@ If an Admin SDK API route fails:
 
 ## Do Not
 
-- Do not import `@/lib/firebase/admin` in client components, page files, or module services — Admin SDK lives **only** in `src/app/api/admin/` route files.
+- Do not import `@/lib/firebase/admin` or `@/lib/firebase/repository` in client components or page files — they are only for API route files and server-only `*-repository.ts` modules.
 - Do not leave `/api/admin/*` handlers unprotected — every handler must call `getAdminApiErrorResponse(CORS_HEADERS)` first.
 - Do not import `@/lib/auth/admin-api` outside of `src/app/api/admin/` route files — that guard is for API routes only.
 - Do not use `"use server"` (server actions) — the project does not use them.
@@ -668,10 +685,10 @@ If an Admin SDK API route fails:
 - Do not create a global `/mock-data` route for seeding modules.
 - Do not auto-seed in `get<Features>()`.
 - Do not place seed rows in JSON files for Firestore-backed features.
-- Do not make CRUD local-only if the feature is Firestore-backed.
+- Do not make CRUD local-only — business modules persist through API routes + repository.
 - Do not hardcode Firebase config; always use `@/lib/firebase/client` or `@/lib/firebase/admin`.
 - Do not hardcode admin checks (email comparisons, role ID literals) in components or services — use `hasAdminAccess` from `@/lib/auth/permissions` instead.
 - Do not write a feature page under `src/app/(dashboard)/...` — the route group is `(private)`.
 - Do not put admin-only pages outside the `/admin` prefix — `proxy.ts` only gates paths starting with `/admin`.
 - Do not call `onSnapshot` unless the user explicitly asked for realtime.
-- Do not skip `CORS_HEADERS` or the `OPTIONS` handler in API routes — every API route file must include both.
+- Do not skip `CORS_HEADERS` or the `OPTIONS` handler in **public** API routes and `/api/admin/*` routes. Internal `withAuth` routes do not use them.

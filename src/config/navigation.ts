@@ -1,0 +1,74 @@
+import {
+  Contact,
+  FileText,
+  LayoutDashboard,
+  Settings,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
+
+export type NavItem = {
+  title: string
+  url: string
+  icon?: LucideIcon
+  items?: { title: string; url: string }[]
+}
+
+export type NavGroup = {
+  label: string
+  /** Only visible to admins (see hasAdminAccess). */
+  adminOnly?: boolean
+  items: NavItem[]
+}
+
+/**
+ * Single source of truth for the sidebar and the ⌘K command search.
+ *
+ * Hidden template modules (still in the codebase, not in the menu):
+ * /dashboard-2, /tasks, /chat, /calendar, /resend, /telegram,
+ * the demo pages under /errors/*, and the template-only settings pages
+ * /settings/account, /settings/notifications, /settings/connections.
+ */
+export const navGroups: NavGroup[] = [
+  {
+    label: "Tổng quan",
+    items: [{ title: "Tổng quan", url: "/dashboard", icon: LayoutDashboard }],
+  },
+  // TODO(phase 2): group "Dữ liệu khu phố"
+  //   - Khu phố          /khu-pho
+  //   - Ban điều hành    /ban-dieu-hanh
+  //   - Cơ sở kinh doanh /co-so-kinh-doanh
+  //   - Đối tượng        /doi-tuong
+  {
+    label: "Ứng dụng",
+    items: [
+      { title: "Khách hàng (mẫu)", url: "/customers", icon: Contact },
+      { title: "Tài liệu", url: "/documents", icon: FileText },
+    ],
+  },
+  {
+    label: "Quản trị",
+    adminOnly: true,
+    items: [
+      { title: "Người dùng & Phân quyền", url: "/admin/users", icon: Users },
+    ],
+  },
+  {
+    label: "Hệ thống",
+    items: [
+      {
+        title: "Cài đặt",
+        url: "#",
+        icon: Settings,
+        items: [
+          { title: "Hồ sơ cá nhân", url: "/settings/user" },
+          { title: "Giao diện", url: "/settings/appearance" },
+        ],
+      },
+    ],
+  },
+]
+
+export function getVisibleNavGroups(isAdmin: boolean): NavGroup[] {
+  return navGroups.filter((group) => !group.adminOnly || isAdmin)
+}

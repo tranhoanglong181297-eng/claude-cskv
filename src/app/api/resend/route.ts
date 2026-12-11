@@ -71,10 +71,18 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  const sender = from ?? process.env.RESEND_FROM_EMAIL
+  if (!sender) {
+    return NextResponse.json(
+      { success: false, message: "Thiếu cấu hình RESEND_FROM_EMAIL trên server" },
+      { status: 500, headers: CORS_HEADERS }
+    )
+  }
+
   const resend = new Resend(apiKey)
 
   const { data, error } = await resend.emails.send({
-    from: from ?? "claudecode@ngothanhtung.com",
+    from: sender,
     to,
     subject,
     ...(html ? { html } : {}),

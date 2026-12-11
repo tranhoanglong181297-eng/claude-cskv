@@ -20,11 +20,11 @@ import {
   services,
   statuses,
 } from "@/modules/customers/services/customer-mock-data"
-import type { Customer } from "@/modules/customers/services/types/customer-types"
+import type { CustomerInput } from "@/modules/customers/services/types/customer-types"
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>
-  onAddCustomer?: (customer: Customer) => void | Promise<void>
+  onAddCustomer?: (customer: CustomerInput) => void | Promise<void>
   onSeedCustomers?: () => void | Promise<void>
   isSeedingCustomers?: boolean
 }
@@ -85,11 +85,11 @@ export function DataTableToolbar<TData>({
             onValueChange={handleStatusChange}
           >
             <SelectTrigger className="w-full cursor-pointer">
-              <SelectValue placeholder="Status" />
+              <SelectValue placeholder="Trạng thái" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all" className="cursor-pointer">
-                All Status
+                Tất cả trạng thái
               </SelectItem>
               {statuses.map((status) => (
                 <SelectItem
@@ -114,11 +114,11 @@ export function DataTableToolbar<TData>({
             onValueChange={handleServiceChange}
           >
             <SelectTrigger className="w-full cursor-pointer">
-              <SelectValue placeholder="Service" />
+              <SelectValue placeholder="Dịch vụ" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all" className="cursor-pointer">
-                All Services
+                Tất cả dịch vụ
               </SelectItem>
               {services.map((service) => (
                 <SelectItem
@@ -138,11 +138,11 @@ export function DataTableToolbar<TData>({
             onValueChange={handlePriorityChange}
           >
             <SelectTrigger className="w-full cursor-pointer">
-              <SelectValue placeholder="Priority" />
+              <SelectValue placeholder="Mức ưu tiên" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all" className="cursor-pointer">
-                All Priorities
+                Tất cả mức ưu tiên
               </SelectItem>
               {priorities.map((priority) => (
                 <SelectItem
@@ -167,7 +167,7 @@ export function DataTableToolbar<TData>({
       <div className="flex items-center justify-between">
         <div className="flex flex-1 items-center space-x-2">
           <Input
-            placeholder="Search Customer"
+            placeholder="Tìm theo tên khách hàng"
             value={
               (table.getColumn("fullName")?.getFilterValue() as string) ?? ""
             }
@@ -183,7 +183,7 @@ export function DataTableToolbar<TData>({
             disabled={!isFiltered}
           >
             <RefreshCcw className="h-4 w-4" />
-            <span className="hidden lg:block">Reset Filters</span>
+            <span className="hidden lg:block">Xóa bộ lọc</span>
           </Button>
         </div>
         <div className="flex items-center space-x-2">
@@ -196,7 +196,7 @@ export function DataTableToolbar<TData>({
           >
             <Database className="h-4 w-4" />
             <span className="hidden lg:block">
-              {isSeedingCustomers ? "Seeding..." : "Seed Data"}
+              {isSeedingCustomers ? "Đang nạp..." : "Nạp dữ liệu mẫu"}
             </span>
           </Button>
           <DataTableViewOptions table={table} />

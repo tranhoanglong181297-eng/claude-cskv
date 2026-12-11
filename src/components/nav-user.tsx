@@ -3,11 +3,8 @@
 import {
   EllipsisVertical,
   LogOut,
-  BellDot,
-  CircleUser,
   Settings,
   Palette,
-  Link2,
   User,
 } from "lucide-react"
 import Link from "next/link"
@@ -72,7 +69,7 @@ export function NavUser({
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{user.name}</span>
                 <span className="text-muted-foreground truncate text-xs">
-                  {user.email || "Not signed in"}
+                  {user.email || "Chưa đăng nhập"}
                 </span>
               </div>
               <EllipsisVertical className="ml-auto size-4" />
@@ -95,7 +92,7 @@ export function NavUser({
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">{user.name}</span>
                   <span className="text-muted-foreground truncate text-xs">
-                    {user.email || "Not signed in"}
+                    {user.email || "Chưa đăng nhập"}
                   </span>
                 </div>
               </div>
@@ -105,31 +102,13 @@ export function NavUser({
               <DropdownMenuItem asChild className="cursor-pointer">
                 <Link href="/settings/user">
                   <User />
-                  User Settings
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="cursor-pointer">
-                <Link href="/settings/account">
-                  <CircleUser />
-                  Account
+                  Hồ sơ cá nhân
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="cursor-pointer">
                 <Link href="/settings/appearance">
                   <Palette />
-                  Appearance
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="cursor-pointer">
-                <Link href="/settings/notifications">
-                  <BellDot />
-                  Notifications
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="cursor-pointer">
-                <Link href="/settings/connections">
-                  <Link2 />
-                  Connections
+                  Giao diện
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -139,7 +118,7 @@ export function NavUser({
               onClick={handleLogout}
             >
               <LogOut />
-              Log out
+              Đăng xuất
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -149,7 +128,7 @@ export function NavUser({
 }
 
 function getUserFallback(name: string, email: string) {
-  const source = name && name !== "Loading..." && name !== "Guest" ? name : email
+  const source = name && name !== "Đang tải..." && name !== "Khách" ? name : email
   const initials = source
     .split(/[ @._-]+/)
     .filter(Boolean)
