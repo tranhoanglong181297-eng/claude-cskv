@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import { auth } from "./auth"
+import NextAuth from "next-auth"
+
+import { authConfig } from "./auth.config"
 import { hasAdminAccess } from "./lib/auth/permissions"
+
+// Use a lightweight NextAuth instance in the proxy (middleware).
+// Do NOT import "./auth" here: it pulls in firebase-admin (via
+// lib/auth/user-access), which fails to load in the middleware runtime
+// (ERR_REQUIRE_ESM from jwks-rsa -> jose).
+const { auth } = NextAuth(authConfig)
 
 export async function proxy(request: NextRequest) {
   const isApiRoute = request.nextUrl.pathname.startsWith("/api/")
