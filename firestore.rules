@@ -21,6 +21,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /thong_ke_dan_cu/{id} {
+      allow read, write: if false;
+    }
+
     match /audit_logs/{logId} {
       allow read, write: if false;
     }

@@ -1,6 +1,7 @@
 import {
   Contact,
   FileText,
+  House,
   LayoutDashboard,
   Settings,
   ShieldAlert,
@@ -41,6 +42,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { title: "Đối tượng", url: "/doi-tuong", icon: ShieldAlert },
       { title: "Cơ sở kinh doanh", url: "/co-so-kinh-doanh", icon: Store },
+      { title: "Dân cư", url: "/dan-cu", icon: House },
     ],
   },
   {
