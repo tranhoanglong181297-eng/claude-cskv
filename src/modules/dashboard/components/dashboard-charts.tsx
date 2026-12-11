@@ -127,7 +127,7 @@ export function DashboardCharts({ stats }: { stats: DashboardStats }) {
         description="Đang hoạt động"
         isEmpty={coSoAntt.total === 0}
       >
-        <div className="flex flex-col items-center gap-4 @md/card:flex-row">
+        <div className="flex flex-col items-center gap-4 @md/main:flex-row">
           <ChartContainer config={anttConfig} className="h-[240px] w-[240px]">
             <PieChart>
               <ChartTooltip

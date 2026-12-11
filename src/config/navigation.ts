@@ -28,7 +28,7 @@ export type NavGroup = {
  * Single source of truth for the sidebar and the ⌘K command search.
  *
  * Hidden template modules (still in the codebase, not in the menu):
- * /dashboard-2, /tasks, /chat, /calendar, /resend, /telegram,
+ * /tasks, /chat, /calendar, /resend, /telegram,
  * the demo pages under /errors/*, and the template-only settings pages
  * /settings/account, /settings/notifications, /settings/connections.
  */

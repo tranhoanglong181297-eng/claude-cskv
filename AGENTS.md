@@ -70,7 +70,7 @@ src/modules/<feature>/
     add-<feature>-modal.tsx              # react-hook-form + zodResolver dialog
 ```
 
-Existing modules: `tasks`, `users` (admin, react-hook-form+zod), `customers` (RLS), `documents` (RBAC + folder tree + Storage attachments), `chat` (Zustand), `calendar`, `dashboard-1`, `dashboard-2`, `settings`.
+Existing modules: `tasks`, `users` (admin, react-hook-form+zod), `customers` (RLS), `documents` (RBAC + folder tree + Storage attachments), `chat` (Zustand), `calendar`, `settings`, plus the neighborhood data modules `doi-tuong` (writes are admin-only), `co-so-kinh-doanh`, `dan-cu` (all three built on `src/components/records/RecordPage`) and `dashboard` (server-side totals).
 
 TanStack Table gotcha used here: toolbar filters must reference real column ids — a filter-only column (e.g. `gender` in `user-columns.tsx`) is declared with `filterFn: "equalsString"` and hidden via initial `columnVisibility` state. Default `includesString` filtering causes substring false-positives ("male" matches "female").
 
@@ -90,7 +90,7 @@ Internal routes (business data) use `withAuth` + `parseBody` + `ok/fail` from `s
 ## Route Map
 
 - `(auth)` group: `sign-in`, `sign-up`, `forgot-password`, `errors/*` — no sidebar.
-- `(private)` group: `dashboard`, `customers` (sample CRUD module), `documents`, `settings/user`, `settings/appearance`, `admin/users` (role-gated). Hidden from the menu (template code kept): `dashboard-2`, `tasks`, `calendar`, `chat`, `resend`, `telegram`, `settings/account|notifications|connections`. Menu lives in `src/config/navigation.ts` — wrapped by a client layout providing sidebar/header/footer + ThemeCustomizer.
+- `(private)` group: `dashboard`, `doi-tuong`, `co-so-kinh-doanh`, `dan-cu`, `customers` (sample CRUD module), `documents`, `settings/user`, `settings/appearance`, `admin/users` (role-gated). Hidden from the menu (template code kept): `tasks`, `calendar`, `chat`, `resend`, `telegram`, `settings/account|notifications|connections`. Menu lives in `src/config/navigation.ts` — wrapped by a client layout providing sidebar/header/footer + ThemeCustomizer.
 - `/` is a client redirect to `/dashboard`. There is no landing page and no `(dashboard)` group — always use `(private)`.
 
 ## Environment Variables
