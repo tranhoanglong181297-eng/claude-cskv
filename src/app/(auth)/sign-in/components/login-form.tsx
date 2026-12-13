@@ -188,12 +188,9 @@ export function LoginForm({
                     {isGoogleLoading ? "Đang đăng nhập..." : "Đăng nhập bằng Google"}
                   </Button>
                 </div>
-                <div className="text-center text-sm">
-                  Chưa có tài khoản?{" "}
-                  <a href="/sign-up" className="underline underline-offset-4">
-                    Đăng ký
-                  </a>
-                </div>
+                <p className="text-muted-foreground text-center text-sm">
+                  Chưa có tài khoản? Vui lòng liên hệ quản trị viên.
+                </p>
               </div>
             </form>
           </Form>

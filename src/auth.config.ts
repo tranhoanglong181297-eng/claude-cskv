@@ -9,7 +9,6 @@ export const authConfig = {
       const isLoggedIn = !!auth?.user
       const isAuthPage =
         nextUrl.pathname.startsWith("/sign-in") ||
-        nextUrl.pathname.startsWith("/sign-up") ||
         nextUrl.pathname.startsWith("/forgot-password")
       const isLandingPage = nextUrl.pathname.startsWith("/landing")
 

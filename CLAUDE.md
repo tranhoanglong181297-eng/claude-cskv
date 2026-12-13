@@ -52,7 +52,7 @@ Từ `package.json`:
 src/
   app/                          # Next.js App Router
     (auth)/                     # Route group: không sidebar
-      sign-in/, sign-up/, forgot-password/
+      sign-in/, forgot-password/
       errors/                   # forbidden, internal-server-error, not-found, unauthorized, under-maintenance
     api/auth/[...nextauth]/     # NextAuth API route handlers (GET/POST)
     (private)/                  # Route group: có sidebar + auth-bắt-buộc (xem proxy.ts)
@@ -225,7 +225,8 @@ Lazy-initialized singleton, export `getAdminApp`, `getAdminAuth`, `getAdminDb`. 
 - Firebase Client Auth xử lý luồng đăng nhập/đăng ký ở frontend.
 - **Super admin**: email trong env `ADMIN_EMAIL` luôn có quyền admin. Không đặt → chỉ admin theo role `role-admin`. Trên client, dùng cờ `session.user.isAdmin` (server tính sẵn).
 - NextAuth `CredentialsProvider` xác thực Firebase ID Token phía server qua Firebase REST `/accounts:lookup` (không dùng firebase-admin cho login flow).
-- `src/proxy.ts` bảo vệ route trong Next.js 16 bằng cách check NextAuth session cookie. Auth page (`/sign-in`, `/sign-up`, `/forgot-password`) được allow khi logged-out.
+- `src/proxy.ts` bảo vệ route trong Next.js 16 bằng cách check NextAuth session cookie. Auth page (`/sign-in`, `/forgot-password`) được allow khi logged-out.
+- **Không có tự đăng ký**: tài khoản do admin tạo tại `/admin/users`. Trên Firebase Console phải tắt "Enable create (sign-up)" (Authentication → Settings → User actions).
 - NextAuth config split: `auth.config.ts` (edge-compatible, không import firebase) + `auth.ts` (node, có providers).
 
 ### Form validation
