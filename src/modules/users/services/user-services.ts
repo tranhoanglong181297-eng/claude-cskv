@@ -7,6 +7,7 @@ import {
   writeBatch,
 } from "firebase/firestore"
 
+import { api } from "@/lib/api/client"
 import { db } from "@/lib/firebase/client"
 
 import { userMockData } from "./user-mock-data"
@@ -24,43 +25,7 @@ const USERS_COLLECTION = "users"
 // =====================================================
 
 export async function getUsers(): Promise<User[]> {
-  try {
-    const res = await fetch("/api/admin/users", {
-      method: "GET",
-      headers: { "Content-Type": "application/json" },
-      // Always revalidate; Auth data can change from other admin tools.
-      cache: "no-store",
-    })
-
-    if (!res.ok) {
-      console.warn(
-        `[getUsers] /api/admin/users returned ${res.status} — falling back to mock data`
-      )
-      return userMockData
-    }
-
-    const json = (await res.json()) as {
-      success: boolean
-      data?: { users: User[] }
-      message?: string
-    }
-
-    if (!json.success || !json.data) {
-      console.warn(
-        `[getUsers] API returned no users — falling back to mock data:`,
-        json.message
-      )
-      return userMockData
-    }
-
-    return json.data.users
-  } catch (error) {
-    console.warn(
-      `[getUsers] Failed to call /api/admin/users — falling back to mock data`,
-      error
-    )
-    return userMockData
-  }
+  return (await api.get<{ users: User[] }>("/api/admin/users")).data.users
 }
 
 // =====================================================
