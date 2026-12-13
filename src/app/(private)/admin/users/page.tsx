@@ -31,11 +31,8 @@ import { StatCards } from "@/modules/users/components/stat-cards"
 import { getUserColumns } from "@/modules/users/components/user-columns"
 import { UserDataTable } from "@/modules/users/components/user-data-table"
 import { UserFormDialog } from "@/modules/users/components/user-form-dialog"
-import { deleteRole, getRoles, seedRolesWithClient } from "@/modules/users/services/role-services"
-import {
-  getUserRoles,
-  removeAllAssignmentsForRole,
-} from "@/modules/users/services/user-role-services"
+import { deleteRole, getRoles, seedRoles } from "@/modules/users/services/role-services"
+import { getUserRoles } from "@/modules/users/services/user-role-services"
 import { deleteUserViaApi, getUsers } from "@/modules/users/services/user-services"
 import type {
   Role,
@@ -87,6 +84,7 @@ export default function UsersPage() {
         await refreshAll()
       } catch (error) {
         console.error("Failed to load users page data:", error)
+        toast.error("Không tải được dữ liệu người dùng và phân quyền")
       } finally {
         setLoading(false)
       }
@@ -97,7 +95,7 @@ export default function UsersPage() {
   const handleSeedRoles = useCallback(async () => {
     try {
       setIsSeeding(true)
-      await seedRolesWithClient()
+      await seedRoles()
       await refreshAll()
       toast.success("Đã seed 5 roles mẫu")
     } catch (error) {
@@ -189,7 +187,6 @@ export default function UsersPage() {
   const confirmDeleteRole = async () => {
     if (!pendingDelete || pendingDelete.kind !== "role") return
     try {
-      await removeAllAssignmentsForRole(pendingDelete.roleId)
       await deleteRole(pendingDelete.roleId)
       toast.success("Đã xóa role")
       await refreshAll()

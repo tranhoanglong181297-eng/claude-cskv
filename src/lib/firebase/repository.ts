@@ -221,7 +221,7 @@ function getMockCollection(
 // Audit log
 // =====================================================
 
-async function writeAuditLog(
+export async function writeAuditLog(
   entry: Omit<AuditLog, "id" | "at">
 ): Promise<void> {
   const log: AuditLog = { ...entry, id: randomUUID(), at: nowIso() }

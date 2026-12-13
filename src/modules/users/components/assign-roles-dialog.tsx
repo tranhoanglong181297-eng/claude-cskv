@@ -19,7 +19,6 @@ import { Separator } from "@/components/ui/separator"
 
 import {
   getRolesForUser,
-  removeRoleFromUser,
   setRolesForUser,
 } from "../services/user-role-services"
 import type { Role, User } from "../services/types/user-types"
@@ -131,12 +130,6 @@ export function AssignRolesDialog({
     } finally {
       setSubmitting(false)
     }
-  }
-
-  // Convenience helper kept for reference - not used directly here.
-  async function removeSingle(roleId: string) {
-    if (!user) return
-    await removeRoleFromUser(user.uid, roleId)
   }
 
   return (
