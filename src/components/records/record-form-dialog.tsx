@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { ExternalLink } from "lucide-react"
 import type { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -23,7 +24,16 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import type { FilterOption } from "@/components/data-table/toolbar"
+import { ImageField, ImageView } from "@/components/records/image-field"
+import { LocationField } from "@/components/records/location-field"
+import { OptionLabel } from "@/components/records/option-label"
 import { ApiError, getErrorMessage } from "@/lib/api/client"
+import {
+  formatCoordinates,
+  googleMapsUrl,
+  parseCoordinates,
+} from "@/lib/coordinates"
+import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export type FormValues = Record<string, string | boolean>
@@ -31,12 +41,38 @@ export type FormValues = Record<string, string | boolean>
 export type FormField = {
   name: string
   label: string
-  type: "text" | "number" | "date" | "textarea" | "select" | "switch"
+  type:
+    | "text"
+    | "number"
+    | "date"
+    | "textarea"
+    | "select"
+    | "switch"
+    | "image"
+    | "location"
+  /**
+   * Location fields: the two record properties (both numbers, or both null).
+   * `name` only identifies the text input.
+   */
+  latName?: string
+  lngName?: string
+  /** Image fields: URL of the already saved image, and upload limits. */
+  imageSrc?: (record: Record<string, unknown>) => string
+  maxBytes?: number
+  typeError?: string
+  sizeError?: string
   options?: readonly FilterOption[]
   required?: boolean
   placeholder?: string
+  /** Value the server only lets editors see (view mode shows a notice). */
+  restricted?: boolean
   /** Span both columns of the form grid. */
   wide?: boolean
+  /**
+   * Show above the grid: an image field as the portrait on the left, the other
+   * header fields stacked beside it.
+   */
+  header?: boolean
   visibleWhen?: (values: FormValues) => boolean
 }
 
@@ -48,6 +84,84 @@ interface RecordFormDialogProps<TInput> {
   initialValues: Record<string, unknown>
   onSubmit: (input: TInput) => Promise<void>
   onClose: () => void
+  /** Set to open read-only under this title; `title` is used once editing. */
+  viewTitle?: string
+  /** View mode: whether the user may switch to editing. */
+  canEdit?: boolean
+}
+
+const EMPTY = "—"
+const RESTRICTED = "Chỉ quản trị viên được xem"
+
+/** Read-only rendering of one field, styled like its input. */
+function FieldView({
+  id,
+  field,
+  value,
+  record,
+  canEdit,
+}: {
+  id: string
+  field: FormField
+  value: string
+  record: Record<string, unknown>
+  canEdit: boolean
+}) {
+  // The server omits restricted locations, so "empty" would be misleading.
+  const hidden =
+    field.restricted && !canEdit && (field.type === "location" || value !== "")
+
+  if (field.type === "image") {
+    return (
+      <ImageView
+        id={id}
+        src={value && !hidden ? field.imageSrc?.(record) : undefined}
+        alt={field.label}
+        emptyText={hidden ? RESTRICTED : undefined}
+      />
+    )
+  }
+
+  if (hidden) return <Input id={id} readOnly value={RESTRICTED} />
+
+  if (field.type === "select") {
+    const option = field.options?.find((item) => item.value === value)
+    return (
+      <div
+        id={id}
+        className="flex min-h-9 w-full items-center rounded-md border border-input px-3 py-1 text-sm shadow-xs"
+      >
+        {option ? <OptionLabel option={option} /> : EMPTY}
+      </div>
+    )
+  }
+
+  if (field.type === "textarea") {
+    return <Textarea id={id} readOnly value={value || EMPTY} />
+  }
+
+  const text = field.type === "date" ? formatDate(value) : value
+  const parsed =
+    field.type === "location" && value ? parseCoordinates(value) : null
+
+  return (
+    <>
+      <Input id={id} readOnly value={text || EMPTY} />
+      {parsed && "point" in parsed ? (
+        <Button asChild variant="link" size="sm" className="px-0">
+          <a
+            href={googleMapsUrl(parsed.point)}
+            target="_blank"
+            rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
+          >
+            <ExternalLink className="h-4 w-4" />
+            Mở trên Google Maps
+          </a>
+        </Button>
+      ) : null}
+    </>
+  )
 }
 
 function toFormValues(
@@ -56,6 +170,12 @@ function toFormValues(
 ): FormValues {
   return Object.fromEntries(
     fields.map((field) => {
+      if (field.type === "location") {
+        const lat = source[field.latName!]
+        const lng = source[field.lngName!]
+        const hasPoint = typeof lat === "number" && typeof lng === "number"
+        return [field.name, hasPoint ? formatCoordinates({ lat, lng }) : ""]
+      }
       const value = source[field.name]
       return [
         field.name,
@@ -73,7 +193,10 @@ export function RecordFormDialog<TInput>({
   initialValues,
   onSubmit,
   onClose,
+  viewTitle,
+  canEdit = false,
 }: RecordFormDialogProps<TInput>) {
+  const [isViewing, setIsViewing] = useState(viewTitle !== undefined)
   const [values, setValues] = useState(() =>
     toFormValues(fields, initialValues)
   )
@@ -83,17 +206,37 @@ export function RecordFormDialog<TInput>({
   const setValue = (name: string, value: string | boolean) =>
     setValues((prev) => ({ ...prev, [name]: value }))
 
+  // Cancelling an edit started from view mode goes back to viewing.
+  function handleCancel() {
+    if (viewTitle === undefined) return onClose()
+    setValues(toFormValues(fields, initialValues))
+    setErrors({})
+    setIsViewing(true)
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
+    if (isViewing) return
 
-    const candidate = Object.fromEntries(
-      fields.map((field) => {
-        const value = values[field.name]
-        if (field.type !== "number") return [field.name, value]
-        const text = String(value).trim()
-        return [field.name, text === "" ? undefined : Number(text)]
-      })
-    )
+    const candidate: Record<string, unknown> = {}
+    for (const field of fields) {
+      const value = values[field.name]
+      const text = String(value).trim()
+      if (field.type === "location") {
+        const parsed = text ? parseCoordinates(text) : null
+        if (parsed && "error" in parsed) {
+          setErrors({ [field.name]: parsed.error })
+          return
+        }
+        // null (not undefined) so that clearing is saved.
+        candidate[field.latName!] = parsed?.point.lat ?? null
+        candidate[field.lngName!] = parsed?.point.lng ?? null
+      } else if (field.type === "number") {
+        candidate[field.name] = text === "" ? undefined : Number(text)
+      } else {
+        candidate[field.name] = value
+      }
+    }
 
     // Client-side validation (the server validates again).
     const parsed = schema.safeParse(candidate)
@@ -125,13 +268,164 @@ export function RecordFormDialog<TInput>({
     }
   }
 
+  function renderField(field: FormField) {
+    const id = `field-${field.name}`
+    const value = values[field.name]
+    const invalid = Boolean(errors[field.name])
+
+    return (
+      <div
+        key={field.name}
+        className={cn("space-y-2", field.wide && "md:col-span-2")}
+      >
+        {isViewing && field.type !== "switch" ? (
+          <>
+            <Label htmlFor={id}>{field.label}</Label>
+            <FieldView
+              id={id}
+              field={field}
+              value={String(value)}
+              record={initialValues}
+              canEdit={canEdit}
+            />
+          </>
+        ) : field.type === "switch" ? (
+          <div className="flex items-center gap-3">
+            <Switch
+              id={id}
+              checked={Boolean(value)}
+              disabled={isViewing}
+              onCheckedChange={(checked) =>
+                setValue(field.name, checked)
+              }
+            />
+            <Label htmlFor={id}>{field.label}</Label>
+          </div>
+        ) : (
+          <>
+            <Label
+              htmlFor={field.type === "location" ? undefined : id}
+            >
+              {field.label}
+              {field.required ? " *" : ""}
+            </Label>
+            {field.type === "location" ? (
+              <LocationField
+                id={id}
+                value={String(value)}
+                invalid={invalid}
+                onChange={(next) => {
+                  setValue(field.name, next)
+                  setErrors((prev) => ({ ...prev, [field.name]: "" }))
+                }}
+              />
+            ) : field.type === "image" ? (
+              <ImageField
+                id={id}
+                value={String(value)}
+                savedSrc={field.imageSrc?.(initialValues)}
+                maxBytes={field.maxBytes}
+                typeError={field.typeError}
+                sizeError={field.sizeError}
+                onChange={(next) => {
+                  setValue(field.name, next)
+                  setErrors((prev) => ({ ...prev, [field.name]: "" }))
+                }}
+                onError={(message) =>
+                  setErrors((prev) => ({
+                    ...prev,
+                    [field.name]: message,
+                  }))
+                }
+              />
+            ) : field.type === "select" ? (
+              <Select
+                value={String(value)}
+                onValueChange={(next) =>
+                  setValue(field.name, next)
+                }
+              >
+                <SelectTrigger
+                  id={id}
+                  className="w-full"
+                  aria-invalid={invalid}
+                >
+                  <SelectValue
+                    placeholder={field.placeholder ?? "Chọn..."}
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {field.options?.map((option) => (
+                    <SelectItem
+                      key={option.value}
+                      value={option.value}
+                    >
+                      <OptionLabel option={option} />
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : field.type === "textarea" ? (
+              <Textarea
+                id={id}
+                value={String(value)}
+                placeholder={field.placeholder}
+                aria-invalid={invalid}
+                onChange={(event) =>
+                  setValue(field.name, event.target.value)
+                }
+              />
+            ) : (
+              <Input
+                id={id}
+                type={field.type}
+                value={String(value)}
+                placeholder={field.placeholder}
+                aria-invalid={invalid}
+                onChange={(event) =>
+                  setValue(field.name, event.target.value)
+                }
+              />
+            )}
+          </>
+        )}
+        {errors[field.name] ? (
+          <p className="text-sm text-destructive">
+            {errors[field.name]}
+          </p>
+        ) : null}
+      </div>
+    )
+  }
+
+  const visibleFields = fields.filter(
+    (field) => field.visibleWhen?.(values) ?? true
+  )
+  const portrait = visibleFields.find(
+    (field) => field.header && field.type === "image"
+  )
+  const headerFields = visibleFields.filter(
+    (field) => field.header && field !== portrait
+  )
+  const gridFields = visibleFields.filter((field) => !field.header)
+
   return (
     <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]">
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]"
+        onOpenAutoFocus={(event) => {
+          if (!isViewing) return
+          // Focus the dialog itself, not the first read-only value.
+          event.preventDefault()
+          ;(event.currentTarget as HTMLElement).focus()
+        }}
+      >
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            Các mục có dấu * là bắt buộc.
+          <DialogTitle>{isViewing ? viewTitle : title}</DialogTitle>
+          <DialogDescription className={cn(isViewing && "sr-only")}>
+            {isViewing
+              ? "Thông tin chỉ để xem."
+              : "Các mục có dấu * là bắt buộc."}
           </DialogDescription>
         </DialogHeader>
 
@@ -140,109 +434,62 @@ export function RecordFormDialog<TInput>({
             <p className="text-sm text-destructive">{errors.root}</p>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {fields
-              .filter((field) => field.visibleWhen?.(values) ?? true)
-              .map((field) => {
-                const id = `field-${field.name}`
-                const value = values[field.name]
-                const invalid = Boolean(errors[field.name])
+          {portrait || headerFields.length > 0 ? (
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              {portrait ? (
+                <div className="shrink-0 self-center sm:self-start">
+                  {renderField(portrait)}
+                </div>
+              ) : null}
+              <div className="min-w-0 flex-1 space-y-4">
+                {headerFields.map(renderField)}
+              </div>
+            </div>
+          ) : null}
 
-                return (
-                  <div
-                    key={field.name}
-                    className={cn("space-y-2", field.wide && "md:col-span-2")}
-                  >
-                    {field.type === "switch" ? (
-                      <div className="flex items-center gap-3">
-                        <Switch
-                          id={id}
-                          checked={Boolean(value)}
-                          onCheckedChange={(checked) =>
-                            setValue(field.name, checked)
-                          }
-                        />
-                        <Label htmlFor={id}>{field.label}</Label>
-                      </div>
-                    ) : (
-                      <>
-                        <Label htmlFor={id}>
-                          {field.label}
-                          {field.required ? " *" : ""}
-                        </Label>
-                        {field.type === "select" ? (
-                          <Select
-                            value={String(value)}
-                            onValueChange={(next) =>
-                              setValue(field.name, next)
-                            }
-                          >
-                            <SelectTrigger
-                              id={id}
-                              className="w-full"
-                              aria-invalid={invalid}
-                            >
-                              <SelectValue
-                                placeholder={field.placeholder ?? "Chọn..."}
-                              />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {field.options?.map((option) => (
-                                <SelectItem
-                                  key={option.value}
-                                  value={option.value}
-                                >
-                                  {option.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        ) : field.type === "textarea" ? (
-                          <Textarea
-                            id={id}
-                            value={String(value)}
-                            placeholder={field.placeholder}
-                            aria-invalid={invalid}
-                            onChange={(event) =>
-                              setValue(field.name, event.target.value)
-                            }
-                          />
-                        ) : (
-                          <Input
-                            id={id}
-                            type={field.type}
-                            value={String(value)}
-                            placeholder={field.placeholder}
-                            aria-invalid={invalid}
-                            onChange={(event) =>
-                              setValue(field.name, event.target.value)
-                            }
-                          />
-                        )}
-                      </>
-                    )}
-                    {errors[field.name] ? (
-                      <p className="text-sm text-destructive">
-                        {errors[field.name]}
-                      </p>
-                    ) : null}
-                  </div>
-                )
-              })}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {gridFields.map(renderField)}
           </div>
 
+          {/* Keys stop React from turning the clicked "Sửa" into "Lưu",
+              which would submit the form on the same click. */}
           <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              Hủy
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Đang lưu..." : "Lưu"}
-            </Button>
+            {isViewing ? (
+              <>
+                {canEdit ? (
+                  <Button
+                    key="edit"
+                    type="button"
+                    onClick={() => setIsViewing(false)}
+                  >
+                    Sửa
+                  </Button>
+                ) : null}
+                <Button
+                  key="close"
+                  type="button"
+                  variant="outline"
+                  onClick={onClose}
+                >
+                  Đóng
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  key="cancel"
+                  type="button"
+                  variant="outline"
+                  onClick={handleCancel}
+                  disabled={isSubmitting}
+                >
+                  Hủy
+                </Button>
+                <Button key="save" type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? "Đang lưu..." : "Lưu"}
+                </Button>
+              </>
+            )}
           </div>
         </form>
       </DialogContent>

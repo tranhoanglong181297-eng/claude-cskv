@@ -30,7 +30,6 @@ const fields: FormField[] = [
     type: "text",
     required: true,
   },
-  { name: "toDanPho", label: "Tổ dân phố", type: "number", required: true },
   {
     name: "diaChi",
     label: "Địa chỉ",

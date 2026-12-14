@@ -8,6 +8,7 @@ import type {
   SortingState,
   VisibilityState,
 } from "@tanstack/react-table"
+import { flexRender } from "@tanstack/react-table"
 import { Database, MoreHorizontal, Plus } from "lucide-react"
 import { toast } from "sonner"
 import type { z } from "zod"
@@ -58,6 +59,8 @@ export interface RecordPageProps<
   /** Only admins may add / edit / delete. The API enforces this too. */
   adminOnlyWrite?: boolean
   recordLabel: (record: T) => string
+  /** Make one column open the record read-only in the form dialog. */
+  view?: { columnId: string; title: string }
 }
 
 export function RecordPage<
@@ -81,6 +84,7 @@ export function RecordPage<
   initialSorting,
   adminOnlyWrite,
   recordLabel,
+  view,
 }: RecordPageProps<T, TInput, TRow>) {
   const { data: session } = useSession()
   const isAdmin = hasAdminAccess(session?.user)
@@ -90,7 +94,13 @@ export function RecordPage<
   const [mode, setMode] = useState<ApiResult<unknown>["mode"]>()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [editing, setEditing] = useState<T | "new" | null>(null)
+  const [dialog, setDialog] = useState<{
+    record: T | "new"
+    viewing?: boolean
+  } | null>(null)
+  // Bumped when the table should go back to page 1; editing keeps the page.
+  const [pageResetKey, setPageResetKey] = useState(0)
+  const resetPage = () => setPageResetKey((key) => key + 1)
   const [deleting, setDeleting] = useState<T | null>(null)
   const [confirmSeed, setConfirmSeed] = useState(false)
 
@@ -109,12 +119,13 @@ export function RecordPage<
 
   // Errors are re-thrown so the dialog stays open and shows them.
   async function handleSubmit(input: TInput) {
-    const result =
-      editing && editing !== "new"
-        ? await service.update(editing.id, input)
-        : await service.create(input)
+    const target = dialog && dialog.record !== "new" ? dialog.record : null
+    const result = target
+      ? await service.update(target.id, input)
+      : await service.create(input)
     toast.success(result.message)
     await load()
+    if (!target) resetPage()
   }
 
   async function handleDelete(record: T) {
@@ -122,6 +133,7 @@ export function RecordPage<
       const result = await service.remove(record.id)
       toast.success(result.message)
       await load()
+      resetPage()
     } catch (error) {
       toast.error(getErrorMessage(error))
     }
@@ -132,6 +144,7 @@ export function RecordPage<
       const result = await service.seed()
       setRecords(result.data)
       setMode(result.mode)
+      resetPage()
       toast.success(result.message)
     } catch (error) {
       toast.error(getErrorMessage(error))
@@ -141,9 +154,29 @@ export function RecordPage<
   const rows = useMemo(() => toRows(records), [records, toRows])
 
   const tableColumns = useMemo<ColumnDef<TRow>[]>(() => {
-    if (!canWrite) return columns
+    const base = !view
+      ? columns
+      : columns.map((column): ColumnDef<TRow> => {
+          const { accessorKey } = column as { accessorKey?: string }
+          if (accessorKey !== view.columnId) return column
+          return {
+            ...column,
+            cell: (context) => (
+              <button
+                type="button"
+                className="cursor-pointer rounded-sm text-left underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() =>
+                  setDialog({ record: context.row.original, viewing: true })
+                }
+              >
+                {flexRender(column.cell, context)}
+              </button>
+            ),
+          }
+        })
+    if (!canWrite) return base
     return [
-      ...columns,
+      ...base,
       {
         id: "actions",
         enableHiding: false,
@@ -156,7 +189,7 @@ export function RecordPage<
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setEditing(row.original)}>
+              <DropdownMenuItem onClick={() => setDialog({ record: row.original })}>
                 Sửa
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -170,7 +203,7 @@ export function RecordPage<
         ),
       },
     ]
-  }, [canWrite, columns])
+  }, [canWrite, columns, view])
 
   return (
     <>
@@ -198,6 +231,7 @@ export function RecordPage<
               <DataTable
                 data={rows}
                 columns={tableColumns}
+                pageResetKey={pageResetKey}
                 initialFilters={initialFilters}
                 initialVisibility={initialVisibility}
                 initialSorting={initialSorting}
@@ -225,7 +259,7 @@ export function RecordPage<
                           <Button
                             size="sm"
                             className="cursor-pointer"
-                            onClick={() => setEditing("new")}
+                            onClick={() => setDialog({ record: "new" })}
                           >
                             <Plus className="h-4 w-4" />
                             Thêm {noun}
@@ -241,18 +275,20 @@ export function RecordPage<
         </Card>
       </div>
 
-      {editing ? (
+      {dialog ? (
         <RecordFormDialog
-          title={editing === "new" ? `Thêm ${noun}` : `Sửa ${noun}`}
+          title={dialog.record === "new" ? `Thêm ${noun}` : `Sửa ${noun}`}
+          viewTitle={dialog.viewing ? view?.title : undefined}
+          canEdit={canWrite}
           fields={fields}
           schema={schema}
           initialValues={
-            editing === "new"
+            dialog.record === "new"
               ? defaultValues
-              : (editing as unknown as Record<string, unknown>)
+              : (dialog.record as unknown as Record<string, unknown>)
           }
           onSubmit={handleSubmit}
-          onClose={() => setEditing(null)}
+          onClose={() => setDialog(null)}
         />
       ) : null}
 

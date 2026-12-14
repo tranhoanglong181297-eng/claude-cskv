@@ -21,8 +21,6 @@ import {
 } from "@/components/ui/card"
 import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
@@ -51,17 +49,15 @@ function ChartCard({
   title,
   description,
   isEmpty,
-  className,
   children,
 }: {
   title: string
   description: string
   isEmpty: boolean
-  className?: string
   children: React.ReactNode
 }) {
   return (
-    <Card className={className}>
+    <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
@@ -87,17 +83,13 @@ export function DashboardCharts({ stats }: { stats: DashboardStats }) {
     label: loai.label,
     count: doiTuong.byLoai[loai.value],
   }))
-  const byGroup = doiTuong.byToDanPho.map((group) => ({
-    ...group,
-    label: `Tổ ${group.toDanPho}`,
-  }))
   const slices = coSoAntt.byLoai.filter((slice) => slice.count > 0)
 
   return (
     <div className="grid gap-4 @4xl/main:grid-cols-2">
       <ChartCard
         title="Đối tượng theo loại"
-        description="Đang quản lý"
+        description="Tất cả đối tượng"
         isEmpty={doiTuong.total === 0}
       >
         <ChartContainer config={doiTuongConfig} className="h-[280px] w-full">
@@ -169,34 +161,6 @@ export function DashboardCharts({ stats }: { stats: DashboardStats }) {
             ))}
           </ul>
         </div>
-      </ChartCard>
-
-      <ChartCard
-        title="Đối tượng theo tổ dân phố"
-        description="Đang quản lý, chia theo loại"
-        isEmpty={doiTuong.total === 0}
-        className="@4xl/main:col-span-2"
-      >
-        <ChartContainer config={doiTuongConfig} className="h-[300px] w-full">
-          <BarChart data={byGroup}>
-            <CartesianGrid vertical={false} />
-            <XAxis dataKey="label" tickLine={false} />
-            <YAxis allowDecimals={false} width={30} />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <ChartLegend content={<ChartLegendContent />} />
-            {LOAI_DOI_TUONG.map((loai) => (
-              <Bar
-                key={loai.value}
-                dataKey={loai.value}
-                stackId="loai"
-                fill={`var(--color-${loai.value})`}
-                stroke="var(--card)"
-                strokeWidth={2}
-                maxBarSize={48}
-              />
-            ))}
-          </BarChart>
-        </ChartContainer>
       </ChartCard>
     </div>
   )

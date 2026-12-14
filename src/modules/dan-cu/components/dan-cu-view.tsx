@@ -7,7 +7,7 @@ import type { FormField } from "@/components/records/record-form-dialog"
 
 import {
   LATEST_PERIOD,
-  latestPerGroup,
+  latestRecord,
   periodKey,
   periodLabel,
 } from "../services/dan-cu-periods"
@@ -20,13 +20,6 @@ import {
 import { danCuColumns, type DanCuRow } from "./columns"
 
 const fields: FormField[] = [
-  {
-    name: "toDanPho",
-    label: "Tổ dân phố",
-    type: "number",
-    required: true,
-    wide: true,
-  },
   { name: "thang", label: "Tháng", type: "number", required: true },
   { name: "nam", label: "Năm", type: "number", required: true },
   { name: "soHo", label: "Số hộ", type: "number", required: true, wide: true },
@@ -45,15 +38,14 @@ const fields: FormField[] = [
 ]
 
 function toRows(records: DanCu[]): DanCuRow[] {
-  const latest = new Set(latestPerGroup(records).map((record) => record.id))
+  const latestId = latestRecord(records)?.id
   return records.map((record) => ({
     ...record,
-    isLatest: latest.has(record.id),
+    isLatest: record.id === latestId,
   }))
 }
 
 function filters(rows: DanCuRow[]) {
-  const groups = [...new Set(rows.map((r) => r.toDanPho))].sort((a, b) => a - b)
   const periods = [
     ...new Map(
       [...rows]
@@ -64,15 +56,10 @@ function filters(rows: DanCuRow[]) {
 
   return [
     {
-      columnId: "toDanPho",
-      allLabel: "Tất cả tổ dân phố",
-      options: groups.map((g) => ({ value: String(g), label: `Tổ ${g}` })),
-    },
-    {
       columnId: "ky",
       allLabel: "Tất cả kỳ",
       options: [
-        { value: LATEST_PERIOD, label: "Kỳ mới nhất của mỗi tổ" },
+        { value: LATEST_PERIOD, label: "Kỳ mới nhất" },
         ...periods.map((p) => ({ value: p, label: `Kỳ ${p}` })),
       ],
     },
@@ -89,7 +76,7 @@ export function DanCuView({
   return (
     <RecordPage<DanCu, DanCuInput, DanCuRow>
       title="Dân cư"
-      description="Số hộ và nhân khẩu theo tổ dân phố, cập nhật theo từng tháng."
+      description="Số hộ và nhân khẩu của toàn khu phố, cập nhật theo từng tháng."
       noun="số liệu"
       service={danCuService}
       schema={danCuInputSchema}
@@ -99,8 +86,8 @@ export function DanCuView({
       toRows={toRows}
       filters={filters}
       initialFilters={initialFilters}
-      initialSorting={[{ id: "toDanPho", desc: false }]}
-      recordLabel={(r) => `Tổ ${r.toDanPho}, kỳ ${periodLabel(r)}`}
+      initialSorting={[{ id: "ky", desc: true }]}
+      recordLabel={(r) => `Số liệu kỳ ${periodLabel(r)}`}
     />
   )
 }

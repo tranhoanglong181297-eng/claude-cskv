@@ -2,12 +2,18 @@ import { fail, ok, parseBody, withAuth } from "@/lib/api/route-helpers"
 import { hasAdminAccess } from "@/lib/auth/permissions"
 import {
   doiTuongRepository,
+  hasHalfLocation,
   isAlreadyManaged,
+  withoutLocation,
 } from "@/modules/doi-tuong/services/doi-tuong-repository"
+import { resolveImage } from "@/modules/doi-tuong/services/doi-tuong-image-repository"
 import { doiTuongInputSchema } from "@/modules/doi-tuong/services/types/doi-tuong-types"
 
-// GET /api/doi-tuong — list (any signed-in user)
-export const GET = withAuth(async () => ok(await doiTuongRepository.list()))
+// GET /api/doi-tuong — list (any signed-in user; location for admins only)
+export const GET = withAuth(async (_request, { user }) => {
+  const records = await doiTuongRepository.list()
+  return ok(hasAdminAccess(user) ? records : records.map(withoutLocation))
+})
 
 // POST /api/doi-tuong — create (admins only)
 export const POST = withAuth(
@@ -15,13 +21,29 @@ export const POST = withAuth(
     const parsed = await parseBody(request, doiTuongInputSchema)
     if ("response" in parsed) return parsed.response
 
-    if (await isAlreadyManaged(parsed.data)) {
-      return fail("Người này đã được quản lý ở cùng loại đối tượng", 409, {
-        soCccd: ["Số CCCD đã có trong danh sách đang quản lý"],
+    const input = {
+      ...parsed.data,
+      soCccd: parsed.data.soCccd ?? null,
+    }
+
+    if (hasHalfLocation(input)) {
+      return fail("Dữ liệu không hợp lệ", 400, {
+        viTri: ["Vị trí phải có cả vĩ độ và kinh độ"],
       })
     }
 
-    const record = await doiTuongRepository.create(parsed.data, actor)
+    if (await isAlreadyManaged(input)) {
+      return fail("Người này đã được quản lý ở cùng loại đối tượng", 409, {
+        soCccd: ["Số CCCD đã có trong danh sách quản lý"],
+      })
+    }
+
+    const image = await resolveImage(input.hinhAnh, null)
+    if ("response" in image) return image.response
+
+    const record = await image.commit(() =>
+      doiTuongRepository.create({ ...input, hinhAnh: image.id }, actor)
+    )
     return ok(record, "Đã thêm đối tượng", 201)
   },
   {

@@ -37,7 +37,7 @@ export const PATCH = withAuth<Params>(async (request, { params, actor }) => {
   if ("response" in merged) return merged.response
 
   if (await isPeriodTaken(merged.data, params.id)) {
-    return fail("Tổ dân phố này đã có số liệu của kỳ đã chọn", 409)
+    return fail("Kỳ đã chọn đã có số liệu", 409)
   }
 
   const record = await danCuRepository.update(params.id, merged.data, actor)

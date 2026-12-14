@@ -41,6 +41,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // The location picker's map is framed by this app (later rules win).
+      // Google receives the site's origin only, which key restrictions need.
+      {
+        source: '/api/ban-do',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'origin' },
+        ],
+      },
     ];
   },
 

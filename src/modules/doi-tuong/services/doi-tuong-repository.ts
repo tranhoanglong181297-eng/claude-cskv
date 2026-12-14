@@ -19,14 +19,25 @@ export async function isAlreadyManaged(
   input: DoiTuongInput,
   ignoreId?: string
 ): Promise<boolean> {
-  if (input.tinhTrang !== "dang_quan_ly") return false
+  // Without a CCCD there is nothing to match the person on.
+  if (!input.soCccd) return false
   const sameCccd = await doiTuongRepository.list({
     where: { soCccd: input.soCccd },
   })
   return sameCccd.some(
-    (record) =>
-      record.id !== ignoreId &&
-      record.loai === input.loai &&
-      record.tinhTrang === "dang_quan_ly"
+    (record) => record.id !== ignoreId && record.loai === input.loai
   )
+}
+
+/** A location is a pair: one coordinate without the other is meaningless. */
+export function hasHalfLocation({ viDo, kinhDo }: DoiTuongInput): boolean {
+  return (viDo == null) !== (kinhDo == null)
+}
+
+/** Remove the home location, for users who are not allowed to see it. */
+export function withoutLocation(record: DoiTuong): DoiTuong {
+  const copy = { ...record }
+  delete copy.viDo
+  delete copy.kinhDo
+  return copy
 }

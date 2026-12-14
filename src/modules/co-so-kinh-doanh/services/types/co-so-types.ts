@@ -39,11 +39,6 @@ const coSoBaseSchema = z.object({
     .trim()
     .regex(/^[0-9+\s.-]{9,20}$/, "Số điện thoại không hợp lệ"),
   diaChi: z.string().trim().min(1, "Vui lòng nhập địa chỉ"),
-  toDanPho: z
-    .number({ error: "Vui lòng nhập tổ dân phố" })
-    .int("Tổ dân phố phải là số nguyên")
-    .min(1, "Tổ dân phố phải từ 1 trở lên")
-    .max(999, "Tổ dân phố không hợp lệ"),
   nganhNghe: z.string().trim().min(1, "Vui lòng nhập ngành nghề"),
   loaiHinh: z.enum(["co_dkantt", "nha_tro", "nha_nguyen_can", "khac"], {
     error: "Vui lòng chọn loại hình cơ sở",

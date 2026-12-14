@@ -8,6 +8,9 @@ import type { FormField } from "@/components/records/record-form-dialog"
 import { doiTuongService } from "../services/doi-tuong-services"
 import {
   GIOI_TINH,
+  HINH_ANH_MAX_BYTES,
+  HINH_ANH_SIZE_ERROR,
+  HINH_ANH_TYPE_ERROR,
   LOAI_DOI_TUONG,
   TINH_TRANG_DOI_TUONG,
   doiTuongInputSchema,
@@ -16,7 +19,20 @@ import {
 import { doiTuongColumns } from "./columns"
 
 const fields: FormField[] = [
-  { name: "hoTen", label: "Họ và tên", type: "text", required: true },
+  {
+    name: "hoTen",
+    label: "Họ và tên",
+    type: "text",
+    required: true,
+    header: true,
+  },
+  {
+    name: "tenGoiKhac",
+    label: "Tên gọi khác",
+    type: "text",
+    required: true,
+    header: true,
+  },
   { name: "namSinh", label: "Năm sinh", type: "number", required: true },
   {
     name: "gioiTinh",
@@ -25,7 +41,7 @@ const fields: FormField[] = [
     options: GIOI_TINH,
     required: true,
   },
-  { name: "soCccd", label: "Số CCCD", type: "text", required: true },
+  { name: "soCccd", label: "Số CCCD", type: "text" },
   {
     name: "diaChi",
     label: "Địa chỉ",
@@ -33,12 +49,14 @@ const fields: FormField[] = [
     required: true,
     wide: true,
   },
-  { name: "toDanPho", label: "Tổ dân phố", type: "number", required: true },
   {
-    name: "ngayBatDau",
-    label: "Ngày bắt đầu quản lý",
-    type: "date",
-    required: true,
+    name: "viTri",
+    label: "Vị trí trên bản đồ",
+    type: "location",
+    restricted: true,
+    latName: "viDo",
+    lngName: "kinhDo",
+    wide: true,
   },
   {
     name: "loai",
@@ -53,6 +71,18 @@ const fields: FormField[] = [
     type: "select",
     options: TINH_TRANG_DOI_TUONG,
     required: true,
+  },
+  {
+    name: "hinhAnh",
+    label: "Hình ảnh",
+    type: "image",
+    restricted: true,
+    header: true,
+    imageSrc: (record) =>
+      `/api/doi-tuong/${record.id}/hinh-anh?v=${record.hinhAnh}`,
+    maxBytes: HINH_ANH_MAX_BYTES,
+    typeError: HINH_ANH_TYPE_ERROR,
+    sizeError: HINH_ANH_SIZE_ERROR,
   },
   { name: "ghiChu", label: "Ghi chú", type: "textarea", wide: true },
 ]
@@ -72,6 +102,8 @@ const filters = () => [
 
 const toRows = (records: DoiTuong[]) => records
 
+const view = { columnId: "hoTen", title: "Thông tin đối tượng" }
+
 export function DoiTuongView({
   initialFilters,
 }: {
@@ -85,13 +117,14 @@ export function DoiTuongView({
       service={doiTuongService}
       schema={doiTuongInputSchema}
       fields={fields}
-      defaultValues={{ tinhTrang: "dang_quan_ly" }}
+      defaultValues={{}}
       columns={doiTuongColumns}
       toRows={toRows}
       filters={filters}
-      search={{ columnId: "hoTen", placeholder: "Tìm theo họ tên" }}
+      search={{ columnId: "hoTen", placeholder: "Tìm theo họ tên, tên gọi khác" }}
       initialFilters={initialFilters}
       adminOnlyWrite
+      view={view}
       recordLabel={(record) => record.hoTen}
     />
   )

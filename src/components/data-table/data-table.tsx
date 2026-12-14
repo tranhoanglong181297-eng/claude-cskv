@@ -33,6 +33,8 @@ interface DataTableProps<TData> {
   initialVisibility?: VisibilityState
   initialSorting?: SortingState
   toolbar?: (table: TanstackTable<TData>) => React.ReactNode
+  /** Change it to go back to page 1; new data alone keeps the current page. */
+  pageResetKey?: number
 }
 
 export function DataTable<TData>({
@@ -42,6 +44,7 @@ export function DataTable<TData>({
   initialVisibility = {},
   initialSorting = [],
   toolbar,
+  pageResetKey,
 }: DataTableProps<TData>) {
   const [columnFilters, setColumnFilters] =
     React.useState<ColumnFiltersState>(initialFilters)
@@ -53,14 +56,34 @@ export function DataTable<TData>({
     data,
     columns,
     state: { sorting, columnVisibility, columnFilters },
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
+    // Keep the page when records are reloaded, but not when the user
+    // changes the filters or sorting.
+    autoResetPageIndex: false,
+    onSortingChange: (updater) => {
+      setSorting(updater)
+      table.setPageIndex(0)
+    },
+    onColumnFiltersChange: (updater) => {
+      setColumnFilters(updater)
+      table.setPageIndex(0)
+    },
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
   })
+
+  React.useEffect(() => {
+    table.setPageIndex(0)
+  }, [table, pageResetKey])
+
+  // An edited record can drop out of the filters and empty the last page.
+  const { pageIndex } = table.getState().pagination
+  const lastPage = Math.max(table.getPageCount() - 1, 0)
+  React.useEffect(() => {
+    if (pageIndex > lastPage) table.setPageIndex(lastPage)
+  }, [table, pageIndex, lastPage])
 
   return (
     <div className="space-y-4">

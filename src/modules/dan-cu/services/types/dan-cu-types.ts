@@ -6,13 +6,8 @@ const soLuong = (label: string) =>
     .int(`${label[0].toUpperCase()}${label.slice(1)} phải là số nguyên`)
     .min(0, `${label[0].toUpperCase()}${label.slice(1)} không được âm`)
 
-/** One record = the figures of one neighborhood group (tổ) for one period. */
+/** One record = the figures of the whole neighborhood for one month. */
 export const danCuInputSchema = z.object({
-  toDanPho: z
-    .number({ error: "Vui lòng nhập tổ dân phố" })
-    .int("Tổ dân phố phải là số nguyên")
-    .min(1, "Tổ dân phố phải từ 1 trở lên")
-    .max(999, "Tổ dân phố không hợp lệ"),
   thang: z
     .number({ error: "Vui lòng nhập tháng" })
     .int("Tháng không hợp lệ")

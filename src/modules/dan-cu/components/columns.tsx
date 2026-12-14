@@ -35,12 +35,6 @@ function column(
 }
 
 export const danCuColumns: ColumnDef<DanCuRow>[] = [
-  column(
-    "toDanPho",
-    "Tổ dân phố",
-    (r) => r.toDanPho,
-    (r) => <span className="font-medium">Tổ {r.toDanPho}</span>
-  ),
   {
     ...column("ky", "Kỳ", periodKey, (r) => (
       <div className="flex items-center gap-2">

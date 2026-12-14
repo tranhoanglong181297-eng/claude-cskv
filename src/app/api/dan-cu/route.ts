@@ -14,7 +14,7 @@ export const POST = withAuth(async (request, { actor }) => {
   if ("response" in parsed) return parsed.response
 
   if (await isPeriodTaken(parsed.data)) {
-    return fail("Tổ dân phố này đã có số liệu của kỳ đã chọn", 409)
+    return fail("Kỳ đã chọn đã có số liệu", 409)
   }
 
   const record = await danCuRepository.create(parsed.data, actor)

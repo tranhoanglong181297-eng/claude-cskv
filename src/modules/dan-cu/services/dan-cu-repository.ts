@@ -2,6 +2,7 @@
 import { createRepository } from "@/lib/firebase/repository"
 
 import { danCuMockData } from "./dan-cu-mock-data"
+import { periodKey } from "./dan-cu-periods"
 import type { DanCu, DanCuInput } from "./types/dan-cu-types"
 
 export const DAN_CU_COLLECTION = "thong_ke_dan_cu"
@@ -11,18 +12,27 @@ export const danCuRepository = createRepository<DanCu>({
   mockData: () => structuredClone(danCuMockData),
 })
 
-/** True when the tổ already has figures for that month. */
+/** True when that month already has figures. */
 export async function isPeriodTaken(
   input: DanCuInput,
   ignoreId?: string
 ): Promise<boolean> {
-  const sameGroup = await danCuRepository.list({
-    where: { toDanPho: input.toDanPho },
+  const samePeriod = await danCuRepository.list({
+    where: { thang: input.thang, nam: input.nam },
   })
-  return sameGroup.some(
+  return samePeriod.some((record) => record.id !== ignoreId)
+}
+
+/**
+ * True when seeding would duplicate a period: a record that is not part of the
+ * sample data already covers one of the sample months.
+ */
+export async function isSeedBlocked(): Promise<boolean> {
+  const sampleIds = new Set(danCuMockData.map((sample) => sample.id))
+  const samplePeriods = new Set(danCuMockData.map(periodKey))
+  const records = await danCuRepository.list()
+  return records.some(
     (record) =>
-      record.id !== ignoreId &&
-      record.thang === input.thang &&
-      record.nam === input.nam
+      !sampleIds.has(record.id) && samplePeriods.has(periodKey(record))
   )
 }

@@ -4,7 +4,7 @@ import { coSoSchema, type CoSo } from "./types/co-so-types"
 type Row = [
   tenCoSo: string,
   chuCoSo: string,
-  toDanPho: number,
+  duongSo: number,
   nganhNghe: string,
   loaiHinh: CoSo["loaiHinh"],
   loaiNganhAntt: CoSo["loaiNganhAntt"],
@@ -47,15 +47,14 @@ const rows: Row[] = [
 export const coSoMockData: CoSo[] = coSoSchema.array().parse(
   rows.map(
     (
-      [tenCoSo, chuCoSo, toDanPho, nganhNghe, loaiHinh, loaiNganhAntt, trangThai],
+      [tenCoSo, chuCoSo, duongSo, nganhNghe, loaiHinh, loaiNganhAntt, trangThai],
       i
     ) => ({
       id: `cs-${String(i + 1).padStart(3, "0")}`,
       tenCoSo,
       chuCoSo,
       soDienThoai: `0900000${String(101 + i)}`,
-      diaChi: `Số ${5 + i * 7}, đường số ${toDanPho}, Khu phố An Lộc`,
-      toDanPho,
+      diaChi: `Số ${5 + i * 7}, đường số ${duongSo}, Khu phố An Lộc`,
       nganhNghe,
       loaiHinh,
       coDieuKienAntt: loaiHinh === "co_dkantt",

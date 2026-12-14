@@ -45,7 +45,6 @@ export const coSoColumns: ColumnDef<CoSo>[] = [
   column("chuCoSo", "Chủ cơ sở"),
   column("soDienThoai", "Số điện thoại"),
   column("diaChi", "Địa chỉ"),
-  column("toDanPho", "Tổ dân phố", (r) => `Tổ ${r.toDanPho}`),
   column("nganhNghe", "Ngành nghề"),
   {
     id: "antt",

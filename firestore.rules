@@ -17,6 +17,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Subject photos, stored in chunks (served only by the admin-only API).
+    match /doi_tuong_anh/{id} {
+      allow read, write: if false;
+    }
+
     match /co_so_kinh_doanh/{id} {
       allow read, write: if false;
     }

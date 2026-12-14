@@ -1,11 +1,15 @@
 // Pure aggregation: no I/O, so it can be checked against any data set.
 import type { CoSo } from "@/modules/co-so-kinh-doanh/services/types/co-so-types"
 import { LOAI_NGANH_ANTT } from "@/modules/co-so-kinh-doanh/services/types/co-so-types"
-import { latestPerGroup } from "@/modules/dan-cu/services/dan-cu-periods"
+import {
+  latestRecord,
+  periodLabel,
+} from "@/modules/dan-cu/services/dan-cu-periods"
 import type { DanCu } from "@/modules/dan-cu/services/types/dan-cu-types"
 import type {
   DoiTuong,
   LoaiDoiTuong,
+  TinhTrangDoiTuong,
 } from "@/modules/doi-tuong/services/types/doi-tuong-types"
 
 export type CountByLoai = Record<LoaiDoiTuong, number>
@@ -14,7 +18,7 @@ export type DashboardStats = {
   doiTuong: {
     total: number
     byLoai: CountByLoai
-    byToDanPho: ({ toDanPho: number } & CountByLoai)[]
+    byTinhTrang: Record<TinhTrangDoiTuong, number>
   }
   coSoAntt: {
     total: number
@@ -22,7 +26,8 @@ export type DashboardStats = {
     byLoai: { loai: string; count: number }[]
   }
   danCu: {
-    soTo: number
+    /** Latest period, e.g. "12/2026"; null when there are no figures. */
+    ky: string | null
     soHo: number
     soThuongTru: number
     soTamTru: number
@@ -42,35 +47,28 @@ export function computeDashboardStats(
   coSo: CoSo[],
   danCu: DanCu[]
 ): DashboardStats {
-  // Only persons currently managed. A person listed under two types counts
+  // Every record is a managed subject. A person listed under two types counts
   // once per type.
-  const managed = doiTuong.filter((r) => r.tinhTrang === "dang_quan_ly")
   const byLoai = emptyCount()
-  const groups = new Map<number, CountByLoai>()
-  for (const record of managed) {
+  const byTinhTrang = { nguy_co_cao: 0, can_theo_doi: 0, nguy_co_thap: 0 }
+  for (const record of doiTuong) {
     byLoai[record.loai] += 1
-    const group = groups.get(record.toDanPho) ?? emptyCount()
-    group[record.loai] += 1
-    groups.set(record.toDanPho, group)
+    byTinhTrang[record.tinhTrang] += 1
   }
 
   const conditional = coSo.filter(
     (r) => r.coDieuKienAntt && r.trangThai === "dang_hoat_dong"
   )
 
-  const latest = latestPerGroup(danCu)
-  const sum = (pick: (r: DanCu) => number) =>
-    latest.reduce((total, record) => total + pick(record), 0)
-  const soThuongTru = sum((r) => r.soThuongTru)
-  const soTamTru = sum((r) => r.soTamTru)
+  const latest = latestRecord(danCu)
+  const soThuongTru = latest?.soThuongTru ?? 0
+  const soTamTru = latest?.soTamTru ?? 0
 
   return {
     doiTuong: {
-      total: managed.length,
+      total: doiTuong.length,
       byLoai,
-      byToDanPho: [...groups]
-        .sort(([a], [b]) => a - b)
-        .map(([toDanPho, counts]) => ({ toDanPho, ...counts })),
+      byTinhTrang,
     },
     coSoAntt: {
       total: conditional.length,
@@ -80,8 +78,8 @@ export function computeDashboardStats(
       })),
     },
     danCu: {
-      soTo: latest.length,
-      soHo: sum((r) => r.soHo),
+      ky: latest ? periodLabel(latest) : null,
+      soHo: latest?.soHo ?? 0,
       soThuongTru,
       soTamTru,
       soNhanKhau: soThuongTru + soTamTru,

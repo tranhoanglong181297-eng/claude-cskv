@@ -1,10 +1,11 @@
 "use client"
 
-import type { ColumnDef } from "@tanstack/react-table"
+import type { ColumnDef, FilterFn } from "@tanstack/react-table"
 
+import { OptionLabel } from "@/components/records/option-label"
 import { Badge } from "@/components/ui/badge"
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
-import { formatDate, labelOf } from "@/lib/format"
+import { labelOf } from "@/lib/format"
 
 import {
   GIOI_TINH,
@@ -28,19 +29,28 @@ function column(
   }
 }
 
+/** One search box matching both the full name and the alias. */
+const nameFilter: FilterFn<DoiTuong> = (row, _columnId, value: string) => {
+  const query = value.toLocaleLowerCase("vi")
+  return [row.original.hoTen, row.original.tenGoiKhac].some((name) =>
+    name?.toLocaleLowerCase("vi").includes(query)
+  )
+}
+nameFilter.autoRemove = (value) => !value
+
 export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
   {
     ...column("hoTen", "Họ và tên", (r) => (
       <span className="font-medium">{r.hoTen}</span>
     )),
-    filterFn: "includesString",
+    filterFn: nameFilter,
     enableHiding: false,
   },
+  column("tenGoiKhac", "Tên gọi khác"),
   column("namSinh", "Năm sinh"),
   column("gioiTinh", "Giới tính", (r) => labelOf(GIOI_TINH, r.gioiTinh)),
   column("soCccd", "Số CCCD"),
   column("diaChi", "Địa chỉ"),
-  column("toDanPho", "Tổ dân phố", (r) => `Tổ ${r.toDanPho}`),
   {
     ...column("loai", "Loại đối tượng", (r) => (
       <Badge variant="outline">{labelOf(LOAI_DOI_TUONG, r.loai)}</Badge>
@@ -48,16 +58,12 @@ export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
     filterFn: "equalsString",
   },
   {
-    ...column("tinhTrang", "Tình trạng", (r) => (
-      <Badge
-        variant={r.tinhTrang === "dang_quan_ly" ? "default" : "secondary"}
-      >
-        {labelOf(TINH_TRANG_DOI_TUONG, r.tinhTrang)}
-      </Badge>
-    )),
+    ...column("tinhTrang", "Tình trạng", (r) => {
+      const option = TINH_TRANG_DOI_TUONG.find((o) => o.value === r.tinhTrang)
+      return option ? <OptionLabel option={option} /> : null
+    }),
     filterFn: "equalsString",
   },
-  column("ngayBatDau", "Ngày bắt đầu", (r) => formatDate(r.ngayBatDau)),
   column("ghiChu", "Ghi chú", (r) => (
     <span className="block max-w-[200px] truncate" title={r.ghiChu}>
       {r.ghiChu}

@@ -3,14 +3,18 @@
 import Link from "next/link"
 import { House, ShieldAlert, Store, Users, type LucideIcon } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { LOAI_DOI_TUONG } from "@/modules/doi-tuong/services/types/doi-tuong-types"
+import {
+  LOAI_DOI_TUONG,
+  TINH_TRANG_DOI_TUONG,
+} from "@/modules/doi-tuong/services/types/doi-tuong-types"
 
 import type { DashboardStats } from "../services/dashboard-stats"
 
 const number = new Intl.NumberFormat("vi-VN")
 
-const DOI_TUONG_HREF = "/doi-tuong?tinhTrang=dang_quan_ly"
+const DOI_TUONG_HREF = "/doi-tuong"
 
 function StatCard({
   title,
@@ -60,11 +64,26 @@ export function StatCards({ stats }: { stats: DashboardStats }) {
         href={DOI_TUONG_HREF}
         icon={ShieldAlert}
       >
+        <ul className="mb-3 flex flex-wrap gap-2">
+          {TINH_TRANG_DOI_TUONG.map((option) => (
+            <li key={option.value}>
+              <Link
+                href={`${DOI_TUONG_HREF}?tinhTrang=${option.value}`}
+                className="relative z-10"
+              >
+                <Badge variant="outline" className={option.className}>
+                  {option.label}:{" "}
+                  {number.format(doiTuong.byTinhTrang[option.value])}
+                </Badge>
+              </Link>
+            </li>
+          ))}
+        </ul>
         <ul className="space-y-1">
           {LOAI_DOI_TUONG.map((loai) => (
             <li key={loai.value}>
               <Link
-                href={`${DOI_TUONG_HREF}&loai=${loai.value}`}
+                href={`${DOI_TUONG_HREF}?loai=${loai.value}`}
                 className="relative z-10 flex justify-between gap-2 hover:text-foreground hover:underline"
               >
                 <span>{loai.label}</span>
@@ -90,7 +109,7 @@ export function StatCards({ stats }: { stats: DashboardStats }) {
         href="/dan-cu?ky=moi-nhat"
         icon={House}
       >
-        Số liệu kỳ mới nhất của {danCu.soTo} tổ dân phố
+        {danCu.ky ? `Số liệu kỳ ${danCu.ky}` : "Chưa có số liệu"}
       </StatCard>
       <StatCard
         title="Tổng số nhân khẩu"

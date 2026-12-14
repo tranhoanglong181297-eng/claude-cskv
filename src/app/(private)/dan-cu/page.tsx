@@ -9,19 +9,14 @@ export default async function DanCuPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  const { ky, toDanPho } = await searchParams
+  const { ky } = await searchParams
 
   // Without ?ky the newest figures are shown; ?ky=tat-ca shows every period.
   const period =
     typeof ky === "string" && /^([1-9]|1[0-2])\/\d{4}$|^tat-ca$/.test(ky)
       ? ky
       : LATEST_PERIOD
-  const filters = [
-    ...(period === "tat-ca" ? [] : [{ id: "ky", value: period }]),
-    ...(typeof toDanPho === "string" && /^\d+$/.test(toDanPho)
-      ? [{ id: "toDanPho", value: toDanPho }]
-      : []),
-  ]
+  const filters = period === "tat-ca" ? [] : [{ id: "ky", value: period }]
 
   // The key resets the table when only the query string changes.
   return <DanCuView key={JSON.stringify(filters)} initialFilters={filters} />

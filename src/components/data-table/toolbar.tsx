@@ -3,6 +3,7 @@
 import type { Table } from "@tanstack/react-table"
 import { RefreshCcw } from "lucide-react"
 
+import { OptionLabel } from "@/components/records/option-label"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -15,7 +16,12 @@ import {
 
 import { DataTableViewOptions } from "./view-options"
 
-export type FilterOption = { value: string; label: string }
+export type FilterOption = {
+  value: string
+  label: string
+  /** Badge colors; options without it render as plain text. */
+  className?: string
+}
 
 export type SelectFilter = {
   columnId: string
@@ -67,7 +73,7 @@ export function DataTableToolbar<TData>({
                   <SelectItem value={ALL}>{filter.allLabel}</SelectItem>
                   {filter.options.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {option.label}
+                      <OptionLabel option={option} />
                     </SelectItem>
                   ))}
                 </SelectContent>
