@@ -43,7 +43,9 @@ export type TinhTrangDoiTuong = (typeof TINH_TRANG_DOI_TUONG)[number]["value"]
 const TINH_TRANG_VALUES = TINH_TRANG_DOI_TUONG.map((option) => option.value)
 const TEN_GOI_KHAC_ERROR = "Vui lòng nhập tên gọi khác"
 
-const CURRENT_YEAR = new Date().getFullYear()
+const NOI_O_HIEN_TAI_ERROR = "Vui lòng nhập nơi ở hiện tại"
+
+const CURRENT_YEAR =new Date().getFullYear()
 
 export const HINH_ANH_MAX_BYTES = 2 * 1024 * 1024
 export const HINH_ANH_TYPE_ERROR = "Chỉ chấp nhận ảnh định dạng PNG hoặc JPG"
@@ -75,6 +77,19 @@ const hinhAnhSchema = z
   .nullable()
   .optional()
 
+const tienAnTienSuSchema = z
+  .array(
+    z.object({
+      hanhVi: z.string().trim().default(""),
+      coQuanXuLy: z.string().trim().default(""),
+      hinhThucXuLy: z.string().trim().default(""),
+    })
+  )
+  // Entries with nothing filled in are dropped.
+  .transform((items) =>
+    items.filter((item) => Object.values(item).some(Boolean))
+  )
+
 /** Fields a user can write. Validated on the client and on the server. */
 export const doiTuongInputSchema = z.object({
   hoTen: z.string().trim().min(2, "Họ tên phải có ít nhất 2 ký tự"),
@@ -97,14 +112,18 @@ export const doiTuongInputSchema = z.object({
     .transform((v) => v || null)
     .nullable()
     .optional(),
-  diaChi: z.string().trim().min(1, "Vui lòng nhập địa chỉ"),
+  noiThuongTru: z.string().trim().optional(),
+  noiOHienTai: z
+    .string({ error: NOI_O_HIEN_TAI_ERROR })
+    .trim()
+    .min(1, NOI_O_HIEN_TAI_ERROR),
   loai: z.enum(["ma_tuy", "hinh_su", "kinh_te", "thi_hanh_an_cong_dong"], {
     error: "Vui lòng chọn loại đối tượng",
   }),
   tinhTrang: z.enum(TINH_TRANG_VALUES, {
     error: "Vui lòng chọn tình trạng",
   }),
-  // Home location (sensitive, admins only). Both set or both null.
+  // Current residence on the map (sensitive, admins only). Both set or both null.
   viDo: z
     .number({ error: LATITUDE_ERROR })
     .min(-90, LATITUDE_ERROR)
@@ -117,6 +136,7 @@ export const doiTuongInputSchema = z.object({
     .max(180, LONGITUDE_ERROR)
     .nullable()
     .optional(),
+  tienAnTienSu: tienAnTienSuSchema.optional(),
   hinhAnh: hinhAnhSchema,
   ghiChu: z.string().trim().max(1000, "Ghi chú tối đa 1000 ký tự").optional(),
 })

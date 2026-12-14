@@ -25,6 +25,12 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import type { FilterOption } from "@/components/data-table/toolbar"
 import { ImageField, ImageView } from "@/components/records/image-field"
+import {
+  ListField,
+  ListView,
+  type ListItem,
+  type ListItemField,
+} from "@/components/records/list-field"
 import { LocationField } from "@/components/records/location-field"
 import { OptionLabel } from "@/components/records/option-label"
 import { ApiError, getErrorMessage } from "@/lib/api/client"
@@ -36,7 +42,7 @@ import {
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-export type FormValues = Record<string, string | boolean>
+export type FormValues = Record<string, string | boolean | ListItem[]>
 
 export type FormField = {
   name: string
@@ -50,12 +56,15 @@ export type FormField = {
     | "switch"
     | "image"
     | "location"
+    | "list"
   /**
    * Location fields: the two record properties (both numbers, or both null).
    * `name` only identifies the text input.
    */
   latName?: string
   lngName?: string
+  /** List fields: the text inputs of one entry. */
+  itemFields?: readonly ListItemField[]
   /** Image fields: URL of the already saved image, and upload limits. */
   imageSrc?: (record: Record<string, unknown>) => string
   maxBytes?: number
@@ -177,6 +186,9 @@ function toFormValues(
         return [field.name, hasPoint ? formatCoordinates({ lat, lng }) : ""]
       }
       const value = source[field.name]
+      if (field.type === "list") {
+        return [field.name, Array.isArray(value) ? (value as ListItem[]) : []]
+      }
       return [
         field.name,
         field.type === "switch" ? Boolean(value) : String(value ?? ""),
@@ -203,7 +215,7 @@ export function RecordFormDialog<TInput>({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const setValue = (name: string, value: string | boolean) =>
+  const setValue = (name: string, value: FormValues[string]) =>
     setValues((prev) => ({ ...prev, [name]: value }))
 
   // Cancelling an edit started from view mode goes back to viewing.
@@ -222,7 +234,9 @@ export function RecordFormDialog<TInput>({
     for (const field of fields) {
       const value = values[field.name]
       const text = String(value).trim()
-      if (field.type === "location") {
+      if (field.type === "list") {
+        candidate[field.name] = value
+      } else if (field.type === "location") {
         const parsed = text ? parseCoordinates(text) : null
         if (parsed && "error" in parsed) {
           setErrors({ [field.name]: parsed.error })
@@ -278,7 +292,23 @@ export function RecordFormDialog<TInput>({
         key={field.name}
         className={cn("space-y-2", field.wide && "md:col-span-2")}
       >
-        {isViewing && field.type !== "switch" ? (
+        {field.type === "list" ? (
+          isViewing ? (
+            <ListView
+              label={field.label}
+              itemFields={field.itemFields!}
+              items={value as ListItem[]}
+            />
+          ) : (
+            <ListField
+              id={id}
+              label={field.label}
+              itemFields={field.itemFields!}
+              items={value as ListItem[]}
+              onChange={(next) => setValue(field.name, next)}
+            />
+          )
+        ) : isViewing && field.type !== "switch" ? (
           <>
             <Label htmlFor={id}>{field.label}</Label>
             <FieldView

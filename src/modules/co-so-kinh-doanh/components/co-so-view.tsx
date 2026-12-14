@@ -3,7 +3,10 @@
 import type { ColumnFiltersState } from "@tanstack/react-table"
 
 import { RecordPage } from "@/components/records/record-page"
-import type { FormField } from "@/components/records/record-form-dialog"
+import type {
+  FormField,
+  FormValues,
+} from "@/components/records/record-form-dialog"
 
 import { coSoService } from "../services/co-so-services"
 import {
@@ -17,7 +20,7 @@ import {
 import { coSoColumns } from "./columns"
 
 const conditional = {
-  visibleWhen: (values: Record<string, string | boolean>) =>
+  visibleWhen: (values: FormValues) =>
     values.loaiHinh === "co_dkantt",
 }
 

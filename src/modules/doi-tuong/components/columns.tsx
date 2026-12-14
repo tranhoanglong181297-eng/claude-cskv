@@ -50,7 +50,6 @@ export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
   column("namSinh", "Năm sinh"),
   column("gioiTinh", "Giới tính", (r) => labelOf(GIOI_TINH, r.gioiTinh)),
   column("soCccd", "Số CCCD"),
-  column("diaChi", "Địa chỉ"),
   {
     ...column("loai", "Loại đối tượng", (r) => (
       <Badge variant="outline">{labelOf(LOAI_DOI_TUONG, r.loai)}</Badge>

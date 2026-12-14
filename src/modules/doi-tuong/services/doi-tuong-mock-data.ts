@@ -53,7 +53,7 @@ export const doiTuongMockData: DoiTuong[] = doiTuongSchema.array().parse(
       namSinh,
       gioiTinh,
       soCccd: `000${String(100000001 + i)}`,
-      diaChi: `Số ${12 + i * 3}, đường số ${duongSo}, Khu phố An Lộc`,
+      noiOHienTai: `Số ${12 + i * 3}, đường số ${duongSo}, Khu phố An Lộc`,
       loai,
       tinhTrang,
       ghiChu: "",

@@ -42,16 +42,17 @@ const fields: FormField[] = [
     required: true,
   },
   { name: "soCccd", label: "Số CCCD", type: "text" },
+  { name: "noiThuongTru", label: "Nơi thường trú", type: "text", wide: true },
   {
-    name: "diaChi",
-    label: "Địa chỉ",
+    name: "noiOHienTai",
+    label: "Nơi ở hiện tại",
     type: "text",
     required: true,
     wide: true,
   },
   {
     name: "viTri",
-    label: "Vị trí trên bản đồ",
+    label: "Vị trí nơi ở hiện tại trên bản đồ",
     type: "location",
     restricted: true,
     latName: "viDo",
@@ -71,6 +72,17 @@ const fields: FormField[] = [
     type: "select",
     options: TINH_TRANG_DOI_TUONG,
     required: true,
+  },
+  {
+    name: "tienAnTienSu",
+    label: "Tiền án, tiền sự",
+    type: "list",
+    itemFields: [
+      { name: "hanhVi", label: "Hành vi" },
+      { name: "coQuanXuLy", label: "Tòa/Công an xử lý" },
+      { name: "hinhThucXuLy", label: "Hình thức xử lý" },
+    ],
+    wide: true,
   },
   {
     name: "hinhAnh",
