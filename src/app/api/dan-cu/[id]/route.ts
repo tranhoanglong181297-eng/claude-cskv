@@ -6,6 +6,7 @@ import {
   validate,
   withAuth,
 } from "@/lib/api/route-helpers"
+import { hasAdminAccess } from "@/lib/auth/permissions"
 import {
   danCuRepository,
   isPeriodTaken,
@@ -46,10 +47,16 @@ export const PATCH = withAuth<Params>(async (request, { params, actor }) => {
     : notFound(NOT_FOUND)
 })
 
-// DELETE /api/dan-cu/:id — soft delete
-export const DELETE = withAuth<Params>(async (_request, { params, actor }) => {
-  const removed = await danCuRepository.remove(params.id, actor)
-  return removed
-    ? ok({ id: params.id }, "Đã xóa số liệu dân cư")
-    : notFound(NOT_FOUND)
-})
+// DELETE /api/dan-cu/:id — soft delete (admins only)
+export const DELETE = withAuth<Params>(
+  async (_request, { params, actor }) => {
+    const removed = await danCuRepository.remove(params.id, actor)
+    return removed
+      ? ok({ id: params.id }, "Đã xóa số liệu dân cư")
+      : notFound(NOT_FOUND)
+  },
+  {
+    authorize: hasAdminAccess,
+    forbiddenMessage: "Chỉ quản trị viên mới được xóa số liệu dân cư",
+  }
+)

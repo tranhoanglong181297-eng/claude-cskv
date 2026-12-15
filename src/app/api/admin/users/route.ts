@@ -3,7 +3,11 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin"
 import { grantAccess } from "@/lib/auth/access-claim"
-import { getAdminApiErrorResponse } from "@/lib/auth/admin-api"
+import {
+  auditUserChange,
+  getAdminApiErrorResponse,
+} from "@/lib/auth/admin-api"
+import { isAdminIdentifier } from "@/lib/auth/permissions"
 import {
   createUserPayloadSchema,
   type User,
@@ -176,6 +180,17 @@ export async function POST(request: NextRequest) {
 
     const { name, email, password, gender, phone, status } = parsed.data
 
+    // Only the owner may hold the ADMIN_EMAIL account.
+    if (isAdminIdentifier(email)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Không thể tạo tài khoản quản trị chính tại đây",
+        },
+        { status: 403, headers: CORS_HEADERS }
+      )
+    }
+
     const auth = getAdminAuth()
     const db = getAdminDb()
 
@@ -234,6 +249,8 @@ export async function POST(request: NextRequest) {
       }
       throw profileError
     }
+
+    await auditUserChange("create", uid, { email, name, status })
 
     return NextResponse.json(
       {

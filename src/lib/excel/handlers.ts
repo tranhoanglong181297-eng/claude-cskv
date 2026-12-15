@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 
 import { fail, ok, parseBody, withAuth } from "@/lib/api/route-helpers"
+import { hasAdminAccess } from "@/lib/auth/permissions"
 import {
   CREATE_MANY_LIMIT,
   type BaseRecord,
@@ -30,9 +31,14 @@ function xlsx(content: ArrayBuffer, fileName: string) {
 
 export function createExcelHandlers<T extends BaseRecord, TInput>(
   spec: SheetSpec<T, TInput>,
-  repository: Repository<T>,
-  access?: Parameters<typeof withAuth>[1]
+  repository: Repository<T>
 ) {
+  // Bulk import and export are for administrators only.
+  const access = {
+    authorize: hasAdminAccess,
+    forbiddenMessage: "Chỉ quản trị viên mới được nhập, xuất dữ liệu",
+  }
+
   // POST export — the records shown in the table, in the same order.
   const exportRecords = withAuth(async (request) => {
     const parsed = await parseBody(request, exportSchema)

@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin"
 import { grantAccess } from "@/lib/auth/access-claim"
-import { getAdminApiErrorResponse } from "@/lib/auth/admin-api"
+import {
+  auditUserChange,
+  getAdminApiErrorResponse,
+  getProtectedAccountError,
+} from "@/lib/auth/admin-api"
 import {
   updateUserPayloadSchema,
 } from "@/modules/users/services/types/user-types"
@@ -60,11 +64,29 @@ export async function PATCH(
       authUpdate.disabled = data.status === "disabled"
     }
 
+    const target = await auth.getUser(uid)
+    const refusal = await getProtectedAccountError(target, {
+      disable: authUpdate.disabled === true,
+    })
+    if (refusal) {
+      return NextResponse.json(
+        { success: false, message: refusal },
+        { status: 403, headers: CORS_HEADERS }
+      )
+    }
+
     if (Object.keys(authUpdate).length > 0) {
       await auth.updateUser(uid, authUpdate)
     }
     // Saving an account here is an administrator's approval of it.
     await grantAccess(uid)
+
+    const { password, ...changes } = data
+    await auditUserChange("update", uid, {
+      ...changes,
+      email: target.email ?? null,
+      passwordChanged: password !== undefined,
+    })
 
     // Build profile update payload
     const profileUpdate: Record<string, unknown> = {
@@ -108,6 +130,24 @@ export async function DELETE(
     const auth = getAdminAuth()
     const db = getAdminDb()
 
+    // The Auth account may already be gone; its leftovers can still be removed.
+    const target = await auth.getUser(uid).catch((error: unknown) => {
+      if ((error as { code?: string }).code === "auth/user-not-found") {
+        return null
+      }
+      throw error
+    })
+    const refusal = await getProtectedAccountError(
+      { uid, email: target?.email },
+      { remove: true }
+    )
+    if (refusal) {
+      return NextResponse.json(
+        { success: false, message: refusal },
+        { status: 403, headers: CORS_HEADERS }
+      )
+    }
+
     // 1. Delete the user_roles assignments
     const assignments = await db
       .collection("users_roles")
@@ -130,6 +170,8 @@ export async function DELETE(
         throw error
       }
     }
+
+    await auditUserChange("delete", uid, { email: target?.email ?? null })
 
     return NextResponse.json(
       { success: true, message: "Xóa người dùng thành công" },

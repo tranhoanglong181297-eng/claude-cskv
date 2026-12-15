@@ -46,7 +46,7 @@ export interface RecordPageProps<
   /** Lower-case noun used in buttons and messages, e.g. "đối tượng". */
   noun: string
   service: RecordService<T, TInput>
-  /** API base of the list; enables Excel import / export for writers. */
+  /** API base of the list; enables Excel import / export for admins. */
   excelUrl: string
   schema: z.ZodType<TInput>
   fields: FormField[]
@@ -59,7 +59,8 @@ export interface RecordPageProps<
   initialFilters?: ColumnFiltersState
   initialVisibility?: VisibilityState
   initialSorting?: SortingState
-  /** Only admins may add / edit / delete. The API enforces this too. */
+  /** Only admins may add / edit. Delete and Excel are always admin only.
+   * The API enforces this too. */
   adminOnlyWrite?: boolean
   recordLabel: (record: T) => string
   /** Make one column open the record read-only in the form dialog. */
@@ -201,18 +202,20 @@ export function RecordPage<
               <DropdownMenuItem onClick={() => setDialog({ record: row.original })}>
                 Sửa
               </DropdownMenuItem>
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => setDeleting(row.original)}
-              >
-                Xóa
-              </DropdownMenuItem>
+              {isAdmin ? (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => setDeleting(row.original)}
+                >
+                  Xóa
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
         ),
       },
     ]
-  }, [canWrite, columns, view])
+  }, [canWrite, isAdmin, columns, view])
 
   return (
     <>
@@ -264,7 +267,7 @@ export function RecordPage<
                             </span>
                           </Button>
                         ) : null}
-                        {canWrite ? (
+                        {isAdmin ? (
                           <ExcelActions
                             apiUrl={excelUrl}
                             getIds={() =>

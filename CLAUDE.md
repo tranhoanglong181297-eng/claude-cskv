@@ -131,7 +131,7 @@ src/modules/<feature>/
 
 Các modules hiện có: **tasks** (đầy đủ nhất), **users** (react-hook-form + zod), **chat** (Zustand store), **calendar** (date normalization), **settings**.
 
-Dữ liệu địa bàn: **doi-tuong** (xem: mọi tài khoản đăng nhập; thêm/sửa/xóa: chỉ admin), **co-so-kinh-doanh**, **dan-cu**, **dashboard** (tổng hợp phía server). Ba module đầu dùng `RecordPage` trong `src/components/records/` — module mới cùng dạng chỉ cần khai báo cột, bộ lọc, trường nhập.
+Dữ liệu địa bàn: **doi-tuong** (xem: mọi tài khoản đăng nhập; thêm/sửa/xóa: chỉ admin), **co-so-kinh-doanh**, **dan-cu** (thêm/sửa: mọi tài khoản đăng nhập; xóa và nhập/xuất Excel: chỉ admin), **dashboard** (tổng hợp phía server). Ba module đầu dùng `RecordPage` trong `src/components/records/` — module mới cùng dạng chỉ cần khai báo cột, bộ lọc, trường nhập.
 
 ## Quy ước quan trọng
 

@@ -5,6 +5,7 @@ import {
   validate,
   withAuth,
 } from "@/lib/api/route-helpers"
+import { hasAdminAccess } from "@/lib/auth/permissions"
 import { coSoRepository } from "@/modules/co-so-kinh-doanh/services/co-so-repository"
 import {
   coSoInputSchema,
@@ -39,10 +40,16 @@ export const PATCH = withAuth<Params>(async (request, { params, actor }) => {
     : notFound(NOT_FOUND)
 })
 
-// DELETE /api/co-so-kinh-doanh/:id — soft delete
-export const DELETE = withAuth<Params>(async (_request, { params, actor }) => {
-  const removed = await coSoRepository.remove(params.id, actor)
-  return removed
-    ? ok({ id: params.id }, "Đã xóa cơ sở kinh doanh")
-    : notFound(NOT_FOUND)
-})
+// DELETE /api/co-so-kinh-doanh/:id — soft delete (admins only)
+export const DELETE = withAuth<Params>(
+  async (_request, { params, actor }) => {
+    const removed = await coSoRepository.remove(params.id, actor)
+    return removed
+      ? ok({ id: params.id }, "Đã xóa cơ sở kinh doanh")
+      : notFound(NOT_FOUND)
+  },
+  {
+    authorize: hasAdminAccess,
+    forbiddenMessage: "Chỉ quản trị viên mới được xóa cơ sở kinh doanh",
+  }
+)
