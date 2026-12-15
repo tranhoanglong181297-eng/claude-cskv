@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 export type Coordinates = { lat: number; lng: number }
 
 export const COORDINATES_FORMAT_ERROR =
@@ -31,3 +33,32 @@ export const formatCoordinates = ({ lat, lng }: Coordinates) =>
 /** Link that carries the coordinates and nothing else. */
 export const googleMapsUrl = (point: Coordinates) =>
   `https://www.google.com/maps/search/?api=1&query=${point.lat}%2C${point.lng}`
+
+/** Record fields of a map location. Both set or both null. */
+export const locationShape = {
+  viDo: z
+    .number({ error: LATITUDE_ERROR })
+    .min(-90, LATITUDE_ERROR)
+    .max(90, LATITUDE_ERROR)
+    .nullable()
+    .optional(),
+  kinhDo: z
+    .number({ error: LONGITUDE_ERROR })
+    .min(-180, LONGITUDE_ERROR)
+    .max(180, LONGITUDE_ERROR)
+    .nullable()
+    .optional(),
+}
+
+export const HALF_LOCATION_ERROR = "Vị trí phải có cả vĩ độ và kinh độ"
+
+/** A location is a pair: one coordinate without the other is meaningless. */
+export function hasHalfLocation({
+  viDo,
+  kinhDo,
+}: {
+  viDo?: number | null
+  kinhDo?: number | null
+}): boolean {
+  return (viDo == null) !== (kinhDo == null)
+}

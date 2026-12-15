@@ -1,6 +1,8 @@
 import { z } from "zod"
 
 import { khuPhoSchema } from "@/config/khu-pho"
+import { locationShape } from "@/lib/coordinates"
+import { hinhAnhSchema } from "@/lib/image-input"
 
 /** Business type: every business has exactly one. */
 export const LOAI_HINH_CO_SO = [
@@ -67,6 +69,9 @@ const coSoBaseSchema = z.object({
   trangThai: z.enum(["dang_hoat_dong", "tam_ngung", "da_nghi"], {
     error: "Vui lòng chọn trạng thái",
   }),
+  // Both optional: records saved before they existed have neither.
+  ...locationShape,
+  hinhAnh: hinhAnhSchema,
 })
 
 /**

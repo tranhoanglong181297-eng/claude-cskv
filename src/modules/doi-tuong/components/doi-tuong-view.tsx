@@ -5,13 +5,15 @@ import type { ColumnFiltersState } from "@tanstack/react-table"
 import { khuPhoField, khuPhoFilter } from "@/components/records/khu-pho"
 import { RecordPage } from "@/components/records/record-page"
 import type { FormField } from "@/components/records/record-form-dialog"
+import {
+  HINH_ANH_MAX_BYTES,
+  HINH_ANH_SIZE_ERROR,
+  HINH_ANH_TYPE_ERROR,
+} from "@/lib/image-input"
 
 import { doiTuongService } from "../services/doi-tuong-services"
 import {
   GIOI_TINH,
-  HINH_ANH_MAX_BYTES,
-  HINH_ANH_SIZE_ERROR,
-  HINH_ANH_TYPE_ERROR,
   LOAI_DOI_TUONG,
   TINH_TRANG_DOI_TUONG,
   doiTuongInputSchema,

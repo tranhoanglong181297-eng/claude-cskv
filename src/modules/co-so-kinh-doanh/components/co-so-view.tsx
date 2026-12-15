@@ -8,6 +8,11 @@ import type {
   FormField,
   FormValues,
 } from "@/components/records/record-form-dialog"
+import {
+  HINH_ANH_MAX_BYTES,
+  HINH_ANH_SIZE_ERROR,
+  HINH_ANH_TYPE_ERROR,
+} from "@/lib/image-input"
 
 import { coSoService } from "../services/co-so-services"
 import {
@@ -27,8 +32,20 @@ const conditional = {
 
 const fields: FormField[] = [
   { ...khuPhoField, wide: true },
-  { name: "tenCoSo", label: "Tên cơ sở", type: "text", required: true },
-  { name: "chuCoSo", label: "Chủ cơ sở", type: "text", required: true },
+  {
+    name: "tenCoSo",
+    label: "Tên cơ sở",
+    type: "text",
+    required: true,
+    header: true,
+  },
+  {
+    name: "chuCoSo",
+    label: "Chủ cơ sở",
+    type: "text",
+    required: true,
+    header: true,
+  },
   {
     name: "soDienThoai",
     label: "Số điện thoại",
@@ -40,6 +57,14 @@ const fields: FormField[] = [
     label: "Địa chỉ",
     type: "text",
     required: true,
+    wide: true,
+  },
+  {
+    name: "viTri",
+    label: "Vị trí cơ sở trên bản đồ",
+    type: "location",
+    latName: "viDo",
+    lngName: "kinhDo",
     wide: true,
   },
   { name: "nganhNghe", label: "Ngành nghề", type: "text", required: true },
@@ -80,6 +105,18 @@ const fields: FormField[] = [
     ...conditional,
   },
   { name: "ngayCap", label: "Ngày cấp", type: "date", ...conditional },
+  {
+    name: "hinhAnh",
+    label: "Hình ảnh",
+    type: "image",
+    header: true,
+    pasteable: true,
+    imageSrc: (record) =>
+      `/api/co-so-kinh-doanh/${record.id}/hinh-anh?v=${record.hinhAnh}`,
+    maxBytes: HINH_ANH_MAX_BYTES,
+    typeError: HINH_ANH_TYPE_ERROR,
+    sizeError: HINH_ANH_SIZE_ERROR,
+  },
 ]
 
 const filters = () => [

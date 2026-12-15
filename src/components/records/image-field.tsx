@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { Trash2, Upload, UserRound } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -96,6 +96,8 @@ interface ImageFieldProps {
   maxBytes?: number
   typeError?: string
   sizeError?: string
+  /** Also accept Ctrl+V while the field is shown. */
+  pasteable?: boolean
   onChange: (value: string) => void
   onError: (message: string) => void
 }
@@ -108,6 +110,7 @@ export function ImageField({
   maxBytes = 2 * 1024 * 1024,
   typeError = "Chỉ chấp nhận ảnh định dạng PNG hoặc JPG",
   sizeError = "Dung lượng ảnh quá lớn",
+  pasteable,
   onChange,
   onError,
 }: ImageFieldProps) {
@@ -130,6 +133,28 @@ export function ImageField({
     reader.onerror = () => onError("Không đọc được tệp ảnh")
     reader.readAsDataURL(file)
   }
+
+  const handlePaste = useEffectEvent((event: ClipboardEvent) => {
+    const data = event.clipboardData
+    const file = Array.from(data?.files ?? []).find((item) =>
+      item.type.startsWith("image/")
+    )
+    if (!file) return
+    // Office apps put a picture next to copied text: leave that to the inputs.
+    const inTextInput =
+      event.target instanceof HTMLInputElement ||
+      event.target instanceof HTMLTextAreaElement
+    if (inTextInput && data?.types.includes("text/plain")) return
+    event.preventDefault()
+    void handleFile(file)
+  })
+
+  useEffect(() => {
+    if (!pasteable) return
+    const listener = (event: ClipboardEvent) => handlePaste(event)
+    document.addEventListener("paste", listener)
+    return () => document.removeEventListener("paste", listener)
+  }, [pasteable])
 
   return (
     <div className="w-[120px] space-y-2">
@@ -201,6 +226,7 @@ export function ImageField({
       ) : null}
       <p className="text-xs text-muted-foreground">
         PNG hoặc JPG, tối đa 2 MB.
+        {pasteable ? " Có thể dán ảnh bằng Ctrl+V." : ""}
       </p>
     </div>
   )

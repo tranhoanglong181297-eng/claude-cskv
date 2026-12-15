@@ -1,4 +1,4 @@
-// SERVER ONLY.
+// SERVER ONLY. Photos and map locations are deliberately not in the file.
 import {
   khuPhoSheetColumn,
   normalizeText,

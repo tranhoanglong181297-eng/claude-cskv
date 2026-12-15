@@ -73,6 +73,8 @@ export type FormField = {
   maxBytes?: number
   typeError?: string
   sizeError?: string
+  /** Image fields: also accept an image pasted from the clipboard. */
+  pasteable?: boolean
   options?: readonly FilterOption[]
   required?: boolean
   placeholder?: string
@@ -377,6 +379,7 @@ export function RecordFormDialog<TInput>({
                 maxBytes={field.maxBytes}
                 typeError={field.typeError}
                 sizeError={field.sizeError}
+                pasteable={field.pasteable}
                 onChange={(next) => {
                   setValue(field.name, next)
                   setErrors((prev) => ({ ...prev, [field.name]: "" }))

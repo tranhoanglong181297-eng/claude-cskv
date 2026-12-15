@@ -26,6 +26,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Business photos, stored in chunks (served only by the API).
+    match /co_so_anh/{id} {
+      allow read, write: if false;
+    }
+
     match /thong_ke_dan_cu/{id} {
       allow read, write: if false;
     }

@@ -6,7 +6,6 @@
 import { NextResponse } from "next/server"
 
 import { notFound, withAuth } from "@/lib/api/route-helpers"
-import { hasAdminAccess } from "@/lib/auth/permissions"
 
 /** Initial view when no location is set: An Lộc, Bình Long. */
 const DEFAULT_CENTER = { lat: 11.653, lng: 106.606 }
@@ -60,20 +59,15 @@ window.initMap = () => {
 </body>
 </html>`
 
-// GET /api/ban-do — admins only (framing headers are set in next.config.ts)
-export const GET = withAuth(
-  async () => {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
-    if (!apiKey) return notFound("Chưa cấu hình khóa Google Maps")
-    return new NextResponse(page(apiKey), {
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "private, no-store",
-      },
-    })
-  },
-  {
-    authorize: hasAdminAccess,
-    forbiddenMessage: "Chỉ quản trị viên mới được xem bản đồ vị trí",
-  }
-)
+// GET /api/ban-do — any signed-in user, as business locations are editable by
+// all of them. The page holds no record data. (Framing: next.config.ts)
+export const GET = withAuth(async () => {
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+  if (!apiKey) return notFound("Chưa cấu hình khóa Google Maps")
+  return new NextResponse(page(apiKey), {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "private, no-store",
+    },
+  })
+})

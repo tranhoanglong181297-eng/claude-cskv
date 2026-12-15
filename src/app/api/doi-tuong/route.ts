@@ -1,8 +1,8 @@
 import { fail, ok, parseBody, withAuth } from "@/lib/api/route-helpers"
 import { hasAdminAccess } from "@/lib/auth/permissions"
+import { HALF_LOCATION_ERROR, hasHalfLocation } from "@/lib/coordinates"
 import {
   doiTuongRepository,
-  hasHalfLocation,
   isAlreadyManaged,
   withoutLocation,
 } from "@/modules/doi-tuong/services/doi-tuong-repository"
@@ -28,7 +28,7 @@ export const POST = withAuth(
 
     if (hasHalfLocation(input)) {
       return fail("Dữ liệu không hợp lệ", 400, {
-        viTri: ["Vị trí phải có cả vĩ độ và kinh độ"],
+        viTri: [HALF_LOCATION_ERROR],
       })
     }
 

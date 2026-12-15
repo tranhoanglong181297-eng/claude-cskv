@@ -32,11 +32,6 @@ export async function isAlreadyManaged(
   )
 }
 
-/** A location is a pair: one coordinate without the other is meaningless. */
-export function hasHalfLocation({ viDo, kinhDo }: DoiTuongInput): boolean {
-  return (viDo == null) !== (kinhDo == null)
-}
-
 /** Remove the home location, for users who are not allowed to see it. */
 export function withoutLocation(record: DoiTuong): DoiTuong {
   const copy = { ...record }

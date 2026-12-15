@@ -1,7 +1,8 @@
 import { z } from "zod"
 
 import { khuPhoSchema } from "@/config/khu-pho"
-import { LATITUDE_ERROR, LONGITUDE_ERROR } from "@/lib/coordinates"
+import { locationShape } from "@/lib/coordinates"
+import { hinhAnhSchema } from "@/lib/image-input"
 
 export const LOAI_DOI_TUONG = [
   { value: "ma_tuy", label: "Ma túy" },
@@ -47,36 +48,6 @@ const TEN_GOI_KHAC_ERROR = "Vui lòng nhập tên gọi khác"
 const NOI_O_HIEN_TAI_ERROR = "Vui lòng nhập nơi ở hiện tại"
 
 const CURRENT_YEAR =new Date().getFullYear()
-
-export const HINH_ANH_MAX_BYTES = 2 * 1024 * 1024
-export const HINH_ANH_TYPE_ERROR = "Chỉ chấp nhận ảnh định dạng PNG hoặc JPG"
-export const HINH_ANH_SIZE_ERROR = "Dung lượng ảnh tối đa là 2 MB"
-/** Matches an accepted upload; group 1 is the MIME type. */
-export const HINH_ANH_DATA_URL = /^data:(image\/(?:png|jpeg));base64,/
-
-function dataUrlBytes(value: string) {
-  const base64 = value.slice(value.indexOf(",") + 1)
-  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0
-  return (base64.length * 3) / 4 - padding
-}
-
-/**
- * Either the id of the stored image (unchanged), a PNG/JPG data URL (new upload),
- * or empty / null (no image).
- */
-const hinhAnhSchema = z
-  .string()
-  .refine(
-    (v) => !v.startsWith("data:") || HINH_ANH_DATA_URL.test(v),
-    HINH_ANH_TYPE_ERROR
-  )
-  .refine(
-    (v) => !v.startsWith("data:") || dataUrlBytes(v) <= HINH_ANH_MAX_BYTES,
-    HINH_ANH_SIZE_ERROR
-  )
-  .transform((v) => v || null)
-  .nullable()
-  .optional()
 
 const tienAnTienSuSchema = z
   .array(
@@ -126,18 +97,7 @@ export const doiTuongInputSchema = z.object({
     error: "Vui lòng chọn tình trạng",
   }),
   // Current residence on the map (sensitive, admins only). Both set or both null.
-  viDo: z
-    .number({ error: LATITUDE_ERROR })
-    .min(-90, LATITUDE_ERROR)
-    .max(90, LATITUDE_ERROR)
-    .nullable()
-    .optional(),
-  kinhDo: z
-    .number({ error: LONGITUDE_ERROR })
-    .min(-180, LONGITUDE_ERROR)
-    .max(180, LONGITUDE_ERROR)
-    .nullable()
-    .optional(),
+  ...locationShape,
   tienAnTienSu: tienAnTienSuSchema.optional(),
   hinhAnh: hinhAnhSchema,
   ghiChu: z.string().trim().max(1000, "Ghi chú tối đa 1000 ký tự").optional(),
