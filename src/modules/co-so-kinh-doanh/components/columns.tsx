@@ -10,10 +10,13 @@ import { formatDate, labelOf } from "@/lib/format"
 
 import {
   LOAI_HINH_CO_SO,
+  LOAI_HINH_KINH_DOANH,
   LOAI_NGANH_ANTT,
   TRANG_THAI_CO_SO,
   type CoSo,
 } from "../services/types/co-so-types"
+
+const EMPTY = "—"
 
 function column(
   key: keyof CoSo,
@@ -54,9 +57,11 @@ export const coSoColumns: ColumnDef<CoSo>[] = [
   },
   khuPhoColumn<CoSo>(),
   column("chuCoSo", "Chủ cơ sở"),
-  column("soDienThoai", "Số điện thoại"),
+  column("namSinhChuCoSo", "Năm sinh chủ cơ sở", (r) => r.namSinhChuCoSo ?? EMPTY),
+  column("soCccdChuCoSo", "Số CCCD chủ cơ sở", (r) => r.soCccdChuCoSo || EMPTY),
+  column("soDienThoai", "Số điện thoại", (r) => r.soDienThoai || EMPTY),
   column("diaChi", "Địa chỉ"),
-  column("nganhNghe", "Ngành nghề"),
+  column("nganhNghe", "Ngành nghề", (r) => r.nganhNghe || EMPTY),
   {
     id: "antt",
     accessorFn: (r) => (r.coDieuKienAntt ? "co" : "khong"),
@@ -80,6 +85,13 @@ export const coSoColumns: ColumnDef<CoSo>[] = [
   },
   column("soGiayChungNhan", "Số GCN ANTT"),
   column("ngayCap", "Ngày cấp", (r) => formatDate(r.ngayCap)),
+  column("soGpkd", "Số GPKD", (r) => r.soGpkd || EMPTY),
+  column("soNhanVien", "Số nhân viên", (r) => r.soNhanVien ?? EMPTY),
+  column("loaiHinhKinhDoanh", "Loại hình kinh doanh", (r) =>
+    r.loaiHinhKinhDoanh
+      ? labelOf(LOAI_HINH_KINH_DOANH, r.loaiHinhKinhDoanh)
+      : EMPTY
+  ),
   {
     ...column("trangThai", "Trạng thái", (r) => (
       <Badge variant="outline">

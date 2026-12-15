@@ -88,6 +88,11 @@ export type FormField = {
    */
   header?: boolean
   visibleWhen?: (values: FormValues) => boolean
+  /** Number fields: submit null (not undefined) when empty, so clearing saves. */
+  nullWhenEmpty?: boolean
+  /** Text fields: accept digits only, and at most this many characters. */
+  digitsOnly?: boolean
+  maxLength?: number
   /** Shown only in view mode, never in the form. */
   viewOnly?: boolean
 }
@@ -225,8 +230,17 @@ export function RecordFormDialog<TInput>({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // Fields that become hidden are cleared, so no stale value is submitted.
   const setValue = (name: string, value: FormValues[string]) =>
-    setValues((prev) => ({ ...prev, [name]: value }))
+    setValues((prev) => {
+      const next = { ...prev, [name]: value }
+      for (const field of fields) {
+        if (field.visibleWhen && !field.visibleWhen(next)) {
+          next[field.name] = field.type === "switch" ? false : ""
+        }
+      }
+      return next
+    })
 
   // Cancelling an edit started from view mode goes back to viewing.
   function handleCancel() {
@@ -257,7 +271,8 @@ export function RecordFormDialog<TInput>({
         candidate[field.latName!] = parsed?.point.lat ?? null
         candidate[field.lngName!] = parsed?.point.lng ?? null
       } else if (field.type === "number") {
-        candidate[field.name] = text === "" ? undefined : Number(text)
+        candidate[field.name] =
+          text === "" ? (field.nullWhenEmpty ? null : undefined) : Number(text)
       } else {
         candidate[field.name] = value
       }
@@ -434,9 +449,16 @@ export function RecordFormDialog<TInput>({
                 type={field.type}
                 value={String(value)}
                 placeholder={field.placeholder}
+                maxLength={field.maxLength}
+                inputMode={field.digitsOnly ? "numeric" : undefined}
                 aria-invalid={invalid}
                 onChange={(event) =>
-                  setValue(field.name, event.target.value)
+                  setValue(
+                    field.name,
+                    field.digitsOnly
+                      ? event.target.value.replace(/\D/g, "")
+                      : event.target.value
+                  )
                 }
               />
             )}

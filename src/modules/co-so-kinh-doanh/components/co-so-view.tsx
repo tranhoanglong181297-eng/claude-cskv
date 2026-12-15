@@ -1,6 +1,8 @@
 "use client"
 
+import { useMemo } from "react"
 import type { ColumnFiltersState } from "@tanstack/react-table"
+import { useSession } from "next-auth/react"
 
 import { khuPhoField, khuPhoFilter } from "@/components/records/khu-pho"
 import { RecordPage } from "@/components/records/record-page"
@@ -8,6 +10,7 @@ import type {
   FormField,
   FormValues,
 } from "@/components/records/record-form-dialog"
+import { hasAdminAccess } from "@/lib/auth/permissions"
 import {
   HINH_ANH_MAX_BYTES,
   HINH_ANH_SIZE_ERROR,
@@ -18,6 +21,7 @@ import { coSoService } from "../services/co-so-services"
 import {
   DIEU_KIEN_ANTT,
   LOAI_HINH_CO_SO,
+  LOAI_HINH_KINH_DOANH,
   LOAI_NGANH_ANTT,
   TRANG_THAI_CO_SO,
   coSoInputSchema,
@@ -47,10 +51,23 @@ const fields: FormField[] = [
     header: true,
   },
   {
+    name: "namSinhChuCoSo",
+    label: "Năm sinh",
+    type: "number",
+    nullWhenEmpty: true,
+    placeholder: "VD: 1980",
+  },
+  {
+    name: "soCccdChuCoSo",
+    label: "Số CCCD",
+    type: "text",
+    digitsOnly: true,
+    maxLength: 12,
+  },
+  {
     name: "soDienThoai",
     label: "Số điện thoại",
     type: "text",
-    required: true,
   },
   {
     name: "diaChi",
@@ -67,7 +84,12 @@ const fields: FormField[] = [
     lngName: "kinhDo",
     wide: true,
   },
-  { name: "nganhNghe", label: "Ngành nghề", type: "text", required: true },
+  {
+    name: "nganhNghe",
+    label: "Ngành nghề",
+    type: "text",
+    visibleWhen: (values) => values.loaiHinh === "khac",
+  },
   {
     name: "trangThai",
     label: "Trạng thái",
@@ -105,6 +127,22 @@ const fields: FormField[] = [
     ...conditional,
   },
   { name: "ngayCap", label: "Ngày cấp", type: "date", ...conditional },
+  { name: "soGpkd", label: "Số GPKD", type: "text", ...conditional },
+  {
+    name: "soNhanVien",
+    label: "Số nhân viên",
+    type: "number",
+    nullWhenEmpty: true,
+    ...conditional,
+  },
+  {
+    name: "loaiHinhKinhDoanh",
+    label: "Loại hình",
+    type: "select",
+    options: LOAI_HINH_KINH_DOANH,
+    required: true,
+    ...conditional,
+  },
   {
     name: "hinhAnh",
     label: "Hình ảnh",
@@ -147,11 +185,42 @@ const toRows = (records: CoSo[]) => records
 
 const view = { columnId: "tenCoSo", title: "Thông tin cơ sở" }
 
+// Optional detail columns start hidden; the "Hiển thị" menu turns them on.
+const initialVisibility = {
+  namSinhChuCoSo: false,
+  soCccdChuCoSo: false,
+  soGpkd: false,
+  soNhanVien: false,
+  loaiHinhKinhDoanh: false,
+}
+
+const PERSONAL_DATA_FIELD = "soCccdChuCoSo"
+
 export function CoSoView({
   initialFilters,
 }: {
   initialFilters: ColumnFiltersState
 }) {
+  // The owner's CCCD is personal data: admins only (the API enforces it too).
+  const { data: session } = useSession()
+  const isAdmin = hasAdminAccess(session?.user)
+  const visibleFields = useMemo(
+    () =>
+      isAdmin ? fields : fields.filter((f) => f.name !== PERSONAL_DATA_FIELD),
+    [isAdmin]
+  )
+  const visibleColumns = useMemo(
+    () =>
+      isAdmin
+        ? coSoColumns
+        : coSoColumns.filter(
+            (c) =>
+              (c as { accessorKey?: string }).accessorKey !==
+              PERSONAL_DATA_FIELD
+          ),
+    [isAdmin]
+  )
+
   return (
     <RecordPage
       title="Cơ sở kinh doanh"
@@ -160,9 +229,10 @@ export function CoSoView({
       service={coSoService}
       excelUrl="/api/co-so-kinh-doanh"
       schema={coSoInputSchema}
-      fields={fields}
-      defaultValues={{ trangThai: "dang_hoat_dong" }}
-      columns={coSoColumns}
+      fields={visibleFields}
+      defaultValues={{ trangThai: "dang_hoat_dong", loaiHinh: "co_dkantt" }}
+      columns={visibleColumns}
+      initialVisibility={initialVisibility}
       toRows={toRows}
       filters={filters}
       search={{ columnId: "tenCoSo", placeholder: "Tìm theo tên cơ sở, khu phố" }}

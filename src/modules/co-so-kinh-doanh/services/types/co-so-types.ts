@@ -21,6 +21,12 @@ export const LOAI_NGANH_ANTT = [
   { value: "khac", label: "Ngành nghề khác" },
 ] as const
 
+/** Business form of a CSKD có ĐKANTT ("Loại hình" in the form). */
+export const LOAI_HINH_KINH_DOANH = [
+  { value: "ho_kinh_doanh", label: "Hộ kinh doanh" },
+  { value: "doanh_nghiep", label: "Doanh nghiệp" },
+] as const
+
 export const TRANG_THAI_CO_SO = [
   { value: "dang_hoat_dong", label: "Đang hoạt động" },
   { value: "tam_ngung", label: "Tạm ngưng" },
@@ -39,12 +45,29 @@ const coSoBaseSchema = z.object({
   khuPho: khuPhoSchema,
   tenCoSo: z.string().trim().min(2, "Tên cơ sở phải có ít nhất 2 ký tự"),
   chuCoSo: z.string().trim().min(2, "Vui lòng nhập tên chủ cơ sở"),
+  // Optional: the format is only checked when a number is entered.
   soDienThoai: z
     .string()
     .trim()
-    .regex(/^[0-9+\s.-]{9,20}$/, "Số điện thoại không hợp lệ"),
+    .regex(/^([0-9+\s.-]{9,20})?$/, "Số điện thoại không hợp lệ")
+    .optional(),
+  namSinhChuCoSo: z
+    .number({ error: "Năm sinh không hợp lệ" })
+    .int("Năm sinh không hợp lệ")
+    .min(1900, "Năm sinh phải từ 1900 trở đi")
+    .refine((year) => year <= new Date().getFullYear(), {
+      message: "Năm sinh không được lớn hơn năm hiện tại",
+    })
+    .nullable()
+    .optional(),
+  soCccdChuCoSo: z
+    .string()
+    .trim()
+    .regex(/^(\d{12})?$/, "Số CCCD phải gồm đúng 12 chữ số")
+    .optional(),
   diaChi: z.string().trim().min(1, "Vui lòng nhập địa chỉ"),
-  nganhNghe: z.string().trim().min(1, "Vui lòng nhập ngành nghề"),
+  // Optional, and only kept for loaiHinh "khac".
+  nganhNghe: z.string().trim().optional(),
   loaiHinh: z.enum(["co_dkantt", "nha_tro", "nha_nguyen_can", "khac"], {
     error: "Vui lòng chọn loại hình cơ sở",
   }),
@@ -65,6 +88,19 @@ const coSoBaseSchema = z.object({
   soGiayChungNhan: z.string().trim().optional(),
   ngayCap: z
     .union([z.iso.date(), z.literal("")], { error: "Ngày cấp không hợp lệ" })
+    .optional(),
+  // Only for loaiHinh "co_dkantt".
+  soGpkd: z.string().trim().optional(),
+  soNhanVien: z
+    .number({ error: "Số nhân viên không hợp lệ" })
+    .int("Số nhân viên phải là số nguyên")
+    .min(0, "Số nhân viên không được âm")
+    .nullable()
+    .optional(),
+  loaiHinhKinhDoanh: z
+    .enum(["ho_kinh_doanh", "doanh_nghiep", ""], {
+      error: "Loại hình không hợp lệ",
+    })
     .optional(),
   trangThai: z.enum(["dang_hoat_dong", "tam_ngung", "da_nghi"], {
     error: "Vui lòng chọn trạng thái",
@@ -88,18 +124,43 @@ export const coSoInputSchema = coSoBaseSchema
         message: "Vui lòng chọn loại ngành nghề có điều kiện",
       })
     }
+    if (value.loaiHinh === "co_dkantt" && !value.loaiHinhKinhDoanh) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["loaiHinhKinhDoanh"],
+        message: "Vui lòng chọn loại hình",
+      })
+    }
   })
-  .transform((value) =>
-    value.loaiHinh === "co_dkantt"
-      ? { ...value, coDieuKienAntt: true }
+  .transform((value) => {
+    // Optional values are saved as "" / null, never left out, so that
+    // clearing them on edit takes effect. Fields of other types are cleared.
+    const common = {
+      ...value,
+      nganhNghe: value.loaiHinh === "khac" ? (value.nganhNghe ?? "") : "",
+      soDienThoai: value.soDienThoai ?? "",
+      namSinhChuCoSo: value.namSinhChuCoSo ?? null,
+      soCccdChuCoSo: value.soCccdChuCoSo ?? "",
+    }
+    return value.loaiHinh === "co_dkantt"
+      ? {
+          ...common,
+          coDieuKienAntt: true,
+          soGpkd: value.soGpkd ?? "",
+          soNhanVien: value.soNhanVien ?? null,
+          loaiHinhKinhDoanh: value.loaiHinhKinhDoanh ?? "",
+        }
       : {
-          ...value,
+          ...common,
           coDieuKienAntt: false,
           loaiNganhAntt: "" as const,
           soGiayChungNhan: "",
           ngayCap: "",
+          soGpkd: "",
+          soNhanVien: null,
+          loaiHinhKinhDoanh: "" as const,
         }
-  )
+  })
 
 /** PATCH body. The merged record is re-checked with coSoInputSchema. */
 export const coSoUpdateSchema = coSoBaseSchema.partial()
@@ -116,6 +177,15 @@ export const coSoSchema = coSoBaseSchema.extend({
 
 export type CoSoInput = z.infer<typeof coSoInputSchema>
 export type CoSo = z.infer<typeof coSoSchema>
+
+/** Drop the owner's citizen ID, for users who may not see personal data. */
+export function withoutPersonalData<T extends { soCccdChuCoSo?: string }>(
+  record: T
+): T {
+  const copy = { ...record }
+  delete copy.soCccdChuCoSo
+  return copy
+}
 
 /**
  * Fill loaiHinh on records saved before it existed, and keep coDieuKienAntt in
