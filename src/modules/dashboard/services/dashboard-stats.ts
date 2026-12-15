@@ -104,7 +104,10 @@ export function computeDashboardStats(
       total: conditional.length,
       byLoai: LOAI_NGANH_ANTT.map(({ value }) => ({
         loai: value,
-        count: conditional.filter((r) => r.loaiNganhAntt === value).length,
+        // An establishment counts once per industry it has.
+        count: conditional.filter((r) =>
+          r.loaiNganhAntt?.includes(value)
+        ).length,
       })),
     },
     danCu: {

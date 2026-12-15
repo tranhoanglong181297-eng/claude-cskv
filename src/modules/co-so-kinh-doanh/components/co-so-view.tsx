@@ -19,6 +19,7 @@ import {
 
 import { coSoService } from "../services/co-so-services"
 import {
+  CO_QUAN_QUAN_LY,
   DIEU_KIEN_ANTT,
   LOAI_HINH_CO_SO,
   LOAI_HINH_KINH_DOANH,
@@ -47,7 +48,6 @@ const fields: FormField[] = [
     name: "chuCoSo",
     label: "Chủ cơ sở",
     type: "text",
-    required: true,
     header: true,
   },
   {
@@ -115,9 +115,10 @@ const fields: FormField[] = [
   {
     name: "loaiNganhAntt",
     label: "Loại ngành nghề ANTT",
-    type: "select",
+    type: "multiselect",
     options: LOAI_NGANH_ANTT,
     required: true,
+    wide: true,
     ...conditional,
   },
   {
@@ -133,6 +134,14 @@ const fields: FormField[] = [
     label: "Số nhân viên",
     type: "number",
     nullWhenEmpty: true,
+    ...conditional,
+  },
+  {
+    name: "coQuanQuanLy",
+    label: "Cơ quan quản lý",
+    type: "select",
+    options: CO_QUAN_QUAN_LY,
+    required: true,
     ...conditional,
   },
   {
@@ -173,6 +182,11 @@ const filters = () => [
     columnId: "loaiNganhAntt",
     allLabel: "Tất cả loại ngành nghề",
     options: LOAI_NGANH_ANTT,
+  },
+  {
+    columnId: "coQuanQuanLy",
+    allLabel: "Tất cả cơ quan quản lý",
+    options: CO_QUAN_QUAN_LY,
   },
   {
     columnId: "trangThai",

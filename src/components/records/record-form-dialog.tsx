@@ -24,6 +24,10 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import type { FilterOption } from "@/components/data-table/toolbar"
+import {
+  MultiCheckField,
+  MultiCheckView,
+} from "@/components/records/multi-check-field"
 import { ImageField, ImageView } from "@/components/records/image-field"
 import {
   ListField,
@@ -42,7 +46,10 @@ import {
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-export type FormValues = Record<string, string | boolean | ListItem[]>
+export type FormValues = Record<
+  string,
+  string | boolean | string[] | ListItem[]
+>
 
 export type FormField = {
   name: string
@@ -57,6 +64,8 @@ export type FormField = {
     | "image"
     | "location"
     | "list"
+    /** Multi-select (checkbox list); the value is an array of option values. */
+    | "multiselect"
     /** Read-only value derived from the other fields; never submitted. */
     | "computed"
   compute?: (values: FormValues, record: Record<string, unknown>) => string
@@ -200,8 +209,8 @@ function toFormValues(
         return [field.name, hasPoint ? formatCoordinates({ lat, lng }) : ""]
       }
       const value = source[field.name]
-      if (field.type === "list") {
-        return [field.name, Array.isArray(value) ? (value as ListItem[]) : []]
+      if (field.type === "list" || field.type === "multiselect") {
+        return [field.name, Array.isArray(value) ? value : []]
       }
       return [
         field.name,
@@ -236,7 +245,12 @@ export function RecordFormDialog<TInput>({
       const next = { ...prev, [name]: value }
       for (const field of fields) {
         if (field.visibleWhen && !field.visibleWhen(next)) {
-          next[field.name] = field.type === "switch" ? false : ""
+          next[field.name] =
+            field.type === "switch"
+              ? false
+              : field.type === "list" || field.type === "multiselect"
+                ? []
+                : ""
         }
       }
       return next
@@ -259,7 +273,7 @@ export function RecordFormDialog<TInput>({
       if (field.type === "computed") continue
       const value = values[field.name]
       const text = String(value).trim()
-      if (field.type === "list") {
+      if (field.type === "list" || field.type === "multiselect") {
         candidate[field.name] = value
       } else if (field.type === "location") {
         const parsed = text ? parseCoordinates(text) : null
@@ -329,6 +343,29 @@ export function RecordFormDialog<TInput>({
               value={field.compute!(values, initialValues) || EMPTY}
             />
           </>
+        ) : field.type === "multiselect" ? (
+          isViewing ? (
+            <MultiCheckView
+              label={field.label}
+              options={field.options ?? []}
+              selected={value as string[]}
+            />
+          ) : (
+            <>
+              <MultiCheckField
+                id={id}
+                label={field.label}
+                required={field.required}
+                options={field.options ?? []}
+                selected={value as string[]}
+                invalid={invalid}
+                onChange={(next) => {
+                  setValue(field.name, next)
+                  setErrors((prev) => ({ ...prev, [field.name]: "" }))
+                }}
+              />
+            </>
+          )
         ) : field.type === "list" ? (
           isViewing ? (
             <ListView

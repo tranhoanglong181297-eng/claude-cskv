@@ -56,7 +56,7 @@ export const coSoColumns: ColumnDef<CoSo>[] = [
     filterFn: "equalsString",
   },
   khuPhoColumn<CoSo>(),
-  column("chuCoSo", "Chủ cơ sở"),
+  column("chuCoSo", "Chủ cơ sở", (r) => r.chuCoSo || EMPTY),
   column("namSinhChuCoSo", "Năm sinh chủ cơ sở", (r) => r.namSinhChuCoSo ?? EMPTY),
   column("soCccdChuCoSo", "Số CCCD chủ cơ sở", (r) => r.soCccdChuCoSo || EMPTY),
   column("soDienThoai", "Số điện thoại", (r) => r.soDienThoai || EMPTY),
@@ -78,9 +78,31 @@ export const coSoColumns: ColumnDef<CoSo>[] = [
     filterFn: "equalsString",
   },
   {
-    ...column("loaiNganhAntt", "Loại ngành nghề ANTT", (r) =>
-      labelOf(LOAI_NGANH_ANTT, r.loaiNganhAntt)
+    id: "loaiNganhAntt",
+    accessorFn: (r) => r.loaiNganhAntt ?? [],
+    meta: { label: "Loại ngành nghề ANTT" },
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Loại ngành nghề ANTT" />
     ),
+    cell: ({ row }) => {
+      const items = row.original.loaiNganhAntt ?? []
+      if (items.length === 0) return EMPTY
+      return (
+        <div className="flex flex-wrap gap-1">
+          {items.map((value) => (
+            <Badge key={value} variant="secondary">
+              {labelOf(LOAI_NGANH_ANTT, value)}
+            </Badge>
+          ))}
+        </div>
+      )
+    },
+    // Matches when the chosen industry is among the establishment's own.
+    filterFn: "arrIncludes",
+    enableSorting: false,
+  },
+  {
+    ...column("coQuanQuanLy", "Cơ quan quản lý", (r) => r.coQuanQuanLy || ""),
     filterFn: "equalsString",
   },
   column("soGiayChungNhan", "Số GCN ANTT"),

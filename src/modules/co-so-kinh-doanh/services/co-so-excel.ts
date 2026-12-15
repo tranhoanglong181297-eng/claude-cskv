@@ -4,11 +4,13 @@ import {
   normalizeText,
   optionColumn,
   textColumn,
+  type SheetColumn,
   type SheetSpec,
 } from "@/lib/excel/sheet"
 import { formatDate } from "@/lib/format"
 
 import {
+  CO_QUAN_QUAN_LY,
   LOAI_HINH_CO_SO,
   LOAI_HINH_KINH_DOANH,
   LOAI_NGANH_ANTT,
@@ -28,6 +30,35 @@ const optionalInteger = (header: string) => (text: string) => {
   return number
 }
 
+const NGANH_HEADER = "Loại ngành nghề ANTT"
+
+/** "Massage; Karaoke" <-> ["massage", "karaoke"]. */
+const loaiNganhAnttColumn: SheetColumn<CoSo> = {
+  key: "loaiNganhAntt",
+  header: NGANH_HEADER,
+  width: 32,
+  value: (record) =>
+    (record.loaiNganhAntt ?? [])
+      .map((value) => LOAI_NGANH_ANTT.find((o) => o.value === value)?.label)
+      .join("; "),
+  parse: (text) => {
+    const found = new Set<string>()
+    for (const part of text.split(";").map((p) => p.trim()).filter(Boolean)) {
+      const wanted = normalizeText(part)
+      const industry = LOAI_NGANH_ANTT.find(
+        (o) => normalizeText(o.label) === wanted || o.value === wanted
+      )
+      if (!industry) {
+        throw new Error(
+          `${NGANH_HEADER}: "${part}" không hợp lệ (chỉ nhận: ${LOAI_NGANH_ANTT.map((o) => o.label).join("; ")}; ngăn cách bằng dấu ;)`
+        )
+      }
+      found.add(industry.value)
+    }
+    return [...found]
+  },
+}
+
 export const coSoSheet: SheetSpec<CoSo, CoSoInput> = {
   sheetName: "Cơ sở kinh doanh",
   fileName: "co-so-kinh-doanh",
@@ -35,7 +66,7 @@ export const coSoSheet: SheetSpec<CoSo, CoSoInput> = {
   columns: [
     khuPhoSheetColumn<CoSo>(),
     textColumn("tenCoSo", "Tên cơ sở", { required: true, width: 30 }),
-    textColumn("chuCoSo", "Chủ cơ sở", { required: true }),
+    textColumn("chuCoSo", "Chủ cơ sở"),
     {
       key: "namSinhChuCoSo",
       header: "Năm sinh chủ cơ sở",
@@ -56,7 +87,8 @@ export const coSoSheet: SheetSpec<CoSo, CoSoInput> = {
     textColumn("nganhNghe", "Ngành nghề"),
     optionColumn("trangThai", "Trạng thái", TRANG_THAI_CO_SO),
     optionColumn("loaiHinh", "Loại hình cơ sở", LOAI_HINH_CO_SO),
-    optionColumn("loaiNganhAntt", "Loại ngành nghề ANTT", LOAI_NGANH_ANTT, {
+    loaiNganhAnttColumn,
+    optionColumn("coQuanQuanLy", "Cơ quan quản lý", CO_QUAN_QUAN_LY, {
       emptyValue: "",
       required: false,
     }),

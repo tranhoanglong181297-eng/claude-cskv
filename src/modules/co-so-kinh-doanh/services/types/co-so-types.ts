@@ -12,14 +12,29 @@ export const LOAI_HINH_CO_SO = [
   { value: "khac", label: "CSKD khác" },
 ] as const
 
+/** Industries of a CSKD có ĐKANTT; one establishment may have several. */
 export const LOAI_NGANH_ANTT = [
-  { value: "cam_do", label: "Cầm đồ" },
-  { value: "karaoke_vu_truong", label: "Karaoke / Vũ trường" },
   { value: "luu_tru", label: "Cơ sở lưu trú" },
   { value: "massage", label: "Massage" },
-  { value: "khi_xang_dau", label: "Kinh doanh khí / xăng dầu" },
-  { value: "khac", label: "Ngành nghề khác" },
+  { value: "karaoke", label: "Karaoke" },
+  { value: "in_an", label: "In ấn" },
+  { value: "dich_vu_bao_ve", label: "Dịch vụ bảo vệ" },
+  { value: "cam_do", label: "Cầm đồ" },
 ] as const
+
+/** Managing agency of the establishment. The value is also the label. */
+export const CO_QUAN_QUAN_LY = [
+  { value: "CAP", label: "CAP" },
+  { value: "PC06", label: "PC06" },
+] as const
+
+/** Old single-select values that still exist; the others cannot be mapped. */
+export const LEGACY_LOAI_NGANH_ANTT: Record<string, LoaiNganhAntt> = {
+  cam_do: "cam_do",
+  karaoke_vu_truong: "karaoke",
+  luu_tru: "luu_tru",
+  massage: "massage",
+}
 
 /** Business form of a CSKD có ĐKANTT ("Loại hình" in the form). */
 export const LOAI_HINH_KINH_DOANH = [
@@ -40,11 +55,22 @@ export const DIEU_KIEN_ANTT = [
 ] as const
 
 export type LoaiNganhAntt = (typeof LOAI_NGANH_ANTT)[number]["value"]
+export type CoQuanQuanLy = (typeof CO_QUAN_QUAN_LY)[number]["value"]
+
+const loaiNganhAnttSchema = z.enum(
+  LOAI_NGANH_ANTT.map((o) => o.value) as [LoaiNganhAntt, ...LoaiNganhAntt[]],
+  { error: "Loại ngành nghề không hợp lệ" }
+)
 
 const coSoBaseSchema = z.object({
   khuPho: khuPhoSchema,
   tenCoSo: z.string().trim().min(2, "Tên cơ sở phải có ít nhất 2 ký tự"),
-  chuCoSo: z.string().trim().min(2, "Vui lòng nhập tên chủ cơ sở"),
+  // Optional: may be empty (or null from older clients) and is stored as "".
+  chuCoSo: z
+    .string()
+    .trim()
+    .nullish()
+    .transform((value) => value ?? ""),
   // Optional: the format is only checked when a number is entered.
   soDienThoai: z
     .string()
@@ -71,19 +97,12 @@ const coSoBaseSchema = z.object({
   loaiHinh: z.enum(["co_dkantt", "nha_tro", "nha_nguyen_can", "khac"], {
     error: "Vui lòng chọn loại hình cơ sở",
   }),
-  loaiNganhAntt: z
-    .enum(
-      [
-        "cam_do",
-        "karaoke_vu_truong",
-        "luu_tru",
-        "massage",
-        "khi_xang_dau",
-        "khac",
-        "",
-      ],
-      { error: "Loại ngành nghề không hợp lệ" }
-    )
+  // Only for loaiHinh "co_dkantt": the industries (several allowed) and the
+  // one managing agency. "" only exists on a new form before the user picks.
+  loaiNganhAntt: z.array(loaiNganhAnttSchema).optional(),
+  coQuanQuanLy: z
+    .enum(["CAP", "PC06", ""], { error: "Cơ quan quản lý không hợp lệ" })
+    .nullable()
     .optional(),
   soGiayChungNhan: z.string().trim().optional(),
   ngayCap: z
@@ -117,12 +136,21 @@ const coSoBaseSchema = z.object({
  */
 export const coSoInputSchema = coSoBaseSchema
   .superRefine((value, ctx) => {
-    if (value.loaiHinh === "co_dkantt" && !value.loaiNganhAntt) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["loaiNganhAntt"],
-        message: "Vui lòng chọn loại ngành nghề có điều kiện",
-      })
+    if (value.loaiHinh === "co_dkantt") {
+      if (!value.loaiNganhAntt?.length) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["loaiNganhAntt"],
+          message: "Vui lòng chọn ít nhất một loại ngành nghề",
+        })
+      }
+      if (!value.coQuanQuanLy) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["coQuanQuanLy"],
+          message: "Vui lòng chọn cơ quan quản lý",
+        })
+      }
     }
     if (value.loaiHinh === "co_dkantt" && !value.loaiHinhKinhDoanh) {
       ctx.addIssue({
@@ -146,6 +174,8 @@ export const coSoInputSchema = coSoBaseSchema
       ? {
           ...common,
           coDieuKienAntt: true,
+          loaiNganhAntt: [...new Set(value.loaiNganhAntt ?? [])],
+          coQuanQuanLy: value.coQuanQuanLy || null,
           soGpkd: value.soGpkd ?? "",
           soNhanVien: value.soNhanVien ?? null,
           loaiHinhKinhDoanh: value.loaiHinhKinhDoanh ?? "",
@@ -153,7 +183,8 @@ export const coSoInputSchema = coSoBaseSchema
       : {
           ...common,
           coDieuKienAntt: false,
-          loaiNganhAntt: "" as const,
+          loaiNganhAntt: [] as LoaiNganhAntt[],
+          coQuanQuanLy: null,
           soGiayChungNhan: "",
           ngayCap: "",
           soGpkd: "",
@@ -188,11 +219,37 @@ export function withoutPersonalData<T extends { soCccdChuCoSo?: string }>(
 }
 
 /**
- * Fill loaiHinh on records saved before it existed, and keep coDieuKienAntt in
- * step with it.
+ * Fill loaiHinh on records saved before it existed, keep coDieuKienAntt in
+ * step with it, and bring older industry shapes up to date: the single string
+ * loaiNganhAntt becomes a one-item list, and the short-lived per-industry
+ * nganhNgheAntt list ([{ loaiNganhNghe, coQuanQuanLy }]) becomes the list plus
+ * one agency (when its entries agree).
  */
 export function withLoaiHinh(record: CoSo): CoSo {
   const loaiHinh =
     record.loaiHinh || (record.coDieuKienAntt ? "co_dkantt" : "khac")
-  return { ...record, loaiHinh, coDieuKienAntt: loaiHinh === "co_dkantt" }
+  const { nganhNgheAntt: pairs, ...rest } = record as CoSo & {
+    nganhNgheAntt?: { loaiNganhNghe: LoaiNganhAntt; coQuanQuanLy?: string }[]
+  }
+  const stored: unknown = record.loaiNganhAntt
+  let industries: LoaiNganhAntt[] = []
+  let agency = record.coQuanQuanLy ?? null
+  if (Array.isArray(stored)) {
+    industries = stored
+  } else if (typeof stored === "string" && LEGACY_LOAI_NGANH_ANTT[stored]) {
+    industries = [LEGACY_LOAI_NGANH_ANTT[stored]]
+  } else if (Array.isArray(pairs)) {
+    industries = pairs.map((p) => p.loaiNganhNghe)
+    const agencies = new Set(pairs.map((p) => p.coQuanQuanLy).filter(Boolean))
+    if (!agency && agencies.size === 1) {
+      agency = [...agencies][0] as CoQuanQuanLy
+    }
+  }
+  return {
+    ...rest,
+    loaiHinh,
+    coDieuKienAntt: loaiHinh === "co_dkantt",
+    loaiNganhAntt: industries,
+    coQuanQuanLy: agency,
+  }
 }

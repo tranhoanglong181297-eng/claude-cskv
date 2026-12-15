@@ -116,7 +116,7 @@ export function DashboardCharts({ stats }: { stats: DashboardStats }) {
 
       <ChartCard
         title="Cơ sở có điều kiện ANTT theo ngành nghề"
-        description="Đang hoạt động"
+        description="Đang hoạt động; cơ sở có nhiều ngành nghề được tính ở từng ngành"
         isEmpty={coSoAntt.total === 0}
       >
         <div className="flex flex-col items-center gap-4 @md/main:flex-row">
