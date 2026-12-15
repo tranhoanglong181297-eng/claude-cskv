@@ -51,6 +51,7 @@ export const coSoMockData: CoSo[] = coSoSchema.array().parse(
       i
     ) => ({
       id: `cs-${String(i + 1).padStart(3, "0")}`,
+      khuPho: "an_loc",
       tenCoSo,
       chuCoSo,
       soDienThoai: `0900000${String(101 + i)}`,

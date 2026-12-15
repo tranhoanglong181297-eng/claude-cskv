@@ -6,6 +6,7 @@ import { RefreshCcw } from "lucide-react"
 import { OptionLabel } from "@/components/records/option-label"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { MultiSelect } from "@/components/ui/multi-select"
 import {
   Select,
   SelectContent,
@@ -28,6 +29,8 @@ export type SelectFilter = {
   /** Label of the "no filter" option, e.g. "Tất cả trạng thái". */
   allLabel: string
   options: readonly FilterOption[]
+  /** Pick several values; the column's filterFn then receives a list. */
+  multiple?: { noun: string }
 }
 
 export type SearchFilter = { columnId: string; placeholder: string }
@@ -55,6 +58,19 @@ export function DataTableToolbar<TData>({
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {filters.map((filter) => {
             const column = table.getColumn(filter.columnId)
+            if (filter.multiple) {
+              return (
+                <MultiSelect
+                  key={filter.columnId}
+                  options={filter.options}
+                  value={(column?.getFilterValue() as string[]) ?? []}
+                  onChange={(value) => column?.setFilterValue(value)}
+                  emptyLabel={filter.allLabel}
+                  noun={filter.multiple.noun}
+                  className="w-full"
+                />
+              )
+            }
             return (
               <Select
                 key={filter.columnId}

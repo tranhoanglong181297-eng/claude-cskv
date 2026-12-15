@@ -77,6 +77,11 @@ export type Repository<T extends BaseRecord> = {
   list(options?: ListOptions): Promise<T[]>
   getById(id: string): Promise<T | null>
   create(data: WritableData<T>, actor: Actor): Promise<T>
+  /**
+   * Create several records in one atomic write. At most CREATE_MANY_LIMIT.
+   * Returns how many were written.
+   */
+  createMany(items: WritableData<T>[], actor: Actor): Promise<number>
   update(
     id: string,
     patch: Partial<WritableData<T>>,
@@ -89,6 +94,9 @@ export type Repository<T extends BaseRecord> = {
 }
 
 export const AUDIT_LOGS_COLLECTION = "audit_logs"
+
+/** Firestore allows at most 500 writes per batch. */
+export const CREATE_MANY_LIMIT = 500
 
 // =====================================================
 // Mode detection
@@ -313,6 +321,11 @@ export function createRepository<T extends BaseRecord>(options: {
       return structuredClone(record) as T
     },
 
+    async createMany(items, actor) {
+      for (const item of items) await mock.create(item, actor)
+      return items.length
+    },
+
     async update(id, patch, actor) {
       const collection = getMockCollection(name, seedRaw)
       const before = collection.get(id)
@@ -427,6 +440,38 @@ export function createRepository<T extends BaseRecord>(options: {
       return created
     },
 
+    async createMany(items, actor) {
+      const batch = getAdminDb().batch()
+      const written = items.map((item) => {
+        const docRef = ref().doc()
+        const data = stripSystemFields(item as Record<string, unknown>)
+        batch.set(docRef, {
+          ...data,
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          createdBy: actor.uid,
+          updatedBy: actor.uid,
+          isDeleted: false,
+        })
+        return { id: docRef.id, data }
+      })
+      await batch.commit()
+      await Promise.all(
+        written.map(({ id, data }) =>
+          writeAuditLog({
+            collection: name,
+            docId: id,
+            action: "create",
+            before: null,
+            after: { ...data, id },
+            userId: actor.uid,
+            userEmail: actor.email ?? null,
+          })
+        )
+      )
+      return written.length
+    },
+
     async update(id, patch, actor) {
       const before = await firestore.getById(id)
       if (!before) return null
@@ -516,6 +561,7 @@ export function createRepository<T extends BaseRecord>(options: {
     list: (o) => pick().list(o),
     getById: (id) => pick().getById(id),
     create: (data, actor) => pick().create(data, actor),
+    createMany: (items, actor) => pick().createMany(items, actor),
     update: (id, patch, actor) => pick().update(id, patch, actor),
     remove: (id, actor) => pick().remove(id, actor),
     seed: (actor) => pick().seed(actor),

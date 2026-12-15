@@ -1,3 +1,4 @@
+import { KHU_PHO } from "@/config/khu-pho"
 import { toColumnFilters, type SearchParams } from "@/lib/search-params"
 import { CoSoView } from "@/modules/co-so-kinh-doanh/components/co-so-view"
 import {
@@ -15,6 +16,7 @@ export default async function CoSoKinhDoanhPage({
   searchParams: Promise<SearchParams>
 }) {
   const filters = toColumnFilters(await searchParams, {
+    khuPho: KHU_PHO,
     loaiHinh: LOAI_HINH_CO_SO,
     antt: DIEU_KIEN_ANTT,
     loaiNganhAntt: LOAI_NGANH_ANTT,

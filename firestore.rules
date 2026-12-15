@@ -7,7 +7,7 @@ service cloud.firestore {
     // Business data is read/written ONLY through the app's API routes using
     // the Firebase Admin SDK (which bypasses these rules). Browsers get no
     // direct access. Add every new business collection here
-    // (khu_pho, ban_dieu_hanh, co_so_kinh_doanh, doi_tuong, …).
+    // (ban_dieu_hanh, co_so_kinh_doanh, doi_tuong, …).
 
     match /customers/{customerId} {
       allow read, write: if false;

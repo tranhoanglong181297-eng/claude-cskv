@@ -1,8 +1,10 @@
 // Pure aggregation: no I/O, so it can be checked against any data set.
+import { KHU_PHO, type KhuPho } from "@/config/khu-pho"
 import type { CoSo } from "@/modules/co-so-kinh-doanh/services/types/co-so-types"
 import { LOAI_NGANH_ANTT } from "@/modules/co-so-kinh-doanh/services/types/co-so-types"
 import {
-  latestRecord,
+  latestPerKhuPho,
+  periodKey,
   periodLabel,
 } from "@/modules/dan-cu/services/dan-cu-periods"
 import type { DanCu } from "@/modules/dan-cu/services/types/dan-cu-types"
@@ -26,8 +28,13 @@ export type DashboardStats = {
     byLoai: { loai: string; count: number }[]
   }
   danCu: {
-    /** Latest period, e.g. "12/2026"; null when there are no figures. */
-    ky: string | null
+    /**
+     * The figures add up the latest month of each neighborhood. These are the
+     * distinct months used, newest first; empty when there are no figures.
+     */
+    ky: string[]
+    /** Neighborhoods that have figures. */
+    soKhuPho: number
     soHo: number
     soThuongTru: number
     soTamTru: number
@@ -41,6 +48,26 @@ const emptyCount = (): CountByLoai => ({
   kinh_te: 0,
   thi_hanh_an_cong_dong: 0,
 })
+
+/** One line of the neighborhood comparison table. */
+export type ComparisonFigures = {
+  doiTuong: number
+  coSoAntt: number
+  soHo: number
+  soThuongTru: number
+  soTamTru: number
+  soNhanKhau: number
+  ky: string[]
+}
+
+export type DashboardData = {
+  /** Figures of the selected neighborhoods, or of the whole ward. */
+  stats: DashboardStats
+  comparison: {
+    rows: (ComparisonFigures & { khuPho: KhuPho })[]
+    total: ComparisonFigures
+  }
+}
 
 export function computeDashboardStats(
   doiTuong: DoiTuong[],
@@ -60,9 +87,11 @@ export function computeDashboardStats(
     (r) => r.coDieuKienAntt && r.trangThai === "dang_hoat_dong"
   )
 
-  const latest = latestRecord(danCu)
-  const soThuongTru = latest?.soThuongTru ?? 0
-  const soTamTru = latest?.soTamTru ?? 0
+  const latest = latestPerKhuPho(danCu)
+  const sum = (key: "soHo" | "soThuongTru" | "soTamTru") =>
+    latest.reduce((total, record) => total + record[key], 0)
+  const soThuongTru = sum("soThuongTru")
+  const soTamTru = sum("soTamTru")
 
   return {
     doiTuong: {
@@ -78,11 +107,61 @@ export function computeDashboardStats(
       })),
     },
     danCu: {
-      ky: latest ? periodLabel(latest) : null,
-      soHo: latest?.soHo ?? 0,
+      ky: [
+        ...new Set(
+          [...latest]
+            .sort((a, b) => periodKey(b) - periodKey(a))
+            .map(periodLabel)
+        ),
+      ],
+      soKhuPho: latest.length,
+      soHo: sum("soHo"),
       soThuongTru,
       soTamTru,
       soNhanKhau: soThuongTru + soTamTru,
+    },
+  }
+}
+
+function toFigures({ doiTuong, coSoAntt, danCu }: DashboardStats) {
+  const { soHo, soThuongTru, soTamTru, soNhanKhau, ky } = danCu
+  return {
+    doiTuong: doiTuong.total,
+    coSoAntt: coSoAntt.total,
+    soHo,
+    soThuongTru,
+    soTamTru,
+    soNhanKhau,
+    ky,
+  }
+}
+
+export function computeDashboardData(
+  doiTuong: DoiTuong[],
+  coSo: CoSo[],
+  danCu: DanCu[],
+  /** None = the whole ward. */
+  selected: KhuPho[] = []
+): DashboardData {
+  const statsOf = (scope: KhuPho[] = []) => {
+    const inScope = (record: { khuPho: KhuPho }) =>
+      scope.length === 0 || scope.includes(record.khuPho)
+    return computeDashboardStats(
+      doiTuong.filter(inScope),
+      coSo.filter(inScope),
+      danCu.filter(inScope)
+    )
+  }
+
+  return {
+    stats: statsOf(selected),
+    comparison: {
+      rows: KHU_PHO.map(({ value }) => ({
+        khuPho: value,
+        ...toFigures(statsOf([value])),
+      })),
+      // Computed from all records, not by adding up the rows.
+      total: toFigures(statsOf()),
     },
   }
 }

@@ -9,9 +9,9 @@ Use this skill when creating or updating a dashboard module that follows the cur
 
 ## ⚠️ claude-cskv override (read first — wins over anything below)
 
-This project ("Khu phố An Lộc") changed two conventions. Where the rest of this file disagrees, follow THIS section:
+This project ("Phường Bình Long") changed two conventions. Where the rest of this file disagrees, follow THIS section:
 
-1. **Persistence**: business data (khu_pho, ban_dieu_hanh, co_so_kinh_doanh, doi_tuong, …) is persisted through **internal API routes + `src/lib/firebase/repository.ts`** (Admin SDK), never through client-side Firestore writes and never local-state-only. Reference implementation: the `customers` module.
+1. **Persistence**: business data (ban_dieu_hanh, co_so_kinh_doanh, doi_tuong, …) is persisted through **internal API routes + `src/lib/firebase/repository.ts`** (Admin SDK), never through client-side Firestore writes and never local-state-only. Reference implementation: the `customers` module.
    - `src/modules/<feature>/services/<feature>-repository.ts` → `createRepository<T>({ collection, mockData })` (server only).
    - `src/app/api/<feature>/route.ts` (GET list, POST create), `[id]/route.ts` (GET, PATCH, DELETE), `seed/route.ts` (POST, admins only) — all wrapped in `withAuth` from `src/lib/api/route-helpers.ts`, bodies validated with `parseBody(request, schema)`.
    - `src/modules/<feature>/services/<feature>-services.ts` (client) calls `api.get/post/patch/delete` from `src/lib/api/client.ts`; pages show `getErrorMessage(error)` in sonner toasts.

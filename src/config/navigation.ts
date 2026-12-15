@@ -39,7 +39,7 @@ export const navGroups: NavGroup[] = [
     items: [{ title: "Tổng quan", url: "/dashboard", icon: LayoutDashboard }],
   },
   {
-    label: "Dữ liệu khu phố",
+    label: "Dữ liệu địa bàn",
     items: [
       {
         title: "Đối tượng",

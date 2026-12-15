@@ -5,6 +5,8 @@ import type { ColumnDef, FilterFn } from "@tanstack/react-table"
 import { OptionLabel } from "@/components/records/option-label"
 import { Badge } from "@/components/ui/badge"
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
+import { khuPhoColumn } from "@/components/records/khu-pho"
+import { matchesKhuPho } from "@/config/khu-pho"
 import { labelOf } from "@/lib/format"
 
 import {
@@ -29,11 +31,14 @@ function column(
   }
 }
 
-/** One search box matching both the full name and the alias. */
+/** One search box matching the full name, the alias and the neighborhood. */
 const nameFilter: FilterFn<DoiTuong> = (row, _columnId, value: string) => {
   const query = value.toLocaleLowerCase("vi")
-  return [row.original.hoTen, row.original.tenGoiKhac].some((name) =>
-    name?.toLocaleLowerCase("vi").includes(query)
+  return (
+    matchesKhuPho(row.original.khuPho, value) ||
+    [row.original.hoTen, row.original.tenGoiKhac].some((name) =>
+      name?.toLocaleLowerCase("vi").includes(query)
+    )
   )
 }
 nameFilter.autoRemove = (value) => !value
@@ -47,6 +52,7 @@ export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
     enableHiding: false,
   },
   column("tenGoiKhac", "Tên gọi khác"),
+  khuPhoColumn<DoiTuong>(),
   column("namSinh", "Năm sinh"),
   column("gioiTinh", "Giới tính", (r) => labelOf(GIOI_TINH, r.gioiTinh)),
   column("soCccd", "Số CCCD"),

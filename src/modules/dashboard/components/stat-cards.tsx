@@ -5,6 +5,7 @@ import { House, ShieldAlert, Store, Users, type LucideIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
+import { KHU_PHO, type KhuPho } from "@/config/khu-pho"
 import {
   LOAI_DOI_TUONG,
   TINH_TRANG_DOI_TUONG,
@@ -53,22 +54,51 @@ function StatCard({
   )
 }
 
-export function StatCards({ stats }: { stats: DashboardStats }) {
+/** `expected` is the number of neighborhoods the figures should cover. */
+function periodNote(
+  { ky, soKhuPho }: DashboardStats["danCu"],
+  expected: number
+) {
+  if (ky.length === 0) return "Chưa có số liệu"
+  const period =
+    ky.length === 1
+      ? `Số liệu kỳ ${ky[0]}`
+      : "Kỳ mới nhất của từng khu phố"
+  return soKhuPho < expected
+    ? `${period} · ${soKhuPho}/${expected} khu phố có số liệu`
+    : period
+}
+
+export function StatCards({
+  stats,
+  khuPho,
+}: {
+  stats: DashboardStats
+  /** Selected neighborhoods; links keep them. */
+  khuPho: KhuPho[]
+}) {
   const { doiTuong, coSoAntt, danCu } = stats
+  const href = (path: string, params: Record<string, string> = {}) => {
+    const query = new URLSearchParams({
+      ...(khuPho.length ? { khuPho: khuPho.join(",") } : {}),
+      ...params,
+    }).toString()
+    return query ? `${path}?${query}` : path
+  }
 
   return (
     <div className="grid gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
       <StatCard
         title="Đối tượng đang quản lý"
         value={doiTuong.total}
-        href={DOI_TUONG_HREF}
+        href={href(DOI_TUONG_HREF)}
         icon={ShieldAlert}
       >
         <ul className="mb-3 flex flex-wrap gap-2">
           {TINH_TRANG_DOI_TUONG.map((option) => (
             <li key={option.value}>
               <Link
-                href={`${DOI_TUONG_HREF}?tinhTrang=${option.value}`}
+                href={href(DOI_TUONG_HREF, { tinhTrang: option.value })}
                 className="relative z-10"
               >
                 <Badge variant="outline" className={option.className}>
@@ -83,7 +113,7 @@ export function StatCards({ stats }: { stats: DashboardStats }) {
           {LOAI_DOI_TUONG.map((loai) => (
             <li key={loai.value}>
               <Link
-                href={`${DOI_TUONG_HREF}?loai=${loai.value}`}
+                href={href(DOI_TUONG_HREF, { loai: loai.value })}
                 className="relative z-10 flex justify-between gap-2 hover:text-foreground hover:underline"
               >
                 <span>{loai.label}</span>
@@ -98,7 +128,10 @@ export function StatCards({ stats }: { stats: DashboardStats }) {
       <StatCard
         title="Cơ sở kinh doanh có điều kiện ANTT"
         value={coSoAntt.total}
-        href="/co-so-kinh-doanh?antt=co&trangThai=dang_hoat_dong"
+        href={href("/co-so-kinh-doanh", {
+          antt: "co",
+          trangThai: "dang_hoat_dong",
+        })}
         icon={Store}
       >
         Đang hoạt động
@@ -106,15 +139,15 @@ export function StatCards({ stats }: { stats: DashboardStats }) {
       <StatCard
         title="Tổng số hộ khẩu"
         value={danCu.soHo}
-        href="/dan-cu?ky=moi-nhat"
+        href={href("/dan-cu", { ky: "moi-nhat" })}
         icon={House}
       >
-        {danCu.ky ? `Số liệu kỳ ${danCu.ky}` : "Chưa có số liệu"}
+        {periodNote(danCu, khuPho.length || KHU_PHO.length)}
       </StatCard>
       <StatCard
         title="Tổng số nhân khẩu"
         value={danCu.soNhanKhau}
-        href="/dan-cu?ky=moi-nhat"
+        href={href("/dan-cu", { ky: "moi-nhat" })}
         icon={Users}
       >
         Thường trú {number.format(danCu.soThuongTru)} · Tạm trú{" "}

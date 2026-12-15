@@ -2,6 +2,7 @@ import { type UserRecord } from "firebase-admin/auth"
 import { NextRequest, NextResponse } from "next/server"
 
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin"
+import { grantAccess } from "@/lib/auth/access-claim"
 import { getAdminApiErrorResponse } from "@/lib/auth/admin-api"
 import {
   createUserPayloadSchema,
@@ -208,6 +209,7 @@ export async function POST(request: NextRequest) {
     // 2. Write the Firestore profile (uid is doc id). Best-effort: if
     //    this fails the Auth user is rolled back so we don't leave orphans.
     try {
+      await grantAccess(uid)
       await db.collection("users").doc(uid).set({
         uid,
         name,

@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { khuPhoSchema } from "@/config/khu-pho"
 import { LATITUDE_ERROR, LONGITUDE_ERROR } from "@/lib/coordinates"
 
 export const LOAI_DOI_TUONG = [
@@ -92,6 +93,7 @@ const tienAnTienSuSchema = z
 
 /** Fields a user can write. Validated on the client and on the server. */
 export const doiTuongInputSchema = z.object({
+  khuPho: khuPhoSchema,
   hoTen: z.string().trim().min(2, "Họ tên phải có ít nhất 2 ký tự"),
   tenGoiKhac: z
     .string({ error: TEN_GOI_KHAC_ERROR })

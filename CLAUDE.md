@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Tổng quan dự án
 
-**claude-cskv — "Khu phố An Lộc"**: phần mềm quản lý, thống kê dữ liệu khu phố (cơ sở kinh doanh, đối tượng, ban điều hành khu phố…). Xây trên template **Next.js 16 (App Router) dashboard** với TypeScript, shadcn/ui, Tailwind CSS v4, Firebase (Firestore + Auth + Storage + Admin), và Zustand. Cấu trúc theo pattern multi-feature: mỗi feature có service layer, components, và mock data riêng.
+**claude-cskv — "Phường Bình Long"**: phần mềm quản lý, thống kê dữ liệu toàn phường (9 khu phố) (cơ sở kinh doanh, đối tượng, ban điều hành khu phố…). Xây trên template **Next.js 16 (App Router) dashboard** với TypeScript, shadcn/ui, Tailwind CSS v4, Firebase (Firestore + Auth + Storage + Admin), và Zustand. Cấu trúc theo pattern multi-feature: mỗi feature có service layer, components, và mock data riêng.
 
 ### Quy tắc ngôn ngữ (BẮT BUỘC)
 
@@ -57,7 +57,7 @@ src/
     api/auth/[...nextauth]/     # NextAuth API route handlers (GET/POST)
     (private)/                  # Route group: có sidebar + auth-bắt-buộc (xem proxy.ts)
       dashboard/                # Trang Tổng quan: số liệu từ GET /api/dashboard/stats
-      doi-tuong/, co-so-kinh-doanh/, dan-cu/  # Dữ liệu khu phố
+      doi-tuong/, co-so-kinh-doanh/, dan-cu/  # Dữ liệu địa bàn
       customers/                # Module mẫu CRUD qua API (tham chiếu cho module mới)
       documents/, admin/users/  # Tài liệu, Người dùng & Phân quyền
       settings/                 # user, appearance (account, notifications, connections: mẫu, ẩn khỏi menu)
@@ -68,7 +68,7 @@ src/
     ui/                         # shadcn/ui components + wrappers (chart, calendar, command-search, …)
     app-sidebar.tsx, site-header.tsx, site-footer.tsx
     theme-provider.tsx, mode-toggle.tsx, theme-customizer.tsx
-    data-table/, records/       # Bảng + CRUD generic cho các module dữ liệu khu phố
+    data-table/, records/       # Bảng + CRUD generic cho các module dữ liệu địa bàn
     auth-provider.tsx           # NextAuth SessionProvider wrapper
     dynamic-imports.ts          # Dynamic import các thư viện nặng
   modules/                      # Feature modules — xem "Module Pattern"
@@ -131,9 +131,15 @@ src/modules/<feature>/
 
 Các modules hiện có: **tasks** (đầy đủ nhất), **users** (react-hook-form + zod), **chat** (Zustand store), **calendar** (date normalization), **settings**.
 
-Dữ liệu khu phố: **doi-tuong** (xem: mọi tài khoản đăng nhập; thêm/sửa/xóa: chỉ admin), **co-so-kinh-doanh**, **dan-cu**, **dashboard** (tổng hợp phía server). Ba module đầu dùng `RecordPage` trong `src/components/records/` — module mới cùng dạng chỉ cần khai báo cột, bộ lọc, trường nhập.
+Dữ liệu địa bàn: **doi-tuong** (xem: mọi tài khoản đăng nhập; thêm/sửa/xóa: chỉ admin), **co-so-kinh-doanh**, **dan-cu**, **dashboard** (tổng hợp phía server). Ba module đầu dùng `RecordPage` trong `src/components/records/` — module mới cùng dạng chỉ cần khai báo cột, bộ lọc, trường nhập.
 
 ## Quy ước quan trọng
+
+### Khu phố
+
+- 9 khu phố khai báo **một chỗ duy nhất**: `src/config/khu-pho.ts` (thứ tự, tên, tên cũ khi nhập Excel). Không viết lại danh sách ở nơi khác.
+- Mọi bản ghi nghiệp vụ có trường `khuPho` (bắt buộc, kiểm tra cả ở server bằng `khuPhoSchema`). Repository bọc `withKhuPho`: bản ghi cũ thiếu trường được đọc là An Lộc.
+- Module mới: dùng `khuPhoField`, `khuPhoFilter`, `khuPhoColumn` (`src/components/records/khu-pho.tsx`); nhập/xuất Excel khai báo `SheetSpec` (`src/lib/excel/`).
 
 ### Route groups & auth
 
@@ -144,7 +150,7 @@ Dữ liệu khu phố: **doi-tuong** (xem: mọi tài khoản đăng nhập; th�
 
 ### API nội bộ (session) — dùng cho MỌI dữ liệu nghiệp vụ
 
-Dữ liệu nghiệp vụ (khu phố, cơ sở kinh doanh, đối tượng, ban điều hành…) **được lưu thật** qua API route + `src/lib/firebase/repository.ts` (Admin SDK). Trang client gọi API bằng `src/lib/api/client.ts`. Mẫu tham chiếu: module `customers` (`src/app/api/customers/**`, `src/modules/customers/services/customer-repository.ts`, `customer-services.ts`).
+Dữ liệu nghiệp vụ (cơ sở kinh doanh, đối tượng, ban điều hành…) **được lưu thật** qua API route + `src/lib/firebase/repository.ts` (Admin SDK). Trang client gọi API bằng `src/lib/api/client.ts`. Mẫu tham chiếu: module `customers` (`src/app/api/customers/**`, `src/modules/customers/services/customer-repository.ts`, `customer-services.ts`).
 
 ```typescript
 // src/app/api/<feature>/route.ts
@@ -200,7 +206,7 @@ if (!parsed.success) {
 
 ### Firebase Firestore
 
-- **Collection naming**: số nhiều/danh từ tập hợp, snake_case (`customers`, `khu_pho`, `co_so_kinh_doanh`, `doi_tuong`, `ban_dieu_hanh`, `audit_logs`).
+- **Collection naming**: số nhiều/danh từ tập hợp, snake_case (`customers`, `co_so_kinh_doanh`, `doi_tuong`, `ban_dieu_hanh`, `audit_logs`).
 - **Dữ liệu nghiệp vụ**: luôn qua API nội bộ + `repository.ts` (xem trên). Đây là quy ước MỚI, thay cho quy ước cũ "chỉ xử lý trên local state".
 - **No real-time**: **KHÔNG dùng** `onSnapshot`.
 - **Timestamps**: `FieldValue.serverTimestamp()` (repository tự làm); API trả ngày dạng ISO string.
@@ -226,6 +232,7 @@ Lazy-initialized singleton, export `getAdminApp`, `getAdminAuth`, `getAdminDb`. 
 - **Super admin**: email trong env `ADMIN_EMAIL` luôn có quyền admin. Không đặt → chỉ admin theo role `role-admin`. Trên client, dùng cờ `session.user.isAdmin` (server tính sẵn).
 - NextAuth `CredentialsProvider` xác thực Firebase ID Token phía server qua Firebase REST `/accounts:lookup` (không dùng firebase-admin cho login flow).
 - `src/proxy.ts` bảo vệ route trong Next.js 16 bằng cách check NextAuth session cookie. Auth page (`/sign-in`, `/forgot-password`) được allow khi logged-out.
+- **Quyền đăng nhập**: có tài khoản Firebase là chưa đủ. Cần vai trò trong `users_roles`, hoặc claim `cskv` (đặt khi admin tạo/lưu tài khoản; cấp hàng loạt bằng `scripts/migrations/grant-access.mjs`), hoặc là `ADMIN_EMAIL`. Kiểm tra lại ở mỗi request (`lib/auth/user-access.ts`): tài khoản bị khóa, xóa hoặc đổi mật khẩu sẽ mất phiên.
 - **Không có tự đăng ký**: tài khoản do admin tạo tại `/admin/users`. Trên Firebase Console phải tắt "Enable create (sign-up)" (Authentication → Settings → User actions).
 - NextAuth config split: `auth.config.ts` (edge-compatible, không import firebase) + `auth.ts` (node, có providers).
 

@@ -2,8 +2,8 @@
  * App-wide branding. Change the display name here only.
  */
 export const siteConfig = {
-  name: "Khu phố An Lộc",
-  shortName: "An Lộc",
-  description: "Phần mềm quản lý, thống kê dữ liệu khu phố An Lộc",
-  tagline: "Quản lý khu phố",
+  name: "Phường Bình Long",
+  shortName: "Bình Long",
+  description: "Phần mềm quản lý, thống kê dữ liệu Phường Bình Long",
+  tagline: "Quản lý phường",
 } as const

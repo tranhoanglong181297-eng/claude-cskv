@@ -2,6 +2,7 @@
 
 import type { ColumnFiltersState } from "@tanstack/react-table"
 
+import { khuPhoField, khuPhoFilter } from "@/components/records/khu-pho"
 import { RecordPage } from "@/components/records/record-page"
 import type {
   FormField,
@@ -25,6 +26,7 @@ const conditional = {
 }
 
 const fields: FormField[] = [
+  { ...khuPhoField, wide: true },
   { name: "tenCoSo", label: "Tên cơ sở", type: "text", required: true },
   { name: "chuCoSo", label: "Chủ cơ sở", type: "text", required: true },
   {
@@ -74,6 +76,7 @@ const fields: FormField[] = [
 ]
 
 const filters = () => [
+  khuPhoFilter,
   {
     columnId: "loaiHinh",
     allLabel: "Tất cả loại hình",
@@ -109,13 +112,14 @@ export function CoSoView({
       description="Cơ sở kinh doanh trên địa bàn, gồm cả ngành nghề kinh doanh có điều kiện về ANTT."
       noun="cơ sở"
       service={coSoService}
+      excelUrl="/api/co-so-kinh-doanh"
       schema={coSoInputSchema}
       fields={fields}
       defaultValues={{ trangThai: "dang_hoat_dong" }}
       columns={coSoColumns}
       toRows={toRows}
       filters={filters}
-      search={{ columnId: "tenCoSo", placeholder: "Tìm theo tên cơ sở" }}
+      search={{ columnId: "tenCoSo", placeholder: "Tìm theo tên cơ sở, khu phố" }}
       initialFilters={initialFilters}
       recordLabel={(record) => record.tenCoSo}
     />

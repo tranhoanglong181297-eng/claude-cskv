@@ -4,6 +4,8 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
+import { khuPhoColumn } from "@/components/records/khu-pho"
+import { khuPhoLabel, matchesKhuPho } from "@/config/khu-pho"
 
 import {
   LATEST_PERIOD,
@@ -34,7 +36,19 @@ function column(
   }
 }
 
+/** Hidden column behind the search box (neighborhood name or period). */
+export const SEARCH_COLUMN = "tuKhoa"
+
 export const danCuColumns: ColumnDef<DanCuRow>[] = [
+  khuPhoColumn<DanCuRow>(),
+  {
+    id: SEARCH_COLUMN,
+    accessorFn: (row) => khuPhoLabel(row.khuPho),
+    enableHiding: false,
+    filterFn: (row, _id, value: string) =>
+      matchesKhuPho(row.original.khuPho, value) ||
+      periodLabel(row.original).includes(value.trim()),
+  },
   {
     ...column("ky", "Kỳ", periodKey, (r) => (
       <div className="flex items-center gap-2">

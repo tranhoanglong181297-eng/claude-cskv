@@ -38,7 +38,13 @@ async function verifyFirebaseIdToken(idToken: string) {
     throw new Error("No user found in Firebase token")
   }
 
+  // The token was just verified by the lookup above, so its payload is trusted.
+  const { auth_time: authTime } = JSON.parse(
+    Buffer.from(idToken.split(".")[1], "base64url").toString()
+  ) as { auth_time: number }
+
   return {
+    signedInAt: authTime * 1000,
     uid: user.localId,
     name: user.displayName || user.email?.split("@")[0] || "User",
     email: user.email,
@@ -65,10 +71,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           )
           const authorization = await getUserAuthorization(
             firebaseUser.uid,
-            firebaseUser.email
+            firebaseUser.email,
+            firebaseUser.signedInAt
           )
+          if (!authorization) return null
 
           return {
+            signedInAt: firebaseUser.signedInAt,
             id: firebaseUser.uid,
             name: firebaseUser.name,
             email: firebaseUser.email,
@@ -87,13 +96,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.uid = user.id
+        token.signedInAt = user.signedInAt
         token.roles = user.roles
         token.isAdmin = user.isAdmin
       } else if (token.uid) {
+        // Checked on every request; returning null ends the session.
         const authorization = await getUserAuthorization(
           token.uid,
-          token.email
+          token.email,
+          token.signedInAt ?? 0
         )
+        if (!authorization) return null
         token.roles = authorization.roles
         token.isAdmin = authorization.isAdmin
       }

@@ -35,6 +35,9 @@ const loginFormSchema = z.object({
   password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự"),
 })
 
+const ACCESS_DENIED_MESSAGE =
+  "Tài khoản chưa được cấp quyền hoặc đã bị khóa. Vui lòng liên hệ quản trị viên."
+
 type LoginFormValues = z.infer<typeof loginFormSchema>
 
 export function LoginForm({
@@ -66,7 +69,8 @@ export function LoginForm({
       })
 
       if (result?.error) {
-        throw new Error(result.error)
+        form.setError("root", { message: ACCESS_DENIED_MESSAGE })
+        return
       }
 
       router.push("/dashboard")
@@ -91,7 +95,8 @@ export function LoginForm({
       })
 
       if (result?.error) {
-        throw new Error(result.error)
+        form.setError("root", { message: ACCESS_DENIED_MESSAGE })
+        return
       }
 
       router.push("/dashboard")

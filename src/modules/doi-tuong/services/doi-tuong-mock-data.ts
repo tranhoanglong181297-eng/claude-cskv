@@ -48,6 +48,7 @@ export const doiTuongMockData: DoiTuong[] = doiTuongSchema.array().parse(
   rows.map(
     ([hoTen, tenGoiKhac, namSinh, gioiTinh, duongSo, loai, tinhTrang], i) => ({
       id: `dt-${String(i + 1).padStart(3, "0")}`,
+      khuPho: "an_loc",
       hoTen,
       tenGoiKhac,
       namSinh,

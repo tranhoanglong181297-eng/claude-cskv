@@ -2,6 +2,7 @@
 
 import type { ColumnFiltersState } from "@tanstack/react-table"
 
+import { khuPhoField, khuPhoFilter } from "@/components/records/khu-pho"
 import { RecordPage } from "@/components/records/record-page"
 import type { FormField } from "@/components/records/record-form-dialog"
 
@@ -19,6 +20,7 @@ import {
 import { doiTuongColumns } from "./columns"
 
 const fields: FormField[] = [
+  { ...khuPhoField, wide: true },
   {
     name: "hoTen",
     label: "Họ và tên",
@@ -100,6 +102,7 @@ const fields: FormField[] = [
 ]
 
 const filters = () => [
+  khuPhoFilter,
   {
     columnId: "loai",
     allLabel: "Tất cả loại đối tượng",
@@ -127,13 +130,14 @@ export function DoiTuongView({
       description="Danh sách đối tượng được quản lý trên địa bàn. Dữ liệu nhạy cảm, không chia sẻ ra ngoài."
       noun="đối tượng"
       service={doiTuongService}
+      excelUrl="/api/doi-tuong"
       schema={doiTuongInputSchema}
       fields={fields}
       defaultValues={{}}
       columns={doiTuongColumns}
       toRows={toRows}
       filters={filters}
-      search={{ columnId: "hoTen", placeholder: "Tìm theo họ tên, tên gọi khác" }}
+      search={{ columnId: "hoTen", placeholder: "Tìm theo tên, khu phố" }}
       initialFilters={initialFilters}
       adminOnlyWrite
       view={view}

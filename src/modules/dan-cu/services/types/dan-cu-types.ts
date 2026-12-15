@@ -1,13 +1,16 @@
 import { z } from "zod"
 
+import { khuPhoSchema } from "@/config/khu-pho"
+
 const soLuong = (label: string) =>
   z
     .number({ error: `Vui lòng nhập ${label}` })
     .int(`${label[0].toUpperCase()}${label.slice(1)} phải là số nguyên`)
     .min(0, `${label[0].toUpperCase()}${label.slice(1)} không được âm`)
 
-/** One record = the figures of the whole neighborhood for one month. */
+/** One record = the figures of one neighborhood for one month. */
 export const danCuInputSchema = z.object({
+  khuPho: khuPhoSchema,
   thang: z
     .number({ error: "Vui lòng nhập tháng" })
     .int("Tháng không hợp lệ")

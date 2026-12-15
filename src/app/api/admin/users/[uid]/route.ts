@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin"
+import { grantAccess } from "@/lib/auth/access-claim"
 import { getAdminApiErrorResponse } from "@/lib/auth/admin-api"
 import {
   updateUserPayloadSchema,
@@ -62,6 +63,8 @@ export async function PATCH(
     if (Object.keys(authUpdate).length > 0) {
       await auth.updateUser(uid, authUpdate)
     }
+    // Saving an account here is an administrator's approval of it.
+    await grantAccess(uid)
 
     // Build profile update payload
     const profileUpdate: Record<string, unknown> = {

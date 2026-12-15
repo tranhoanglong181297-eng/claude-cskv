@@ -1,9 +1,11 @@
 "use client"
 
-import type { ColumnDef } from "@tanstack/react-table"
+import type { ColumnDef, FilterFn } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
+import { khuPhoColumn } from "@/components/records/khu-pho"
+import { matchesKhuPho } from "@/config/khu-pho"
 import { formatDate, labelOf } from "@/lib/format"
 
 import {
@@ -28,12 +30,20 @@ function column(
   }
 }
 
+/** One search box matching the business name and the neighborhood. */
+const nameFilter: FilterFn<CoSo> = (row, _columnId, value: string) =>
+  matchesKhuPho(row.original.khuPho, value) ||
+  row.original.tenCoSo
+    .toLocaleLowerCase("vi")
+    .includes(value.toLocaleLowerCase("vi"))
+nameFilter.autoRemove = (value) => !value
+
 export const coSoColumns: ColumnDef<CoSo>[] = [
   {
     ...column("tenCoSo", "Tên cơ sở", (r) => (
       <span className="font-medium">{r.tenCoSo}</span>
     )),
-    filterFn: "includesString",
+    filterFn: nameFilter,
     enableHiding: false,
   },
   {
@@ -42,6 +52,7 @@ export const coSoColumns: ColumnDef<CoSo>[] = [
     ),
     filterFn: "equalsString",
   },
+  khuPhoColumn<CoSo>(),
   column("chuCoSo", "Chủ cơ sở"),
   column("soDienThoai", "Số điện thoại"),
   column("diaChi", "Địa chỉ"),

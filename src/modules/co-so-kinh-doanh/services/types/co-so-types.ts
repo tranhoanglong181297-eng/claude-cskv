@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { khuPhoSchema } from "@/config/khu-pho"
+
 /** Business type: every business has exactly one. */
 export const LOAI_HINH_CO_SO = [
   { value: "co_dkantt", label: "CSKD có ĐKANTT" },
@@ -32,6 +34,7 @@ export const DIEU_KIEN_ANTT = [
 export type LoaiNganhAntt = (typeof LOAI_NGANH_ANTT)[number]["value"]
 
 const coSoBaseSchema = z.object({
+  khuPho: khuPhoSchema,
   tenCoSo: z.string().trim().min(2, "Tên cơ sở phải có ít nhất 2 ký tự"),
   chuCoSo: z.string().trim().min(2, "Vui lòng nhập tên chủ cơ sở"),
   soDienThoai: z

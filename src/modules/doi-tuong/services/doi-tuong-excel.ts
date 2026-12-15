@@ -1,0 +1,70 @@
+// SERVER ONLY. Photos and map locations are deliberately not in the file.
+import {
+  khuPhoSheetColumn,
+  numberColumn,
+  optionColumn,
+  textColumn,
+  type SheetSpec,
+} from "@/lib/excel/sheet"
+
+import {
+  GIOI_TINH,
+  LOAI_DOI_TUONG,
+  TINH_TRANG_DOI_TUONG,
+  doiTuongInputSchema,
+  type DoiTuong,
+  type DoiTuongInput,
+} from "./types/doi-tuong-types"
+
+const TIEN_AN_HEADER = "Tiền án, tiền sự (hành vi | nơi xử lý | hình thức)"
+
+export const doiTuongSheet: SheetSpec<DoiTuong, DoiTuongInput> = {
+  sheetName: "Đối tượng",
+  fileName: "doi-tuong",
+  schema: doiTuongInputSchema,
+  columns: [
+    khuPhoSheetColumn<DoiTuong>(),
+    textColumn("hoTen", "Họ và tên", { required: true, width: 26 }),
+    textColumn("tenGoiKhac", "Tên gọi khác", { required: true }),
+    numberColumn("namSinh", "Năm sinh"),
+    optionColumn("gioiTinh", "Giới tính", GIOI_TINH),
+    textColumn("soCccd", "Số CCCD", {
+      asText: true,
+      // Excel drops the leading zeros when the cell was typed as a number.
+      parse: (text) =>
+        /^\d{10,11}$/.test(text) ? text.padStart(12, "0") : text,
+    }),
+    textColumn("noiThuongTru", "Nơi thường trú", { width: 36 }),
+    textColumn("noiOHienTai", "Nơi ở hiện tại", {
+      required: true,
+      width: 36,
+    }),
+    optionColumn("loai", "Loại đối tượng", LOAI_DOI_TUONG),
+    optionColumn("tinhTrang", "Tình trạng", TINH_TRANG_DOI_TUONG),
+    {
+      key: "tienAnTienSu",
+      header: TIEN_AN_HEADER,
+      width: 50,
+      // One entry per line in the cell.
+      value: (record) =>
+        (record.tienAnTienSu ?? [])
+          .map((item) =>
+            [item.hanhVi, item.coQuanXuLy, item.hinhThucXuLy].join(" | ")
+          )
+          .join("\n"),
+      parse: (text) =>
+        text
+          .split("\n")
+          .filter((line) => line.trim())
+          .map((line) => {
+            const [hanhVi = "", coQuanXuLy = "", hinhThucXuLy = ""] =
+              line.split("|")
+            return { hanhVi, coQuanXuLy, hinhThucXuLy }
+          }),
+    },
+    textColumn("ghiChu", "Ghi chú", { width: 30 }),
+  ],
+  // Same rule as the form: one person (CCCD) once per type.
+  duplicateKey: (record) =>
+    record.soCccd ? `${record.soCccd}:${record.loai}` : null,
+}

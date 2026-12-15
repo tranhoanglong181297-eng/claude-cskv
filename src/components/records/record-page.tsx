@@ -33,6 +33,7 @@ import type { RecordService } from "@/lib/api/record-service"
 import { hasAdminAccess } from "@/lib/auth/permissions"
 
 import { ConfirmDialog } from "./confirm-dialog"
+import { ExcelActions } from "./excel-actions"
 import { RecordFormDialog, type FormField } from "./record-form-dialog"
 
 export interface RecordPageProps<
@@ -45,6 +46,8 @@ export interface RecordPageProps<
   /** Lower-case noun used in buttons and messages, e.g. "đối tượng". */
   noun: string
   service: RecordService<T, TInput>
+  /** API base of the list; enables Excel import / export for writers. */
+  excelUrl: string
   schema: z.ZodType<TInput>
   fields: FormField[]
   defaultValues: Record<string, unknown>
@@ -72,6 +75,7 @@ export function RecordPage<
   description,
   noun,
   service,
+  excelUrl,
   schema,
   fields,
   defaultValues,
@@ -137,6 +141,11 @@ export function RecordPage<
     } catch (error) {
       toast.error(getErrorMessage(error))
     }
+  }
+
+  async function handleImported() {
+    await load()
+    resetPage()
   }
 
   async function handleSeed() {
@@ -254,6 +263,17 @@ export function RecordPage<
                               Nạp dữ liệu mẫu
                             </span>
                           </Button>
+                        ) : null}
+                        {canWrite ? (
+                          <ExcelActions
+                            apiUrl={excelUrl}
+                            getIds={() =>
+                              table
+                                .getPrePaginationRowModel()
+                                .rows.map((row) => row.original.id)
+                            }
+                            onImported={handleImported}
+                          />
                         ) : null}
                         {canWrite ? (
                           <Button

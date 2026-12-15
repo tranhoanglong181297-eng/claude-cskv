@@ -1,4 +1,6 @@
 // Pure helpers, shared by the table (client) and the statistics (server).
+import { KHU_PHO } from "@/config/khu-pho"
+
 import type { DanCu } from "./types/dan-cu-types"
 
 /** Value of the period filter that keeps only the newest record. */
@@ -18,4 +20,12 @@ export function latestRecord(records: DanCu[]): DanCu | undefined {
       !latest || periodKey(record) > periodKey(latest) ? record : latest,
     undefined
   )
+}
+
+/** The newest record of each neighborhood that has figures. */
+export function latestPerKhuPho(records: DanCu[]): DanCu[] {
+  return KHU_PHO.flatMap(({ value }) => {
+    const latest = latestRecord(records.filter((r) => r.khuPho === value))
+    return latest ? [latest] : []
+  })
 }

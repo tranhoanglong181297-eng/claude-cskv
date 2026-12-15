@@ -14,12 +14,14 @@ declare module "next-auth" {
     id?: string
     roles?: string[]
     isAdmin?: boolean
+    signedInAt?: number
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
     uid?: string
+    signedInAt?: number
     roles?: string[]
     isAdmin?: boolean
   }

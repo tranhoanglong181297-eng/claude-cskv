@@ -1,0 +1,261 @@
+// SERVER ONLY — reading and writing the .xlsx files of a record list.
+import ExcelJS from "exceljs"
+import type { z } from "zod"
+
+import { KHU_PHO, khuPhoLabel, parseKhuPho } from "@/config/khu-pho"
+
+export type SheetColumn<T> = {
+  /** Property of the input record. */
+  key: string
+  header: string
+  width?: number
+  /** The import file must contain this column. */
+  required?: boolean
+  /** Keep the cells as text (leading zeros of phone / CCCD numbers). */
+  asText?: boolean
+  /** Choices offered as a dropdown in the template. */
+  options?: readonly { label: string }[]
+  value: (record: T) => string | number
+  /** Cell text to input value; throws an Error with a Vietnamese message.
+   * Columns without it are export only. */
+  parse?: (text: string) => unknown
+}
+
+export type SheetSpec<T, TInput> = {
+  sheetName: string
+  /** Without extension. */
+  fileName: string
+  columns: SheetColumn<T>[]
+  schema: z.ZodType<TInput>
+  /** Two records with the same key are the same thing; null = never. */
+  duplicateKey: (record: T | TInput) => string | null
+}
+
+export type ParsedRow<TInput> = { row: number; data: TInput }
+
+export const normalizeText = (text: string) =>
+  text.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi")
+
+// ---------- column helpers ----------
+
+export function textColumn<T>(
+  key: keyof T & string,
+  header: string,
+  extra: Partial<SheetColumn<T>> = {}
+): SheetColumn<T> {
+  return {
+    key,
+    header,
+    value: (record) => String(record[key] ?? ""),
+    parse: (text) => text,
+    ...extra,
+  }
+}
+
+export function numberColumn<T>(
+  key: keyof T & string,
+  header: string
+): SheetColumn<T> {
+  return {
+    key,
+    header,
+    required: true,
+    value: (record) => Number(record[key]),
+    parse: (text) => {
+      if (!text) return undefined
+      const number = Number(text)
+      if (!Number.isFinite(number)) {
+        throw new Error(`${header} "${text}" không phải là số`)
+      }
+      return number
+    },
+  }
+}
+
+export function optionColumn<T>(
+  key: keyof T & string,
+  header: string,
+  options: readonly { value: string; label: string }[],
+  { emptyValue, required = true }: { emptyValue?: ""; required?: boolean } = {}
+): SheetColumn<T> {
+  return {
+    key,
+    header,
+    required,
+    options,
+    value: (record) =>
+      options.find((option) => option.value === record[key])?.label ?? "",
+    parse: (text) => {
+      if (!text) return emptyValue
+      const wanted = normalizeText(text)
+      const match = options.find(
+        (option) =>
+          normalizeText(option.label) === wanted || option.value === wanted
+      )
+      if (!match) throw new Error(`${header} "${text}" không hợp lệ`)
+      return match.value
+    },
+  }
+}
+
+export function khuPhoSheetColumn<
+  T extends { khuPho: string },
+>(): SheetColumn<T> {
+  return {
+    key: "khuPho",
+    header: "Khu phố",
+    width: 16,
+    required: true,
+    options: KHU_PHO,
+    value: (record) => khuPhoLabel(record.khuPho),
+    parse: (text) => {
+      if (!text) return undefined
+      const value = parseKhuPho(text)
+      if (!value) throw new Error(`Khu phố "${text}" không có trong danh sách`)
+      return value
+    },
+  }
+}
+
+// ---------- writing ----------
+
+/** Records to an .xlsx file; no records = an empty template. */
+export async function buildWorkbook<T, TInput>(
+  spec: SheetSpec<T, TInput>,
+  records: T[],
+  { templateRows = 0 }: { templateRows?: number } = {}
+): Promise<ArrayBuffer> {
+  const workbook = new ExcelJS.Workbook()
+  const sheet = workbook.addWorksheet(spec.sheetName, {
+    views: [{ state: "frozen", ySplit: 1 }],
+  })
+  sheet.columns = spec.columns.map((column) => ({
+    header: column.header,
+    width: column.width ?? 20,
+    style: column.asText ? { numFmt: "@" } : {},
+  }))
+  sheet.getRow(1).font = { bold: true }
+  for (const record of records) {
+    sheet.addRow(spec.columns.map((column) => column.value(record)))
+  }
+
+  spec.columns.forEach((column, index) => {
+    if (!column.options) return
+    const list = column.options.map((option) => option.label).join(",")
+    for (let row = 2; row <= templateRows + 1; row++) {
+      sheet.getCell(row, index + 1).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: [`"${list}"`],
+        // Other text is allowed here; the import checks it (former names).
+        showErrorMessage: false,
+      }
+    }
+  })
+
+  return workbook.xlsx.writeBuffer() as Promise<ArrayBuffer>
+}
+
+// ---------- reading ----------
+
+const pad = (number: number) => String(number).padStart(2, "0")
+
+function cellText(value: ExcelJS.CellValue): string {
+  if (value === null || value === undefined) return ""
+  if (value instanceof Date) {
+    return `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`
+  }
+  if (typeof value === "object") {
+    if ("richText" in value) {
+      return value.richText.map((part) => part.text).join("").trim()
+    }
+    if ("result" in value) return cellText(value.result as ExcelJS.CellValue)
+    if ("text" in value) return cellText(value.text as ExcelJS.CellValue)
+    return ""
+  }
+  return String(value).trim()
+}
+
+export type ReadResult<TInput> =
+  | { rows: ParsedRow<TInput>[]; errors: string[] }
+  | { fileError: string }
+
+/** Read and validate every data row of the first worksheet. */
+export async function readWorkbook<T, TInput>(
+  spec: SheetSpec<T, TInput>,
+  file: ArrayBuffer,
+  maxRows: number
+): Promise<ReadResult<TInput>> {
+  const workbook = new ExcelJS.Workbook()
+  try {
+    await workbook.xlsx.load(file)
+  } catch {
+    return { fileError: "Tệp không phải Excel (.xlsx) hợp lệ" }
+  }
+  const sheet = workbook.worksheets[0]
+  if (!sheet) return { fileError: "Tệp không có trang tính nào" }
+
+  const positions = new Map<string, number>()
+  sheet.getRow(1).eachCell((cell, index) => {
+    positions.set(normalizeText(cellText(cell.value)), index)
+  })
+  const columns = spec.columns.flatMap((column) => {
+    const index = positions.get(normalizeText(column.header))
+    return column.parse && index ? [{ column, index }] : []
+  })
+  const missing = spec.columns.filter(
+    (column) =>
+      column.required && !positions.has(normalizeText(column.header))
+  )
+  if (missing.length > 0) {
+    return {
+      fileError: `Tệp thiếu cột: ${missing.map((c) => c.header).join(", ")}`,
+    }
+  }
+
+  const rows: ParsedRow<TInput>[] = []
+  const errors: string[] = []
+  let count = 0
+  for (let number = 2; number <= sheet.rowCount; number++) {
+    const row = sheet.getRow(number)
+    const cells = columns.map(({ column, index }) => ({
+      column,
+      text: cellText(row.getCell(index).value),
+    }))
+    if (cells.every((cell) => !cell.text)) continue
+    if (++count > maxRows) {
+      return { fileError: `Mỗi lần chỉ nhập tối đa ${maxRows} dòng` }
+    }
+
+    const candidate: Record<string, unknown> = {}
+    const problems: string[] = []
+    const failed = new Set<string>()
+    for (const { column, text } of cells) {
+      try {
+        candidate[column.key] = column.parse!(text)
+      } catch (error) {
+        problems.push((error as Error).message)
+        failed.add(column.key)
+      }
+    }
+
+    const parsed = spec.schema.safeParse(candidate)
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0])
+        if (failed.has(key)) continue
+        failed.add(key)
+        const header = spec.columns.find((c) => c.key === key)?.header
+        problems.push(header ? `${header}: ${issue.message}` : issue.message)
+      }
+    }
+
+    if (problems.length > 0 || !parsed.success) {
+      errors.push(`Dòng ${number}: ${problems.join("; ")}`)
+    } else {
+      rows.push({ row: number, data: parsed.data })
+    }
+  }
+
+  return { rows, errors }
+}

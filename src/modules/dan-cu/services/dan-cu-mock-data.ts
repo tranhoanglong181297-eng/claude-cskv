@@ -10,6 +10,7 @@ const totals = [
 
 const rows = totals.map(([thang, soHo, soThuongTru, soTamTru]) => ({
   id: `dc-2026-${thang}`,
+  khuPho: "an_loc",
   thang,
   nam: 2026,
   soHo,

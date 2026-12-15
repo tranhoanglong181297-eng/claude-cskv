@@ -2,12 +2,14 @@
 
 import type { ColumnFiltersState } from "@tanstack/react-table"
 
+import { khuPhoField, khuPhoFilter } from "@/components/records/khu-pho"
 import { RecordPage } from "@/components/records/record-page"
 import type { FormField } from "@/components/records/record-form-dialog"
+import { khuPhoLabel } from "@/config/khu-pho"
 
 import {
   LATEST_PERIOD,
-  latestRecord,
+  latestPerKhuPho,
   periodKey,
   periodLabel,
 } from "../services/dan-cu-periods"
@@ -17,9 +19,10 @@ import {
   type DanCu,
   type DanCuInput,
 } from "../services/types/dan-cu-types"
-import { danCuColumns, type DanCuRow } from "./columns"
+import { SEARCH_COLUMN, danCuColumns, type DanCuRow } from "./columns"
 
 const fields: FormField[] = [
+  { ...khuPhoField, wide: true },
   { name: "thang", label: "Tháng", type: "number", required: true },
   { name: "nam", label: "Năm", type: "number", required: true },
   { name: "soHo", label: "Số hộ", type: "number", required: true, wide: true },
@@ -38,10 +41,10 @@ const fields: FormField[] = [
 ]
 
 function toRows(records: DanCu[]): DanCuRow[] {
-  const latestId = latestRecord(records)?.id
+  const latestIds = new Set(latestPerKhuPho(records).map((r) => r.id))
   return records.map((record) => ({
     ...record,
-    isLatest: record.id === latestId,
+    isLatest: latestIds.has(record.id),
   }))
 }
 
@@ -55,6 +58,7 @@ function filters(rows: DanCuRow[]) {
   ]
 
   return [
+    khuPhoFilter,
     {
       columnId: "ky",
       allLabel: "Tất cả kỳ",
@@ -76,9 +80,10 @@ export function DanCuView({
   return (
     <RecordPage<DanCu, DanCuInput, DanCuRow>
       title="Dân cư"
-      description="Số hộ và nhân khẩu của toàn khu phố, cập nhật theo từng tháng."
+      description="Số hộ và nhân khẩu của từng khu phố, cập nhật theo từng tháng."
       noun="số liệu"
       service={danCuService}
+      excelUrl="/api/dan-cu"
       schema={danCuInputSchema}
       fields={fields}
       defaultValues={{ thang: now.getMonth() + 1, nam: now.getFullYear() }}
@@ -86,8 +91,15 @@ export function DanCuView({
       toRows={toRows}
       filters={filters}
       initialFilters={initialFilters}
-      initialSorting={[{ id: "ky", desc: true }]}
-      recordLabel={(r) => `Số liệu kỳ ${periodLabel(r)}`}
+      initialSorting={[
+        { id: "ky", desc: true },
+        { id: "khuPho", desc: false },
+      ]}
+      initialVisibility={{ [SEARCH_COLUMN]: false }}
+      search={{ columnId: SEARCH_COLUMN, placeholder: "Tìm theo khu phố, kỳ" }}
+      recordLabel={(r) =>
+        `Số liệu khu phố ${khuPhoLabel(r.khuPho)} kỳ ${periodLabel(r)}`
+      }
     />
   )
 }
