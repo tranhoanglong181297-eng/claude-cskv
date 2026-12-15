@@ -1,21 +1,23 @@
 // Fictitious sample figures.
 import { danCuSchema, type DanCu } from "./types/dan-cu-types"
 
-// Neighborhood totals: [thang, soHo, soThuongTru, soTamTru] in 2026.
+// An Lộc: [ngayCapNhat, soThuongTru, hoThuongTru, soTamTru, hoTamTru].
 const totals = [
-  [10, 826, 3290, 381],
-  [11, 834, 3314, 397],
-  [12, 842, 3338, 413],
-]
+  ["2026-10-15", 3290, 724, 381, 102],
+  ["2026-11-16", 3314, 729, 397, 105],
+  ["2026-12-14", 3338, 734, 413, 108],
+] as const
 
-const rows = totals.map(([thang, soHo, soThuongTru, soTamTru]) => ({
-  id: `dc-2026-${thang}`,
-  khuPho: "an_loc",
-  thang,
-  nam: 2026,
-  soHo,
-  soThuongTru,
-  soTamTru,
-}))
+const rows = totals.map(
+  ([ngayCapNhat, soThuongTru, hoThuongTru, soTamTru, hoTamTru]) => ({
+    id: `dc-${ngayCapNhat}`,
+    khuPho: "an_loc",
+    ngayCapNhat,
+    soThuongTru,
+    hoThuongTru,
+    soTamTru,
+    hoTamTru,
+  })
+)
 
 export const danCuMockData: DanCu[] = danCuSchema.array().parse(rows)

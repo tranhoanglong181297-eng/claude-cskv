@@ -29,6 +29,16 @@ export type SheetSpec<T, TInput> = {
   schema: z.ZodType<TInput>
   /** Two records with the same key are the same thing; null = never. */
   duplicateKey: (record: T | TInput) => string | null
+  /** Leave export-only columns out of the import template. */
+  templateInputOnly?: boolean
+  /** Imported rows may update existing records, after confirmation. Without
+   * this an existing record is an error. */
+  replace?: {
+    /** Add server-set values before saving. */
+    prepare: (input: TInput) => object
+    /** Question shown before the listed rows replace existing records. */
+    message: (inputs: TInput[]) => string
+  }
 }
 
 export type ParsedRow<TInput> = { row: number; data: TInput }
@@ -123,27 +133,41 @@ export function khuPhoSheetColumn<
 export async function buildWorkbook<T, TInput>(
   spec: SheetSpec<T, TInput>,
   records: T[],
-  { templateRows = 0 }: { templateRows?: number } = {}
+  {
+    templateRows = 0,
+    numbered = false,
+  }: {
+    templateRows?: number
+    /** Start with an STT column; the import ignores it. */
+    numbered?: boolean
+  } = {}
 ): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook()
   const sheet = workbook.addWorksheet(spec.sheetName, {
     views: [{ state: "frozen", ySplit: 1 }],
   })
-  sheet.columns = spec.columns.map((column) => ({
-    header: column.header,
-    width: column.width ?? 20,
-    style: column.asText ? { numFmt: "@" } : {},
-  }))
+  const offset = numbered ? 1 : 0
+  sheet.columns = [
+    ...(numbered ? [{ header: "STT", width: 8 }] : []),
+    ...spec.columns.map((column) => ({
+      header: column.header,
+      width: column.width ?? 20,
+      style: column.asText ? { numFmt: "@" } : {},
+    })),
+  ]
   sheet.getRow(1).font = { bold: true }
-  for (const record of records) {
-    sheet.addRow(spec.columns.map((column) => column.value(record)))
-  }
+  records.forEach((record, index) => {
+    sheet.addRow([
+      ...(numbered ? [index + 1] : []),
+      ...spec.columns.map((column) => column.value(record)),
+    ])
+  })
 
   spec.columns.forEach((column, index) => {
     if (!column.options) return
     const list = column.options.map((option) => option.label).join(",")
     for (let row = 2; row <= templateRows + 1; row++) {
-      sheet.getCell(row, index + 1).dataValidation = {
+      sheet.getCell(row, offset + index + 1).dataValidation = {
         type: "list",
         allowBlank: true,
         formulae: [`"${list}"`],

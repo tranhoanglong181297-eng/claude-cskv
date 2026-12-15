@@ -11,16 +11,16 @@ export default async function DanCuPage({
   searchParams: Promise<SearchParams>
 }) {
   const params = await searchParams
-  const { ky } = params
+  const { ngay } = params
 
-  // Without ?ky the newest figures are shown; ?ky=tat-ca shows every period.
-  const period =
-    typeof ky === "string" && /^([1-9]|1[0-2])\/\d{4}$|^tat-ca$/.test(ky)
-      ? ky
+  // Without ?ngay the newest figures are shown; ?ngay=tat-ca shows every date.
+  const date =
+    typeof ngay === "string" && /^\d{4}-\d{2}-\d{2}$|^tat-ca$/.test(ngay)
+      ? ngay
       : LATEST_PERIOD
   const filters = [
     ...toColumnFilters(params, { khuPho: KHU_PHO }),
-    ...(period === "tat-ca" ? [] : [{ id: "ky", value: period }]),
+    ...(date === "tat-ca" ? [] : [{ id: "ngayCapNhat", value: date }]),
   ]
 
   // The key resets the table when only the query string changes.

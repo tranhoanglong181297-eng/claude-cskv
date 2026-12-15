@@ -24,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+import { sttColumn } from "@/components/data-table/stt-column"
 import { DataTablePagination } from "./pagination"
 
 interface DataTableProps<TData> {
@@ -52,9 +53,14 @@ export function DataTable<TData>({
     React.useState<VisibilityState>(initialVisibility)
   const [sorting, setSorting] = React.useState<SortingState>(initialSorting)
 
+  const allColumns = React.useMemo(
+    () => [sttColumn<TData>(), ...columns],
+    [columns]
+  )
+
   const table = useReactTable({
     data,
-    columns,
+    columns: allColumns,
     state: { sorting, columnVisibility, columnFilters },
     // Keep the page when records are reloaded, but not when the user
     // changes the filters or sorting.
@@ -123,7 +129,7 @@ export function DataTable<TData>({
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={columns.length}
+                  colSpan={allColumns.length}
                   className="h-24 text-center"
                 >
                   Không có dữ liệu.

@@ -28,12 +28,13 @@ import {
   type SearchFilter,
   type SelectFilter,
 } from "@/components/data-table/toolbar"
-import { getErrorMessage, type ApiResult } from "@/lib/api/client"
+import { ApiError, getErrorMessage, type ApiResult } from "@/lib/api/client"
 import type { RecordService } from "@/lib/api/record-service"
 import { hasAdminAccess } from "@/lib/auth/permissions"
 
 import { ConfirmDialog } from "./confirm-dialog"
 import { ExcelActions } from "./excel-actions"
+import { NameButton } from "./name-button"
 import { RecordFormDialog, type FormField } from "./record-form-dialog"
 
 export interface RecordPageProps<
@@ -108,6 +109,11 @@ export function RecordPage<
   const resetPage = () => setPageResetKey((key) => key + 1)
   const [deleting, setDeleting] = useState<T | null>(null)
   const [confirmSeed, setConfirmSeed] = useState(false)
+  // A save waiting for the user to confirm replacing existing data.
+  const [question, setQuestion] = useState<{
+    message: string
+    answer: (yes: boolean) => void
+  } | null>(null)
 
   const load = useCallback(async () => {
     const result = await service.list()
@@ -125,9 +131,22 @@ export function RecordPage<
   // Errors are re-thrown so the dialog stays open and shows them.
   async function handleSubmit(input: TInput) {
     const target = dialog && dialog.record !== "new" ? dialog.record : null
-    const result = target
-      ? await service.update(target.id, input)
-      : await service.create(input)
+    const save = (body: TInput) =>
+      target ? service.update(target.id, body) : service.create(body)
+
+    let result
+    try {
+      result = await save(input)
+    } catch (error) {
+      const message =
+        error instanceof ApiError ? error.errors?._confirm?.[0] : undefined
+      if (!message) throw error
+      const yes = await new Promise<boolean>((answer) =>
+        setQuestion({ message, answer })
+      )
+      if (!yes) throw new Error("Chưa lưu. Số liệu hiện có được giữ nguyên.")
+      result = await save({ ...input, overwrite: true })
+    }
     toast.success(result.message)
     await load()
     if (!target) resetPage()
@@ -172,15 +191,13 @@ export function RecordPage<
           return {
             ...column,
             cell: (context) => (
-              <button
-                type="button"
-                className="cursor-pointer rounded-sm text-left underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-ring"
+              <NameButton
                 onClick={() =>
                   setDialog({ record: context.row.original, viewing: true })
                 }
               >
                 {flexRender(column.cell, context)}
-              </button>
+              </NameButton>
             ),
           }
         })
@@ -312,6 +329,20 @@ export function RecordPage<
           }
           onSubmit={handleSubmit}
           onClose={() => setDialog(null)}
+        />
+      ) : null}
+
+      {question ? (
+        <ConfirmDialog
+          title="Cập nhật số liệu đã có?"
+          description={question.message}
+          confirmLabel="Cập nhật"
+          onConfirm={async () => question.answer(true)}
+          onClose={() => {
+            // No effect if already confirmed.
+            question.answer(false)
+            setQuestion(null)
+          }}
         />
       ) : null}
 

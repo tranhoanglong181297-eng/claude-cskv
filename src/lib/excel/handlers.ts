@@ -48,14 +48,21 @@ export function createExcelHandlers<T extends BaseRecord, TInput>(
       (await repository.list()).map((record) => [record.id, record])
     )
     const records = parsed.data.ids.flatMap((id) => byId.get(id) ?? [])
-    return xlsx(await buildWorkbook(spec, records), spec.fileName)
+    const content = await buildWorkbook(spec, records, { numbered: true })
+    return xlsx(content, spec.fileName)
   }, access)
 
   // GET import — empty template.
   const template = withAuth(
     async () =>
       xlsx(
-        await buildWorkbook(spec, [], { templateRows: CREATE_MANY_LIMIT }),
+        await buildWorkbook(
+          spec.templateInputOnly
+            ? { ...spec, columns: spec.columns.filter((c) => c.parse) }
+            : spec,
+          [],
+          { templateRows: CREATE_MANY_LIMIT }
+        ),
         `mau-nhap-${spec.fileName}`
       ),
     access
@@ -64,8 +71,11 @@ export function createExcelHandlers<T extends BaseRecord, TInput>(
   // POST import — all rows are saved, or none.
   const importRecords = withAuth(async (request, { actor }) => {
     let file: FormDataEntryValue | null
+    let overwrite = false
     try {
-      file = (await request.formData()).get("file")
+      const form = await request.formData()
+      file = form.get("file")
+      overwrite = form.get("overwrite") === "true"
     } catch {
       file = null
     }
@@ -82,20 +92,32 @@ export function createExcelHandlers<T extends BaseRecord, TInput>(
     if ("fileError" in result) return fail(result.fileError, 400)
 
     const { rows, errors } = result
-    const existing = new Set(
-      (await repository.list()).map(spec.duplicateKey)
+    const existing = new Map(
+      (await repository.list()).map((record) => [
+        spec.duplicateKey(record),
+        record.id,
+      ])
     )
+    const replaced: { id: string; data: (typeof rows)[number]["data"] }[] = []
+    const added: typeof replaced[number]["data"][] = []
     const seen = new Map<string, number>()
     for (const { row, data } of rows) {
       const key = spec.duplicateKey(data)
-      if (key === null) continue
-      if (existing.has(key)) {
-        errors.push(`Dòng ${row}: đã có trong danh sách`)
-      } else if (seen.has(key)) {
-        errors.push(`Dòng ${row}: trùng với dòng ${seen.get(key)}`)
-      } else {
-        seen.set(key, row)
+      if (key === null) {
+        added.push(data)
+        continue
       }
+      const id = existing.get(key)
+      if (seen.has(key)) {
+        errors.push(`Dòng ${row}: trùng với dòng ${seen.get(key)}`)
+      } else if (id === undefined) {
+        added.push(data)
+      } else if (spec.replace) {
+        replaced.push({ id, data })
+      } else {
+        errors.push(`Dòng ${row}: đã có trong danh sách`)
+      }
+      seen.set(key, row)
     }
 
     if (errors.length > 0) {
@@ -109,10 +131,20 @@ export function createExcelHandlers<T extends BaseRecord, TInput>(
     }
     if (rows.length === 0) return fail("Tệp không có dòng dữ liệu nào", 400)
 
-    const count = await repository.createMany(
-      rows.map(({ data }) => data as unknown as WritableData<T>),
-      actor
-    )
+    if (spec.replace && replaced.length > 0 && !overwrite) {
+      return fail("Cần xác nhận trước khi nhập", 409, {
+        _confirm: [spec.replace.message(replaced.map((item) => item.data))],
+      })
+    }
+
+    const prepare = (data: (typeof added)[number]) =>
+      (spec.replace?.prepare(data) ?? data) as unknown as WritableData<T>
+    let count = added.length
+      ? await repository.createMany(added.map(prepare), actor)
+      : 0
+    for (const { id, data } of replaced) {
+      if (await repository.update(id, prepare(data), actor)) count++
+    }
     return ok({ count }, `Đã nhập ${count} dòng`, 201)
   }, access)
 

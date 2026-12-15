@@ -3,6 +3,7 @@
 import type { ColumnDef, Row } from "@tanstack/react-table"
 import { ShieldCheck, Users } from "lucide-react"
 
+import { NameButton } from "@/components/records/name-button"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,6 +18,7 @@ import {
 import type { Role, UserRole } from "../services/types/user-types"
 
 interface RoleColumnActions {
+  onViewRole?: (role: Role) => void
   onEditRole?: (role: Role) => void
   onDeleteRole?: (roleId: string) => void
 }
@@ -26,6 +28,7 @@ interface RoleTableMeta {
 }
 
 export function getRoleColumns({
+  onViewRole,
   onEditRole,
   onDeleteRole,
 }: RoleColumnActions = {}): ColumnDef<Role>[] {
@@ -51,7 +54,11 @@ export function getRoleColumns({
         const role = row.original
         return (
           <div className="flex flex-col">
-            <span className="font-medium">{role.name}</span>
+            <span className="font-medium">
+              <NameButton onClick={() => onViewRole?.(role)}>
+                {role.name}
+              </NameButton>
+            </span>
             {role.description ? (
               <span className="text-xs text-muted-foreground">
                 {role.description}

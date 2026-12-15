@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { ConfirmDialog } from "@/components/records/confirm-dialog"
 import type { ApiResponseBody } from "@/lib/api/route-helpers"
 
 const NETWORK_ERROR = "Không thể kết nối máy chủ. Vui lòng kiểm tra mạng."
@@ -35,6 +36,8 @@ export function ExcelActions({
   const [importing, setImporting] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
+  /** Question from the server before rows replace existing records. */
+  const [question, setQuestion] = useState<string | null>(null)
   const [error, setError] = useState<{
     message: string
     rows?: string[]
@@ -62,8 +65,12 @@ export function ExcelActions({
     }
   }
 
-  async function handleImport(event: React.FormEvent) {
+  function handleImport(event: React.FormEvent) {
     event.preventDefault()
+    void upload(false)
+  }
+
+  async function upload(overwrite: boolean) {
     if (!file) {
       setError({ message: "Vui lòng chọn tệp Excel" })
       return
@@ -73,11 +80,16 @@ export function ExcelActions({
     try {
       const form = new FormData()
       form.set("file", file)
+      if (overwrite) form.set("overwrite", "true")
       const response = await fetch(`${apiUrl}/import`, {
         method: "POST",
         body: form,
       })
       const body = await readBody(response)
+      if (body?.errors?._confirm?.[0]) {
+        setQuestion(body.errors._confirm[0])
+        return
+      }
       if (!response.ok || !body?.success) {
         setError({
           message: body?.message ?? "Không nhập được tệp Excel",
@@ -178,6 +190,16 @@ export function ExcelActions({
             </form>
           </DialogContent>
         </Dialog>
+      ) : null}
+
+      {question ? (
+        <ConfirmDialog
+          title="Cập nhật số liệu đã có?"
+          description={question}
+          confirmLabel="Cập nhật"
+          onConfirm={() => upload(true)}
+          onClose={() => setQuestion(null)}
+        />
       ) : null}
     </>
   )

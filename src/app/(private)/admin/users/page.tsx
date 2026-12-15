@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
+import { RecordDetailDialog } from "@/components/records/record-detail-dialog"
 import { AssignRolesDialog } from "@/modules/users/components/assign-roles-dialog"
 import { getRoleColumns } from "@/modules/users/components/role-columns"
 import { RoleDataTable } from "@/modules/users/components/role-data-table"
@@ -31,6 +32,10 @@ import { StatCards } from "@/modules/users/components/stat-cards"
 import { getUserColumns } from "@/modules/users/components/user-columns"
 import { UserDataTable } from "@/modules/users/components/user-data-table"
 import { UserFormDialog } from "@/modules/users/components/user-form-dialog"
+import {
+  roleDetails,
+  userDetails,
+} from "@/modules/users/components/record-details"
 import { deleteRole, getRoles, seedRoles } from "@/modules/users/services/role-services"
 import { getUserRoles } from "@/modules/users/services/user-role-services"
 import { deleteUserViaApi, getUsers } from "@/modules/users/services/user-services"
@@ -59,6 +64,11 @@ export default function UsersPage() {
   // Assign-roles dialog
   const [assignRolesOpen, setAssignRolesOpen] = useState(false)
   const [assigningUser, setAssigningUser] = useState<User | null>(null)
+
+  // Read-only details
+  const [viewing, setViewing] = useState<
+    { kind: "user"; user: User } | { kind: "role"; role: Role } | null
+  >(null)
 
   // Delete confirmation
   const [pendingDelete, setPendingDelete] = useState<
@@ -205,6 +215,7 @@ export default function UsersPage() {
   const userColumns = useMemo(
     () =>
       getUserColumns({
+        onViewUser: (user) => setViewing({ kind: "user", user }),
         onEditUser: handleEditUser,
         onDeleteUser: handleDeleteUser,
         onAssignRoles: handleAssignRoles,
@@ -217,6 +228,7 @@ export default function UsersPage() {
   const roleColumns = useMemo(
     () =>
       getRoleColumns({
+        onViewRole: (role) => setViewing({ kind: "role", role }),
         onEditRole: handleEditRole,
         onDeleteRole: handleDeleteRole,
       }),
@@ -319,6 +331,30 @@ export default function UsersPage() {
       </div>
 
       {/* Dialogs */}
+      {viewing?.kind === "user" ? (
+        <RecordDetailDialog
+          title="Thông tin người dùng"
+          items={userDetails(viewing.user, roles, userRoles)}
+          onEdit={() => {
+            setViewing(null)
+            handleEditUser(viewing.user)
+          }}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
+
+      {viewing?.kind === "role" ? (
+        <RecordDetailDialog
+          title="Thông tin role"
+          items={roleDetails(viewing.role, userRoles)}
+          onEdit={() => {
+            setViewing(null)
+            handleEditRole(viewing.role)
+          }}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
+
       <UserFormDialog
         open={userFormOpen}
         onOpenChange={setUserFormOpen}

@@ -2,6 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { NameButton } from "@/components/records/name-button"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "@/lib/utils"
@@ -16,12 +17,14 @@ import { DataTableColumnHeader } from "./data-table-column-header"
 import { DataTableRowActions } from "./data-table-row-actions"
 
 interface TaskColumnActions {
+  onViewTask?: (task: Task) => void
   onUpdateTask?: (task: Task) => void | Promise<void>
   onDeleteTask?: (taskId: string) => void | Promise<void>
   onDuplicateTask?: (task: Task) => void | Promise<void>
 }
 
 export function getTaskColumns({
+  onViewTask,
   onUpdateTask,
   onDeleteTask,
   onDuplicateTask,
@@ -70,7 +73,9 @@ export function getTaskColumns({
         return (
           <div className="flex space-x-2">
             <span className="max-w-[500px] truncate font-medium">
-              {row.getValue("title")}
+              <NameButton onClick={() => onViewTask?.(row.original)}>
+                {row.getValue("title")}
+              </NameButton>
             </span>
           </div>
         )

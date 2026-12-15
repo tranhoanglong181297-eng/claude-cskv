@@ -1,20 +1,17 @@
 import {
-  fail,
   notFound,
   ok,
   parseBody,
-  validate,
   withAuth,
 } from "@/lib/api/route-helpers"
 import { hasAdminAccess } from "@/lib/auth/permissions"
 import {
   danCuRepository,
-  isPeriodTaken,
+  findTodayRecord,
 } from "@/modules/dan-cu/services/dan-cu-repository"
-import {
-  danCuInputSchema,
-  danCuUpdateSchema,
-} from "@/modules/dan-cu/services/types/dan-cu-types"
+import { todayInVietnam } from "@/modules/dan-cu/services/dan-cu-periods"
+import { danCuCreateSchema } from "@/modules/dan-cu/services/types/dan-cu-types"
+import { needsConfirm } from "../confirm"
 
 type Params = { id: string }
 
@@ -26,22 +23,32 @@ export const GET = withAuth<Params>(async (_request, { params }) => {
   return record ? ok(record) : notFound(NOT_FOUND)
 })
 
-// PATCH /api/dan-cu/:id
+// PATCH /api/dan-cu/:id — saves the figures under today's date. History is
+// kept: a record of an earlier day is never changed, the figures become a new
+// record. If the neighborhood already has another record today, that one is
+// updated (after confirmation).
 export const PATCH = withAuth<Params>(async (request, { params, actor }) => {
-  const parsed = await parseBody(request, danCuUpdateSchema)
+  const parsed = await parseBody(request, danCuCreateSchema)
   if ("response" in parsed) return parsed.response
 
   const existing = await danCuRepository.getById(params.id)
   if (!existing) return notFound(NOT_FOUND)
 
-  const merged = validate({ ...existing, ...parsed.data }, danCuInputSchema)
-  if ("response" in merged) return merged.response
+  const { overwrite, ...input } = parsed.data
+  const today = todayInVietnam()
+  const data = { ...input, ngayCapNhat: today }
 
-  if (await isPeriodTaken(merged.data, params.id)) {
-    return fail("Khu phố này đã có số liệu của kỳ đã chọn", 409)
+  const other = await findTodayRecord(data.khuPho, params.id)
+  if (other && !overwrite) return needsConfirm()
+
+  const targetId =
+    other?.id ?? (existing.ngayCapNhat === today ? existing.id : null)
+  if (!targetId) {
+    const created = await danCuRepository.create(data, actor)
+    return ok(created, "Đã lưu số liệu mới, số liệu cũ được giữ lại", 201)
   }
 
-  const record = await danCuRepository.update(params.id, merged.data, actor)
+  const record = await danCuRepository.update(targetId, data, actor)
   return record
     ? ok(record, "Đã cập nhật số liệu dân cư")
     : notFound(NOT_FOUND)

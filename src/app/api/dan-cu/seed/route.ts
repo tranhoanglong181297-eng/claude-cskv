@@ -10,7 +10,7 @@ export const POST = withAuth(
   async (_request, { actor }) => {
     if (await isSeedBlocked()) {
       return fail(
-        "Đã có số liệu nhập tay trùng kỳ với dữ liệu mẫu nên không thể nạp",
+        "Đã có số liệu nhập tay trùng ngày với dữ liệu mẫu nên không thể nạp",
         409
       )
     }

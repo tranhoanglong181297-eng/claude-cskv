@@ -59,6 +59,13 @@ const fields: FormField[] = [
     wide: true,
   },
   {
+    name: "coDieuKienAntt",
+    label: "Điều kiện ANTT",
+    type: "computed",
+    compute: (_values, record) => (record.coDieuKienAntt ? "Có" : "Không"),
+    viewOnly: true,
+  },
+  {
     name: "loaiNganhAntt",
     label: "Loại ngành nghề ANTT",
     type: "select",
@@ -101,6 +108,8 @@ const filters = () => [
 
 const toRows = (records: CoSo[]) => records
 
+const view = { columnId: "tenCoSo", title: "Thông tin cơ sở" }
+
 export function CoSoView({
   initialFilters,
 }: {
@@ -121,6 +130,7 @@ export function CoSoView({
       filters={filters}
       search={{ columnId: "tenCoSo", placeholder: "Tìm theo tên cơ sở, khu phố" }}
       initialFilters={initialFilters}
+      view={view}
       recordLabel={(record) => record.tenCoSo}
     />
   )

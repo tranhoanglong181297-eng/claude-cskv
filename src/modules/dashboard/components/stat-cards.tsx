@@ -56,14 +56,14 @@ function StatCard({
 
 /** `expected` is the number of neighborhoods the figures should cover. */
 function periodNote(
-  { ky, soKhuPho }: DashboardStats["danCu"],
+  { ngay, soKhuPho }: DashboardStats["danCu"],
   expected: number
 ) {
-  if (ky.length === 0) return "Chưa có số liệu"
+  if (ngay.length === 0) return "Chưa có số liệu"
   const period =
-    ky.length === 1
-      ? `Số liệu kỳ ${ky[0]}`
-      : "Kỳ mới nhất của từng khu phố"
+    ngay.length === 1
+      ? `Số liệu ngày ${ngay[0]}`
+      : "Số liệu mới nhất của từng khu phố"
   return soKhuPho < expected
     ? `${period} · ${soKhuPho}/${expected} khu phố có số liệu`
     : period
@@ -137,9 +137,9 @@ export function StatCards({
         Đang hoạt động
       </StatCard>
       <StatCard
-        title="Tổng số hộ khẩu"
+        title="Tổng số hộ"
         value={danCu.soHo}
-        href={href("/dan-cu", { ky: "moi-nhat" })}
+        href={href("/dan-cu", { ngay: "moi-nhat" })}
         icon={House}
       >
         {periodNote(danCu, khuPho.length || KHU_PHO.length)}
@@ -147,7 +147,7 @@ export function StatCards({
       <StatCard
         title="Tổng số nhân khẩu"
         value={danCu.soNhanKhau}
-        href={href("/dan-cu", { ky: "moi-nhat" })}
+        href={href("/dan-cu", { ngay: "moi-nhat" })}
         icon={Users}
       >
         Thường trú {number.format(danCu.soThuongTru)} · Tạm trú{" "}

@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+import { sttColumn } from "@/components/data-table/stt-column"
 import { RoleDataTablePagination } from "./role-data-table-pagination"
 import { RoleDataTableToolbar } from "./role-data-table-toolbar"
 import type { Role, UserRole } from "../services/types/user-types"
@@ -52,9 +53,14 @@ export function RoleDataTable<TData, TValue>({
   )
   const [sorting, setSorting] = React.useState<SortingState>([])
 
+  const allColumns = React.useMemo(
+    () => [sttColumn<TData>(), ...columns],
+    [columns]
+  )
+
   const table = useReactTable({
     data,
-    columns,
+    columns: allColumns,
     state: {
       sorting,
       columnVisibility,
@@ -118,7 +124,7 @@ export function RoleDataTable<TData, TValue>({
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={columns.length}
+                  colSpan={allColumns.length}
                   className="h-24 text-center"
                 >
                   Chưa có role nào.

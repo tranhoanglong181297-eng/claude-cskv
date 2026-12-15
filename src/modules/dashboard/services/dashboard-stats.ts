@@ -4,8 +4,9 @@ import type { CoSo } from "@/modules/co-so-kinh-doanh/services/types/co-so-types
 import { LOAI_NGANH_ANTT } from "@/modules/co-so-kinh-doanh/services/types/co-so-types"
 import {
   latestPerKhuPho,
-  periodKey,
-  periodLabel,
+  dateLabel,
+  tongHo,
+  tongNhanKhau,
 } from "@/modules/dan-cu/services/dan-cu-periods"
 import type { DanCu } from "@/modules/dan-cu/services/types/dan-cu-types"
 import type {
@@ -29,10 +30,10 @@ export type DashboardStats = {
   }
   danCu: {
     /**
-     * The figures add up the latest month of each neighborhood. These are the
-     * distinct months used, newest first; empty when there are no figures.
+     * The figures add up the latest record of each neighborhood. These are the
+     * distinct dates used (dd/MM/yyyy), newest first; empty without figures.
      */
-    ky: string[]
+    ngay: string[]
     /** Neighborhoods that have figures. */
     soKhuPho: number
     soHo: number
@@ -57,7 +58,7 @@ export type ComparisonFigures = {
   soThuongTru: number
   soTamTru: number
   soNhanKhau: number
-  ky: string[]
+  ngay: string[]
 }
 
 export type DashboardData = {
@@ -88,10 +89,10 @@ export function computeDashboardStats(
   )
 
   const latest = latestPerKhuPho(danCu)
-  const sum = (key: "soHo" | "soThuongTru" | "soTamTru") =>
-    latest.reduce((total, record) => total + record[key], 0)
-  const soThuongTru = sum("soThuongTru")
-  const soTamTru = sum("soTamTru")
+  const sum = (value: (record: DanCu) => number | null) =>
+    latest.reduce((total, record) => total + (value(record) ?? 0), 0)
+  const soThuongTru = sum((r) => r.soThuongTru)
+  const soTamTru = sum((r) => r.soTamTru)
 
   return {
     doiTuong: {
@@ -107,24 +108,24 @@ export function computeDashboardStats(
       })),
     },
     danCu: {
-      ky: [
+      ngay: [
         ...new Set(
           [...latest]
-            .sort((a, b) => periodKey(b) - periodKey(a))
-            .map(periodLabel)
+            .sort((a, b) => b.ngayCapNhat.localeCompare(a.ngayCapNhat))
+            .map(dateLabel)
         ),
       ],
       soKhuPho: latest.length,
-      soHo: sum("soHo"),
+      soHo: sum(tongHo),
       soThuongTru,
       soTamTru,
-      soNhanKhau: soThuongTru + soTamTru,
+      soNhanKhau: sum(tongNhanKhau),
     },
   }
 }
 
 function toFigures({ doiTuong, coSoAntt, danCu }: DashboardStats) {
-  const { soHo, soThuongTru, soTamTru, soNhanKhau, ky } = danCu
+  const { soHo, soThuongTru, soTamTru, soNhanKhau, ngay } = danCu
   return {
     doiTuong: doiTuong.total,
     coSoAntt: coSoAntt.total,
@@ -132,7 +133,7 @@ function toFigures({ doiTuong, coSoAntt, danCu }: DashboardStats) {
     soThuongTru,
     soTamTru,
     soNhanKhau,
-    ky,
+    ngay,
   }
 }
 

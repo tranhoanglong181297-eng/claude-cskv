@@ -3,8 +3,8 @@ import { createRepository } from "@/lib/firebase/repository"
 import { withKhuPho } from "@/lib/firebase/with-khu-pho"
 
 import { danCuMockData } from "./dan-cu-mock-data"
-import { periodKey } from "./dan-cu-periods"
-import type { DanCu, DanCuInput } from "./types/dan-cu-types"
+import { todayInVietnam } from "./dan-cu-periods"
+import type { DanCu } from "./types/dan-cu-types"
 
 export const DAN_CU_COLLECTION = "thong_ke_dan_cu"
 
@@ -15,35 +15,31 @@ export const danCuRepository = withKhuPho(
   })
 )
 
-/** One neighborhood has at most one record per month. */
-export const danCuKey = (
-  record: Pick<DanCu, "khuPho" | "thang" | "nam">
-) => `${record.khuPho}:${periodKey(record)}`
+/** One neighborhood has at most one record per day. No date = today. */
+export const danCuKey = (record: { khuPho: string; ngayCapNhat?: string }) =>
+  `${record.khuPho}:${record.ngayCapNhat ?? todayInVietnam()}`
 
-/** True when that neighborhood already has figures for that month. */
-export async function isPeriodTaken(
-  input: DanCuInput,
+/** The record that neighborhood already has for today, other than `ignoreId`. */
+export async function findTodayRecord(
+  khuPho: string,
   ignoreId?: string
-): Promise<boolean> {
-  const samePeriod = await danCuRepository.list({
-    where: { thang: input.thang, nam: input.nam },
-  })
-  // Filtered here, not in the query: unmigrated records have no khuPho.
-  return samePeriod.some(
-    (record) => record.id !== ignoreId && record.khuPho === input.khuPho
+): Promise<DanCu | undefined> {
+  const key = danCuKey({ khuPho })
+  // Filtered here, not in the query: old records may have no khuPho.
+  return (await danCuRepository.list()).find(
+    (record) => record.id !== ignoreId && danCuKey(record) === key
   )
 }
 
 /**
- * True when seeding would duplicate a period: a record that is not part of the
- * sample data already covers a sample month of the same neighborhood.
+ * True when seeding would duplicate a day: a record that is not part of the
+ * sample data already covers a sample date of the same neighborhood.
  */
 export async function isSeedBlocked(): Promise<boolean> {
   const sampleIds = new Set(danCuMockData.map((sample) => sample.id))
-  const samplePeriods = new Set(danCuMockData.map(danCuKey))
+  const sampleKeys = new Set(danCuMockData.map(danCuKey))
   const records = await danCuRepository.list()
   return records.some(
-    (record) =>
-      !sampleIds.has(record.id) && samplePeriods.has(danCuKey(record))
+    (record) => !sampleIds.has(record.id) && sampleKeys.has(danCuKey(record))
   )
 }

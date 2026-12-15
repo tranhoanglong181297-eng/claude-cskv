@@ -2,34 +2,37 @@ import { z } from "zod"
 
 import { khuPhoSchema } from "@/config/khu-pho"
 
+/** Optional count. Empty is stored as null, so that clearing a field is saved. */
 const soLuong = (label: string) =>
   z
-    .number({ error: `Vui lòng nhập ${label}` })
-    .int(`${label[0].toUpperCase()}${label.slice(1)} phải là số nguyên`)
-    .min(0, `${label[0].toUpperCase()}${label.slice(1)} không được âm`)
+    .number({ error: `${label} phải là số` })
+    .int(`${label} phải là số nguyên`)
+    .min(0, `${label} không được âm`)
+    .nullish()
+    .transform((value) => value ?? null)
 
-/** One record = the figures of one neighborhood for one month. */
+/** The figures a user enters. Totals are derived, never stored. */
 export const danCuInputSchema = z.object({
   khuPho: khuPhoSchema,
-  thang: z
-    .number({ error: "Vui lòng nhập tháng" })
-    .int("Tháng không hợp lệ")
-    .min(1, "Tháng phải từ 1 đến 12")
-    .max(12, "Tháng phải từ 1 đến 12"),
-  nam: z
-    .number({ error: "Vui lòng nhập năm" })
-    .int("Năm không hợp lệ")
-    .min(2000, "Năm phải từ 2000 trở đi")
-    .max(2100, "Năm không hợp lệ"),
-  soHo: soLuong("số hộ"),
-  soThuongTru: soLuong("số nhân khẩu thường trú"),
-  soTamTru: soLuong("số nhân khẩu tạm trú"),
+  soThuongTru: soLuong("Nhân khẩu thường trú"),
+  hoThuongTru: soLuong("Hộ thường trú"),
+  soTamTru: soLuong("Nhân khẩu tạm trú"),
+  hoTamTru: soLuong("Hộ tạm trú"),
 })
 
-export const danCuUpdateSchema = danCuInputSchema.partial()
+/**
+ * Body of POST / PATCH: the whole form (an omitted count means empty).
+ * `overwrite` confirms replacing today's record.
+ */
+export const danCuCreateSchema = danCuInputSchema.extend({
+  overwrite: z.boolean().optional(),
+})
 
+/** One record = the figures of one neighborhood on one day. */
 export const danCuSchema = danCuInputSchema.extend({
   id: z.string(),
+  /** yyyy-MM-dd, Vietnam time. Set by the server on every save. */
+  ngayCapNhat: z.string(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
   createdBy: z.string().optional(),

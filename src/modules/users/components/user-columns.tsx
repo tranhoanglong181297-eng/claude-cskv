@@ -3,6 +3,7 @@
 import type { ColumnDef, Row } from "@tanstack/react-table"
 import { KeyRound, Mail, Phone, ShieldCheck } from "lucide-react"
 
+import { NameButton } from "@/components/records/name-button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -55,6 +56,7 @@ function getGenderLabel(gender: string) {
 }
 
 interface UserColumnActions {
+  onViewUser?: (user: User) => void
   onEditUser?: (user: User) => void
   onDeleteUser?: (uid: string) => void
   onAssignRoles?: (user: User) => void
@@ -67,6 +69,7 @@ interface UserTableMeta {
 }
 
 export function getUserColumns({
+  onViewUser,
   onEditUser,
   onDeleteUser,
   onAssignRoles,
@@ -110,7 +113,11 @@ export function getUserColumns({
               </AvatarFallback>
             </Avatar>
             <div className="flex flex-col">
-              <span className="font-medium">{user.name}</span>
+              <span className="font-medium">
+                <NameButton onClick={() => onViewUser?.(user)}>
+                  {user.name || "—"}
+                </NameButton>
+              </span>
               <span className="text-xs text-muted-foreground">
                 {getGenderLabel(user.gender)}
               </span>

@@ -57,6 +57,9 @@ export type FormField = {
     | "image"
     | "location"
     | "list"
+    /** Read-only value derived from the other fields; never submitted. */
+    | "computed"
+  compute?: (values: FormValues, record: Record<string, unknown>) => string
   /**
    * Location fields: the two record properties (both numbers, or both null).
    * `name` only identifies the text input.
@@ -83,6 +86,8 @@ export type FormField = {
    */
   header?: boolean
   visibleWhen?: (values: FormValues) => boolean
+  /** Shown only in view mode, never in the form. */
+  viewOnly?: boolean
 }
 
 interface RecordFormDialogProps<TInput> {
@@ -97,6 +102,8 @@ interface RecordFormDialogProps<TInput> {
   viewTitle?: string
   /** View mode: whether the user may switch to editing. */
   canEdit?: boolean
+  /** View mode: "Sửa" calls this instead of editing in this dialog. */
+  onEdit?: () => void
 }
 
 const EMPTY = "—"
@@ -207,6 +214,7 @@ export function RecordFormDialog<TInput>({
   onClose,
   viewTitle,
   canEdit = false,
+  onEdit,
 }: RecordFormDialogProps<TInput>) {
   const [isViewing, setIsViewing] = useState(viewTitle !== undefined)
   const [values, setValues] = useState(() =>
@@ -232,6 +240,7 @@ export function RecordFormDialog<TInput>({
 
     const candidate: Record<string, unknown> = {}
     for (const field of fields) {
+      if (field.type === "computed") continue
       const value = values[field.name]
       const text = String(value).trim()
       if (field.type === "list") {
@@ -292,7 +301,18 @@ export function RecordFormDialog<TInput>({
         key={field.name}
         className={cn("space-y-2", field.wide && "md:col-span-2")}
       >
-        {field.type === "list" ? (
+        {field.type === "computed" ? (
+          <>
+            <Label htmlFor={id}>{field.label}</Label>
+            <Input
+              id={id}
+              readOnly
+              tabIndex={isViewing ? undefined : -1}
+              className={cn(!isViewing && "bg-muted")}
+              value={field.compute!(values, initialValues) || EMPTY}
+            />
+          </>
+        ) : field.type === "list" ? (
           isViewing ? (
             <ListView
               label={field.label}
@@ -428,8 +448,9 @@ export function RecordFormDialog<TInput>({
     )
   }
 
-  const visibleFields = fields.filter(
-    (field) => field.visibleWhen?.(values) ?? true
+  // View mode lists every field, also those the form currently hides.
+  const visibleFields = fields.filter((field) =>
+    isViewing ? true : !field.viewOnly && (field.visibleWhen?.(values) ?? true)
   )
   const portrait = visibleFields.find(
     (field) => field.header && field.type === "image"
@@ -490,7 +511,7 @@ export function RecordFormDialog<TInput>({
                   <Button
                     key="edit"
                     type="button"
-                    onClick={() => setIsViewing(false)}
+                    onClick={onEdit ?? (() => setIsViewing(false))}
                   >
                     Sửa
                   </Button>

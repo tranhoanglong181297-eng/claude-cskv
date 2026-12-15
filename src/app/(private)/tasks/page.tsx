@@ -10,8 +10,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { RecordDetailDialog } from "@/components/records/record-detail-dialog"
 import { getTaskColumns } from "@/modules/tasks/components/columns"
 import { DataTable } from "@/modules/tasks/components/data-table"
+import { taskDetails } from "@/modules/tasks/components/record-details"
 import {
   createTask,
   deleteTask,
@@ -26,6 +28,7 @@ export default function TaskPage() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [isSeedingTasks, setIsSeedingTasks] = useState(false)
+  const [viewing, setViewing] = useState<Task | null>(null)
 
   const refreshTasks = useCallback(async () => {
     const taskList = await getTasks()
@@ -90,6 +93,7 @@ export default function TaskPage() {
   const taskColumns = useMemo(
     () =>
       getTaskColumns({
+        onViewTask: setViewing,
         onUpdateTask: handleUpdateTask,
         onDeleteTask: handleDeleteTask,
         onDuplicateTask: handleDuplicateTask,
@@ -111,6 +115,14 @@ export default function TaskPage() {
 
   return (
     <>
+      {viewing ? (
+        <RecordDetailDialog
+          title="Thông tin công việc"
+          items={taskDetails(viewing)}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
+
       {/* Page Header */}
       <div className="flex flex-col gap-2 px-4 md:px-6">
         <h1 className="text-2xl font-bold tracking-tight">Tasks</h1>
