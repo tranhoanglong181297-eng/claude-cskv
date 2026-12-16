@@ -21,10 +21,6 @@ export async function deleteRole(roleId: string): Promise<void> {
   await api.delete(`${BASE_URL}/${encodeURIComponent(roleId)}`)
 }
 
-export async function seedRoles(): Promise<void> {
-  await api.post(`${BASE_URL}/seed`)
-}
-
 /**
  * Generate a stable role id from a role name.
  * e.g. "Super Admin" -> "role-super-admin"

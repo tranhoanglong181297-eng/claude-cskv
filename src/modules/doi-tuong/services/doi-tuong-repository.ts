@@ -1,17 +1,20 @@
 // SERVER ONLY — used by src/app/api/doi-tuong/** and dashboard stats.
 import { createRepository } from "@/lib/firebase/repository"
 import { withKhuPho } from "@/lib/firebase/with-khu-pho"
+import { withUpdatedAt } from "@/lib/firebase/with-updated-at"
 
 import { doiTuongMockData } from "./doi-tuong-mock-data"
 import type { DoiTuong, DoiTuongInput } from "./types/doi-tuong-types"
 
 export const DOI_TUONG_COLLECTION = "doi_tuong"
 
-export const doiTuongRepository = withKhuPho(
-  createRepository<DoiTuong>({
-    collection: DOI_TUONG_COLLECTION,
-    mockData: () => structuredClone(doiTuongMockData),
-  })
+export const doiTuongRepository = withUpdatedAt(
+  withKhuPho(
+    createRepository<DoiTuong>({
+      collection: DOI_TUONG_COLLECTION,
+      mockData: () => structuredClone(doiTuongMockData),
+    })
+  )
 )
 
 /**

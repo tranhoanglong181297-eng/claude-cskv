@@ -9,7 +9,7 @@ import type {
   VisibilityState,
 } from "@tanstack/react-table"
 import { flexRender } from "@tanstack/react-table"
-import { Database, MoreHorizontal, Plus } from "lucide-react"
+import { MoreHorizontal, Plus } from "lucide-react"
 import { toast } from "sonner"
 import type { z } from "zod"
 
@@ -66,6 +66,10 @@ export interface RecordPageProps<
   recordLabel: (record: T) => string
   /** Make one column open the record read-only in the form dialog. */
   view?: { columnId: string; title: string }
+  /** Extra classes for a table row, e.g. to highlight it. */
+  rowClassName?: (record: TRow) => string | undefined
+  /** Called with the new column filters after every change. */
+  onFiltersChange?: (filters: ColumnFiltersState) => void
 }
 
 export function RecordPage<
@@ -91,6 +95,8 @@ export function RecordPage<
   adminOnlyWrite,
   recordLabel,
   view,
+  rowClassName,
+  onFiltersChange,
 }: RecordPageProps<T, TInput, TRow>) {
   const { data: session } = useSession()
   const isAdmin = hasAdminAccess(session?.user)
@@ -108,7 +114,6 @@ export function RecordPage<
   const [pageResetKey, setPageResetKey] = useState(0)
   const resetPage = () => setPageResetKey((key) => key + 1)
   const [deleting, setDeleting] = useState<T | null>(null)
-  const [confirmSeed, setConfirmSeed] = useState(false)
   // A save waiting for the user to confirm replacing existing data.
   const [question, setQuestion] = useState<{
     message: string
@@ -121,12 +126,18 @@ export function RecordPage<
     setMode(result.mode)
   }, [service])
 
+  // State is set in the promise callback, not in the effect body itself.
   useEffect(() => {
-    load()
-      .then(() => setLoadError(null))
+    service
+      .list()
+      .then((result) => {
+        setRecords(result.data)
+        setMode(result.mode)
+        setLoadError(null)
+      })
       .catch((error) => setLoadError(getErrorMessage(error)))
       .finally(() => setLoading(false))
-  }, [load])
+  }, [service])
 
   // Errors are re-thrown so the dialog stays open and shows them.
   async function handleSubmit(input: TInput) {
@@ -166,18 +177,6 @@ export function RecordPage<
   async function handleImported() {
     await load()
     resetPage()
-  }
-
-  async function handleSeed() {
-    try {
-      const result = await service.seed()
-      setRecords(result.data)
-      setMode(result.mode)
-      resetPage()
-      toast.success(result.message)
-    } catch (error) {
-      toast.error(getErrorMessage(error))
-    }
   }
 
   const rows = useMemo(() => toRows(records), [records, toRows])
@@ -261,6 +260,8 @@ export function RecordPage<
                 data={rows}
                 columns={tableColumns}
                 pageResetKey={pageResetKey}
+                rowClassName={rowClassName}
+                onFiltersChange={onFiltersChange}
                 initialFilters={initialFilters}
                 initialVisibility={initialVisibility}
                 initialSorting={initialSorting}
@@ -271,19 +272,6 @@ export function RecordPage<
                     search={search}
                     actions={
                       <>
-                        {isAdmin ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="cursor-pointer"
-                            onClick={() => setConfirmSeed(true)}
-                          >
-                            <Database className="h-4 w-4" />
-                            <span className="hidden lg:block">
-                              Nạp dữ liệu mẫu
-                            </span>
-                          </Button>
-                        ) : null}
                         {isAdmin ? (
                           <ExcelActions
                             apiUrl={excelUrl}
@@ -353,16 +341,6 @@ export function RecordPage<
           confirmLabel="Xóa"
           onConfirm={() => handleDelete(deleting)}
           onClose={() => setDeleting(null)}
-        />
-      ) : null}
-
-      {confirmSeed ? (
-        <ConfirmDialog
-          title="Nạp dữ liệu mẫu?"
-          description="Các bản ghi mẫu sẽ được ghi đè về giá trị ban đầu. Ở chế độ dữ liệu mẫu, mọi thay đổi của danh sách này sẽ mất."
-          confirmLabel="Nạp dữ liệu"
-          onConfirm={handleSeed}
-          onClose={() => setConfirmSeed(false)}
         />
       ) : null}
     </>

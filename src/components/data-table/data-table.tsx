@@ -36,6 +36,10 @@ interface DataTableProps<TData> {
   toolbar?: (table: TanstackTable<TData>) => React.ReactNode
   /** Change it to go back to page 1; new data alone keeps the current page. */
   pageResetKey?: number
+  /** Called with the new column filters after every change (e.g. URL sync). */
+  onFiltersChange?: (filters: ColumnFiltersState) => void
+  /** Extra classes for a body row, from its data. */
+  rowClassName?: (data: TData) => string | undefined
 }
 
 export function DataTable<TData>({
@@ -46,6 +50,8 @@ export function DataTable<TData>({
   initialSorting = [],
   toolbar,
   pageResetKey,
+  onFiltersChange,
+  rowClassName,
 }: DataTableProps<TData>) {
   const [columnFilters, setColumnFilters] =
     React.useState<ColumnFiltersState>(initialFilters)
@@ -70,7 +76,10 @@ export function DataTable<TData>({
       table.setPageIndex(0)
     },
     onColumnFiltersChange: (updater) => {
-      setColumnFilters(updater)
+      const next =
+        typeof updater === "function" ? updater(columnFilters) : updater
+      setColumnFilters(next)
+      onFiltersChange?.(next)
       table.setPageIndex(0)
     },
     onColumnVisibilityChange: setColumnVisibility,
@@ -115,7 +124,10 @@ export function DataTable<TData>({
           <TableBody>
             {table.getRowModel().rows.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
+                <TableRow
+                  key={row.id}
+                  className={rowClassName?.(row.original)}
+                >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(

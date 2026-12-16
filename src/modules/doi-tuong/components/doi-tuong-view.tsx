@@ -5,6 +5,7 @@ import type { ColumnFiltersState } from "@tanstack/react-table"
 import { khuPhoField, khuPhoFilter } from "@/components/records/khu-pho"
 import { RecordPage } from "@/components/records/record-page"
 import type { FormField } from "@/components/records/record-form-dialog"
+import { updatedAtField } from "@/components/records/updated-at"
 import {
   HINH_ANH_MAX_BYTES,
   HINH_ANH_SIZE_ERROR,
@@ -23,6 +24,7 @@ import { doiTuongColumns } from "./columns"
 
 const fields: FormField[] = [
   { ...khuPhoField, wide: true },
+  { ...updatedAtField, wide: true },
   {
     name: "hoTen",
     label: "Họ và tên",

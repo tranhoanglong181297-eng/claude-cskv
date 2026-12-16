@@ -8,14 +8,17 @@ import {
   type SheetSpec,
 } from "@/lib/excel/sheet"
 import { formatDate } from "@/lib/format"
+import { updatedAtLabel } from "@/lib/updated-at"
 
 import {
   CO_QUAN_QUAN_LY,
   LOAI_HINH_CO_SO,
   LOAI_HINH_KINH_DOANH,
   LOAI_NGANH_ANTT,
+  TINH_TRANG_GIAY_ANTT,
   TRANG_THAI_CO_SO,
   coSoInputSchema,
+  isChuaCapGiayAntt,
   type CoSo,
   type CoSoInput,
 } from "./types/co-so-types"
@@ -63,8 +66,11 @@ export const coSoSheet: SheetSpec<CoSo, CoSoInput> = {
   sheetName: "Cơ sở kinh doanh",
   fileName: "co-so-kinh-doanh",
   schema: coSoInputSchema,
+  templateInputOnly: true,
   columns: [
     khuPhoSheetColumn<CoSo>(),
+    // Export only: the server sets the date, so an imported one is ignored.
+    { key: "updatedAt", header: "Ngày cập nhật", value: updatedAtLabel },
     textColumn("tenCoSo", "Tên cơ sở", { required: true, width: 30 }),
     textColumn("chuCoSo", "Chủ cơ sở"),
     {
@@ -92,6 +98,20 @@ export const coSoSheet: SheetSpec<CoSo, CoSoInput> = {
       emptyValue: "",
       required: false,
     }),
+    {
+      ...optionColumn(
+        "tinhTrangGiayAntt",
+        "Tình trạng Giấy ANTT",
+        TINH_TRANG_GIAY_ANTT,
+        { emptyValue: "", required: false }
+      ),
+      value: (record) =>
+        record.loaiHinh === "co_dkantt"
+          ? isChuaCapGiayAntt(record)
+            ? "Chưa cấp"
+            : "Đã cấp"
+          : "",
+    },
     textColumn("soGiayChungNhan", "Số GCN ANTT"),
     textColumn("soGpkd", "Số GPKD", { asText: true }),
     {

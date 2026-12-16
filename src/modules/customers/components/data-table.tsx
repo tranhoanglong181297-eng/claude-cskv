@@ -33,16 +33,12 @@ interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
   onAddCustomer?: (customer: CustomerInput) => void | Promise<void>
-  onSeedCustomers?: () => void | Promise<void>
-  isSeedingCustomers?: boolean
 }
 
 export function DataTable<TData, TValue>({
   columns,
   data,
   onAddCustomer,
-  onSeedCustomers,
-  isSeedingCustomers,
 }: DataTableProps<TData, TValue>) {
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnVisibility, setColumnVisibility] =
@@ -79,8 +75,6 @@ export function DataTable<TData, TValue>({
       <DataTableToolbar
         table={table}
         onAddCustomer={onAddCustomer}
-        onSeedCustomers={onSeedCustomers}
-        isSeedingCustomers={isSeedingCustomers}
       />
       <div className="rounded-md border">
         <Table>

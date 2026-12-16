@@ -1,7 +1,7 @@
 "use client"
 
 import type { Table } from "@tanstack/react-table"
-import { Database, RefreshCcw } from "lucide-react"
+import { RefreshCcw } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -25,15 +25,11 @@ import type { Task } from "@/modules/tasks/services/types/task-types"
 interface DataTableToolbarProps<TData> {
   table: Table<TData>
   onAddTask?: (task: Task) => void | Promise<void>
-  onSeedTasks?: () => void | Promise<void>
-  isSeedingTasks?: boolean
 }
 
 export function DataTableToolbar<TData>({
   table,
   onAddTask,
-  onSeedTasks,
-  isSeedingTasks,
 }: DataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0
 
@@ -185,18 +181,6 @@ export function DataTableToolbar<TData>({
           </Button>
         </div>
         <div className="flex items-center space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="cursor-pointer"
-            onClick={onSeedTasks}
-            disabled={!onSeedTasks || isSeedingTasks}
-          >
-            <Database className="h-4 w-4" />
-            <span className="hidden lg:block">
-              {isSeedingTasks ? "Seeding..." : "Seed Data"}
-            </span>
-          </Button>
           <DataTableViewOptions table={table} />
           <AddTaskModal onAddTask={onAddTask} />
         </div>

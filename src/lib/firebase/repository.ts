@@ -4,8 +4,8 @@
  * - FIRESTORE mode: reads/writes Firestore through the Admin SDK.
  *   Used when Admin credentials exist (see lib/firebase/admin.ts) or when
  *   DATA_MOCK_MODE="false" (e.g. on Google Cloud with ADC).
- * - MOCK mode: keeps data in server memory, seeded from each collection's
- *   mock data. Changes survive page reloads but are lost when the dev server
+ * - MOCK mode: keeps data in server memory, initialised from each
+ *   collection's mock data. Changes survive page reloads but are lost when the dev server
  *   restarts. Used when no Admin credentials are configured or when
  *   DATA_MOCK_MODE="true".
  *
@@ -51,6 +51,7 @@ export type SystemField = keyof BaseRecord
 /** Data a caller may write: everything except the managed fields. */
 export type WritableData<T extends BaseRecord> = Omit<T, SystemField>
 
+/** "seed" is no longer written; older audit logs still contain it. */
 export type AuditAction = "create" | "update" | "delete" | "seed"
 
 export type AuditLog = {
@@ -89,8 +90,6 @@ export type Repository<T extends BaseRecord> = {
   ): Promise<T | null>
   /** Soft delete. Returns false if the record does not exist. */
   remove(id: string, actor: Actor): Promise<boolean>
-  /** Write the mock data (Firestore) or reset the in-memory data (mock). */
-  seed(actor: Actor): Promise<number>
 }
 
 export const AUDIT_LOGS_COLLECTION = "audit_logs"
@@ -201,13 +200,13 @@ function getMockStore(): MockStore {
 
 function getMockCollection(
   name: string,
-  seed: () => Record<string, unknown>[]
+  initial: () => Record<string, unknown>[]
 ): Map<string, Record<string, unknown>> {
   const store = getMockStore()
   let collection = store.collections.get(name)
   if (!collection) {
     collection = new Map(
-      seed().map((item) => {
+      initial().map((item) => {
         const id = String(item.id ?? randomUUID())
         return [
           id,
@@ -271,18 +270,18 @@ export async function listAuditLogs(limit = 100): Promise<AuditLog[]> {
 export function createRepository<T extends BaseRecord>(options: {
   /** Firestore collection name: plural snake_case, e.g. "co_so_kinh_doanh". */
   collection: string
-  /** Mock data: initial data in mock mode, and what seed() writes. */
+  /** Initial data in mock mode. */
   mockData: () => T[]
 }): Repository<T> {
   const { collection: name, mockData } = options
-  const seedRaw = () => mockData() as unknown as Record<string, unknown>[]
+  const initialData = () => mockData() as unknown as Record<string, unknown>[]
 
   // ---------- MOCK implementation ----------
   const mock: Repository<T> = {
     collection: name,
 
     async list(listOptions) {
-      const records = [...getMockCollection(name, seedRaw).values()].filter(
+      const records = [...getMockCollection(name, initialData).values()].filter(
         (record) =>
           (listOptions?.includeDeleted || !record.isDeleted) &&
           matchesWhere(record, listOptions?.where)
@@ -291,7 +290,7 @@ export function createRepository<T extends BaseRecord>(options: {
     },
 
     async getById(id) {
-      const record = getMockCollection(name, seedRaw).get(id)
+      const record = getMockCollection(name, initialData).get(id)
       if (!record || record.isDeleted) return null
       return structuredClone(record) as T
     },
@@ -308,7 +307,7 @@ export function createRepository<T extends BaseRecord>(options: {
         updatedBy: actor.uid,
         isDeleted: false,
       }
-      getMockCollection(name, seedRaw).set(id, record)
+      getMockCollection(name, initialData).set(id, record)
       await writeAuditLog({
         collection: name,
         docId: id,
@@ -327,7 +326,7 @@ export function createRepository<T extends BaseRecord>(options: {
     },
 
     async update(id, patch, actor) {
-      const collection = getMockCollection(name, seedRaw)
+      const collection = getMockCollection(name, initialData)
       const before = collection.get(id)
       if (!before || before.isDeleted) return null
       const after = {
@@ -350,7 +349,7 @@ export function createRepository<T extends BaseRecord>(options: {
     },
 
     async remove(id, actor) {
-      const collection = getMockCollection(name, seedRaw)
+      const collection = getMockCollection(name, initialData)
       const before = collection.get(id)
       if (!before || before.isDeleted) return false
       const at = nowIso()
@@ -372,21 +371,6 @@ export function createRepository<T extends BaseRecord>(options: {
         userEmail: actor.email ?? null,
       })
       return true
-    },
-
-    async seed(actor) {
-      getMockStore().collections.delete(name)
-      const count = getMockCollection(name, seedRaw).size
-      await writeAuditLog({
-        collection: name,
-        docId: "*",
-        action: "seed",
-        before: null,
-        after: { count },
-        userId: actor.uid,
-        userEmail: actor.email ?? null,
-      })
-      return count
     },
   }
 
@@ -516,40 +500,6 @@ export function createRepository<T extends BaseRecord>(options: {
       })
       return true
     },
-
-    async seed(actor) {
-      const items = mockData()
-      const batch = getAdminDb().batch()
-      for (const item of items) {
-        const { id, createdAt, ...rest } = item as BaseRecord &
-          Record<string, unknown>
-        batch.set(
-          ref().doc(id),
-          {
-            ...stripSystemFields(rest),
-            createdAt: createdAt
-              ? Timestamp.fromDate(new Date(createdAt))
-              : FieldValue.serverTimestamp(),
-            updatedAt: FieldValue.serverTimestamp(),
-            createdBy: actor.uid,
-            updatedBy: actor.uid,
-            isDeleted: false,
-          },
-          { merge: true }
-        )
-      }
-      await batch.commit()
-      await writeAuditLog({
-        collection: name,
-        docId: "*",
-        action: "seed",
-        before: null,
-        after: { count: items.length },
-        userId: actor.uid,
-        userEmail: actor.email ?? null,
-      })
-      return items.length
-    },
   }
 
   // Pick the implementation per call so a changed env takes effect on restart
@@ -564,6 +514,5 @@ export function createRepository<T extends BaseRecord>(options: {
     createMany: (items, actor) => pick().createMany(items, actor),
     update: (id, patch, actor) => pick().update(id, patch, actor),
     remove: (id, actor) => pick().remove(id, actor),
-    seed: (actor) => pick().seed(actor),
   }
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import type { Table } from "@tanstack/react-table"
-import { Database, RefreshCcw } from "lucide-react"
+import { RefreshCcw } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,8 +28,6 @@ interface DataTableToolbarProps<TData> {
     document: Omit<Document, "id">
   ) => Promise<Document | void> | void
   onFilesUploaded?: (documentId: string) => void | Promise<void>
-  onSeedDocuments?: () => void | Promise<void>
-  isSeedingDocuments?: boolean
 }
 
 export function DataTableToolbar<TData>({
@@ -39,8 +37,6 @@ export function DataTableToolbar<TData>({
   defaultFolderId = null,
   onAddDocument,
   onFilesUploaded,
-  onSeedDocuments,
-  isSeedingDocuments,
 }: DataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0
 
@@ -111,20 +107,6 @@ export function DataTableToolbar<TData>({
         </div>
 
         <div className="flex items-center space-x-2">
-          {canManage && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="cursor-pointer"
-              onClick={onSeedDocuments}
-              disabled={!onSeedDocuments || isSeedingDocuments}
-            >
-              <Database className="h-4 w-4" />
-              <span className="hidden lg:block">
-                {isSeedingDocuments ? "Đang seed..." : "Seed Data"}
-              </span>
-            </Button>
-          )}
           <DataTableViewOptions table={table} />
           {canManage && (
             <AddDocumentModal

@@ -129,7 +129,7 @@ export function StatCards({
         title="Cơ sở kinh doanh có điều kiện ANTT"
         value={coSoAntt.total}
         href={href("/co-so-kinh-doanh", {
-          antt: "co",
+          loaiHinh: "co_dkantt",
           trangThai: "dang_hoat_dong",
         })}
         icon={Store}

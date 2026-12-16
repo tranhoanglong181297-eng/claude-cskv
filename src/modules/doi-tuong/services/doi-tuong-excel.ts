@@ -6,6 +6,7 @@ import {
   textColumn,
   type SheetSpec,
 } from "@/lib/excel/sheet"
+import { updatedAtLabel } from "@/lib/updated-at"
 
 import {
   GIOI_TINH,
@@ -22,8 +23,11 @@ export const doiTuongSheet: SheetSpec<DoiTuong, DoiTuongInput> = {
   sheetName: "Đối tượng",
   fileName: "doi-tuong",
   schema: doiTuongInputSchema,
+  templateInputOnly: true,
   columns: [
     khuPhoSheetColumn<DoiTuong>(),
+    // Export only: the server sets the date, so an imported one is ignored.
+    { key: "updatedAt", header: "Ngày cập nhật", value: updatedAtLabel },
     textColumn("hoTen", "Họ và tên", { required: true, width: 26 }),
     textColumn("tenGoiKhac", "Tên gọi khác", { required: true }),
     numberColumn("namSinh", "Năm sinh"),

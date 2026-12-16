@@ -6,6 +6,7 @@ import { OptionLabel } from "@/components/records/option-label"
 import { Badge } from "@/components/ui/badge"
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
 import { khuPhoColumn } from "@/components/records/khu-pho"
+import { updatedAtColumn } from "@/components/records/updated-at"
 import { matchesKhuPho } from "@/config/khu-pho"
 import { labelOf } from "@/lib/format"
 
@@ -53,6 +54,7 @@ export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
   },
   column("tenGoiKhac", "Tên gọi khác"),
   khuPhoColumn<DoiTuong>(),
+  updatedAtColumn<DoiTuong>(),
   column("namSinh", "Năm sinh"),
   column("gioiTinh", "Giới tính", (r) => labelOf(GIOI_TINH, r.gioiTinh)),
   column("soCccd", "Số CCCD"),

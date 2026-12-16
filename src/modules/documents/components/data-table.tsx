@@ -41,8 +41,6 @@ interface DataTableProps<TData, TValue> {
     document: Omit<Document, "id">
   ) => Promise<Document | void> | void
   onFilesUploaded?: (documentId: string) => void | Promise<void>
-  onSeedDocuments?: () => void | Promise<void>
-  isSeedingDocuments?: boolean
 }
 
 export function DataTable<TData, TValue>({
@@ -53,8 +51,6 @@ export function DataTable<TData, TValue>({
   defaultFolderId = null,
   onAddDocument,
   onFilesUploaded,
-  onSeedDocuments,
-  isSeedingDocuments,
 }: DataTableProps<TData, TValue>) {
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnVisibility, setColumnVisibility] =
@@ -95,8 +91,6 @@ export function DataTable<TData, TValue>({
         defaultFolderId={defaultFolderId}
         onAddDocument={onAddDocument}
         onFilesUploaded={onFilesUploaded}
-        onSeedDocuments={onSeedDocuments}
-        isSeedingDocuments={isSeedingDocuments}
       />
       <div className="rounded-md border">
         <Table>

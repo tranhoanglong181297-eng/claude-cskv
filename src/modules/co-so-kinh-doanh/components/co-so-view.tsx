@@ -10,6 +10,7 @@ import type {
   FormField,
   FormValues,
 } from "@/components/records/record-form-dialog"
+import { updatedAtField } from "@/components/records/updated-at"
 import { hasAdminAccess } from "@/lib/auth/permissions"
 import {
   HINH_ANH_MAX_BYTES,
@@ -20,12 +21,13 @@ import {
 import { coSoService } from "../services/co-so-services"
 import {
   CO_QUAN_QUAN_LY,
-  DIEU_KIEN_ANTT,
   LOAI_HINH_CO_SO,
   LOAI_HINH_KINH_DOANH,
   LOAI_NGANH_ANTT,
+  TINH_TRANG_GIAY_ANTT,
   TRANG_THAI_CO_SO,
   coSoInputSchema,
+  isChuaCapGiayAntt,
   type CoSo,
 } from "../services/types/co-so-types"
 import { coSoColumns } from "./columns"
@@ -37,6 +39,7 @@ const conditional = {
 
 const fields: FormField[] = [
   { ...khuPhoField, wide: true },
+  { ...updatedAtField, wide: true },
   {
     name: "tenCoSo",
     label: "Tên cơ sở",
@@ -127,6 +130,14 @@ const fields: FormField[] = [
     type: "text",
     ...conditional,
   },
+  {
+    name: "tinhTrangGiayAntt",
+    label: "Tình trạng Giấy ANTT",
+    type: "select",
+    options: TINH_TRANG_GIAY_ANTT,
+    required: true,
+    ...conditional,
+  },
   { name: "ngayCap", label: "Ngày cấp", type: "date", ...conditional },
   { name: "soGpkd", label: "Số GPKD", type: "text", ...conditional },
   {
@@ -174,14 +185,15 @@ const filters = () => [
     options: LOAI_HINH_CO_SO,
   },
   {
-    columnId: "antt",
-    allLabel: "Tất cả điều kiện ANTT",
-    options: DIEU_KIEN_ANTT,
-  },
-  {
     columnId: "loaiNganhAntt",
     allLabel: "Tất cả loại ngành nghề",
     options: LOAI_NGANH_ANTT,
+    multiple: { noun: "ngành nghề", maxNames: 1 },
+  },
+  {
+    columnId: "tinhTrangGiayAntt",
+    allLabel: "Tất cả tình trạng Giấy ANTT",
+    options: TINH_TRANG_GIAY_ANTT,
   },
   {
     columnId: "coQuanQuanLy",
@@ -194,6 +206,10 @@ const filters = () => [
     options: TRANG_THAI_CO_SO,
   },
 ]
+
+// Light red row (#FEE2E2) with dark text; the same on desktop and mobile.
+const CHUA_CAP_ROW_CLASS =
+  "bg-[#FEE2E2] text-red-950 hover:bg-[#FECACA] [&_button]:text-red-950"
 
 const toRows = (records: CoSo[]) => records
 
@@ -209,6 +225,19 @@ const initialVisibility = {
 }
 
 const PERSONAL_DATA_FIELD = "soCccdChuCoSo"
+
+/** Mirror the industry selection in the URL (?loaiNganhAntt=a,b) without
+ * re-running the server page, so a reload or shared link keeps it. */
+function syncIndustryToUrl(filters: ColumnFiltersState) {
+  const selected = filters.find((f) => f.id === "loaiNganhAntt")?.value
+  const url = new URL(window.location.href)
+  if (Array.isArray(selected) && selected.length > 0) {
+    url.searchParams.set("loaiNganhAntt", selected.join(","))
+  } else {
+    url.searchParams.delete("loaiNganhAntt")
+  }
+  window.history.replaceState(window.history.state, "", url)
+}
 
 export function CoSoView({
   initialFilters,
@@ -244,13 +273,21 @@ export function CoSoView({
       excelUrl="/api/co-so-kinh-doanh"
       schema={coSoInputSchema}
       fields={visibleFields}
-      defaultValues={{ trangThai: "dang_hoat_dong", loaiHinh: "co_dkantt" }}
+      defaultValues={{
+        trangThai: "dang_hoat_dong",
+        loaiHinh: "co_dkantt",
+        tinhTrangGiayAntt: "chua_cap",
+      }}
       columns={visibleColumns}
       initialVisibility={initialVisibility}
       toRows={toRows}
+      rowClassName={(record) =>
+        isChuaCapGiayAntt(record) ? CHUA_CAP_ROW_CLASS : undefined
+      }
       filters={filters}
       search={{ columnId: "tenCoSo", placeholder: "Tìm theo tên cơ sở, khu phố" }}
       initialFilters={initialFilters}
+      onFiltersChange={syncIndustryToUrl}
       view={view}
       recordLabel={(record) => record.tenCoSo}
     />

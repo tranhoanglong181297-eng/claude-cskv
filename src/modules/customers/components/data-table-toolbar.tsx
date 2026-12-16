@@ -1,7 +1,7 @@
 "use client"
 
 import type { Table } from "@tanstack/react-table"
-import { Database, RefreshCcw } from "lucide-react"
+import { RefreshCcw } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -25,15 +25,11 @@ import type { CustomerInput } from "@/modules/customers/services/types/customer-
 interface DataTableToolbarProps<TData> {
   table: Table<TData>
   onAddCustomer?: (customer: CustomerInput) => void | Promise<void>
-  onSeedCustomers?: () => void | Promise<void>
-  isSeedingCustomers?: boolean
 }
 
 export function DataTableToolbar<TData>({
   table,
   onAddCustomer,
-  onSeedCustomers,
-  isSeedingCustomers,
 }: DataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0
 
@@ -187,18 +183,6 @@ export function DataTableToolbar<TData>({
           </Button>
         </div>
         <div className="flex items-center space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="cursor-pointer"
-            onClick={onSeedCustomers}
-            disabled={!onSeedCustomers || isSeedingCustomers}
-          >
-            <Database className="h-4 w-4" />
-            <span className="hidden lg:block">
-              {isSeedingCustomers ? "Đang nạp..." : "Nạp dữ liệu mẫu"}
-            </span>
-          </Button>
           <DataTableViewOptions table={table} />
           <AddCustomerModal onAddCustomer={onAddCustomer} />
         </div>

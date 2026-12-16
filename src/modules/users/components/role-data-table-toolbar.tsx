@@ -1,24 +1,19 @@
 "use client"
 
 import type { Table } from "@tanstack/react-table"
-import { DatabaseZap, Plus, RefreshCcw } from "lucide-react"
+import { Plus, RefreshCcw } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
 
 interface RoleDataTableToolbarProps<TData> {
   table: Table<TData>
   onAddRole?: () => void
-  onSeedRoles?: () => void
-  isSeeding?: boolean
 }
 
 export function RoleDataTableToolbar<TData>({
   table,
   onAddRole,
-  onSeedRoles,
-  isSeeding = false,
 }: RoleDataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0
 
@@ -44,21 +39,6 @@ export function RoleDataTableToolbar<TData>({
         </Button>
       </div>
       <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="cursor-pointer"
-          onClick={onSeedRoles}
-          disabled={!onSeedRoles || isSeeding}
-        >
-          {isSeeding ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <DatabaseZap data-icon="inline-start" />
-          )}
-          {isSeeding ? "Đang seed..." : "Seed roles"}
-        </Button>
         <Button
           type="button"
           size="sm"

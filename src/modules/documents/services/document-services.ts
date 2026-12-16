@@ -1,16 +1,13 @@
 import {
   addDoc,
   collection,
-  deleteDoc,
   doc,
   getDocs,
   serverTimestamp,
   updateDoc,
-  writeBatch,
 } from "firebase/firestore"
 
 import { db } from "@/lib/firebase/client"
-import { documentMockData } from "./document-mock-data"
 import type { Document } from "./types/document-types"
 
 const DOCUMENTS_COLLECTION = "documents"
@@ -35,47 +32,6 @@ export async function getDocuments(): Promise<Document[]> {
     .filter((documentItem) => !documentItem.deletedAt)
 
   return JSON.parse(JSON.stringify(result))
-}
-
-/**
- * Seed mock documents into Firestore.
- * Deletes all existing non-deleted documents first, then creates new ones using `addDoc`
- * so Firestore auto-generates the document ID.
- */
-export async function seedDocumentsWithClient(): Promise<Document[]> {
-  // 1. Clear existing documents
-  const existingSnapshot = await getDocs(collection(db, DOCUMENTS_COLLECTION))
-  const deleteBatch = writeBatch(db)
-  existingSnapshot.docs.forEach((docSnapshot) => {
-    deleteBatch.delete(doc(db, DOCUMENTS_COLLECTION, docSnapshot.id))
-  })
-  await deleteBatch.commit()
-
-  // 2. Create new documents using addDoc (Firestore auto-generates IDs)
-  const seedBatch = writeBatch(db)
-  const docRefs: ReturnType<typeof doc>[] = []
-
-  documentMockData.forEach((documentItem) => {
-    const docRef = doc(collection(db, DOCUMENTS_COLLECTION))
-    docRefs.push(docRef)
-    seedBatch.set(docRef, {
-      name: documentItem.name,
-      status: documentItem.status,
-      summary: documentItem.summary ?? "",
-      folderId: documentItem.folderId ?? null,
-      createdBy: documentItem.createdBy ?? "System",
-      createdDate:
-        documentItem.createdDate ??
-        documentItem.createdAt ??
-        new Date().toISOString(),
-      createdAt: documentItem.createdAt ?? new Date().toISOString(),
-      updatedAt: documentItem.updatedAt ?? new Date().toISOString(),
-      deletedAt: null,
-    })
-  })
-
-  await seedBatch.commit()
-  return getDocuments()
 }
 
 /**

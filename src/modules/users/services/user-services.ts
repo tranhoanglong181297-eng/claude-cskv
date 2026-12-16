@@ -1,16 +1,12 @@
 import {
-  collection,
   deleteDoc,
   doc,
-  serverTimestamp,
   setDoc,
-  writeBatch,
 } from "firebase/firestore"
 
 import { api } from "@/lib/api/client"
 import { db } from "@/lib/firebase/client"
 
-import { userMockData } from "./user-mock-data"
 import type {
   CreateUserPayload,
   UpdateUserPayload,
@@ -100,13 +96,13 @@ export function generateUserAvatar(name: string) {
 }
 
 // =====================================================
-// Profile seeder (writes only the Firestore profile,
-// not the Auth user). Useful when seeding mock data.
+// Profile helpers (write only the Firestore profile,
+// not the Auth user).
 // =====================================================
 
 /**
  * Write a user profile to Firestore without touching Firebase Auth.
- * Use this only for development / seeding — the admin API route is
+ * Use this only for development — the admin API route is
  * the correct path for real user creation.
  */
 export async function upsertUserProfileDirect(user: User): Promise<void> {
@@ -130,30 +126,4 @@ export async function upsertUserProfileDirect(user: User): Promise<void> {
 
 export async function deleteUserProfileDirect(uid: string): Promise<void> {
   await deleteDoc(doc(db, USERS_COLLECTION, uid))
-}
-
-export async function seedUsersWithClient(): Promise<User[]> {
-  const batch = writeBatch(db)
-
-  userMockData.forEach((user) => {
-    batch.set(
-      doc(db, USERS_COLLECTION, user.uid),
-      {
-        uid: user.uid,
-        name: user.name,
-        email: user.email,
-        gender: user.gender,
-        phone: user.phone,
-        status: user.status,
-        photoURL: user.photoURL ?? null,
-        address: user.address ?? "",
-        createdAt: user.profileCreatedAt ?? new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true }
-    )
-  })
-
-  await batch.commit()
-  return getUsers()
 }

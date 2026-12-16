@@ -1,6 +1,6 @@
 /**
  * Client service for a record collection exposed as
- * GET/POST <baseUrl>, PATCH/DELETE <baseUrl>/:id and POST <baseUrl>/seed.
+ * GET/POST <baseUrl> and PATCH/DELETE <baseUrl>/:id.
  */
 import { api, type ApiResult } from "@/lib/api/client"
 
@@ -9,7 +9,6 @@ export type RecordService<T, TInput> = {
   create(input: TInput): Promise<ApiResult<T>>
   update(id: string, input: TInput): Promise<ApiResult<T>>
   remove(id: string): Promise<ApiResult<unknown>>
-  seed(): Promise<ApiResult<T[]>>
 }
 
 export function createRecordService<T, TInput>(
@@ -20,6 +19,5 @@ export function createRecordService<T, TInput>(
     create: (input) => api.post<T>(baseUrl, input),
     update: (id, input) => api.patch<T>(`${baseUrl}/${id}`, input),
     remove: (id) => api.delete(`${baseUrl}/${id}`),
-    seed: () => api.post<T[]>(`${baseUrl}/seed`),
   }
 }

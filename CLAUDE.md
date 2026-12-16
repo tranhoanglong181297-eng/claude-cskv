@@ -62,7 +62,7 @@ src/
       documents/, admin/users/  # Tài liệu, Người dùng & Phân quyền
       settings/                 # user, appearance (account, notifications, connections: mẫu, ẩn khỏi menu)
       tasks/, chat/, calendar/, resend/, telegram/  # module template, ẨN khỏi menu
-    api/customers/              # API nội bộ mẫu (GET/POST, [id] GET/PATCH/DELETE, seed)
+    api/customers/              # API nội bộ mẫu (GET/POST, [id] GET/PATCH/DELETE)
     layout.tsx                  # Root layout (ThemeProvider, SidebarConfigProvider, AuthProvider)
   components/
     ui/                         # shadcn/ui components + wrappers (chart, calendar, command-search, …)
@@ -115,7 +115,7 @@ src/modules/<feature>/
     <feature>-mock-data.ts                 # Static mock data (import JSON)
     <feature>-services.ts                  # Firestore query helpers dùng getFirestoreCollection
     <feature>-<role>-services.ts           # Feature-specific services (chart/statistics/…)
-    mock-data-services.ts                  # Seeder (optional)
+    mock-data-services.ts                  # Mock data services (optional)
     data/<feature>.json                    # JSON data file (optional)
   components/
     data-table.tsx                         # Tanstack Table wrapper
@@ -287,5 +287,5 @@ Khi thêm feature mới, tham khảo skill **`nextjs-firebase-feature`** tại `
 
 - Không commit internal Firestore config hoặc private keys.
 - Error messages Firebase tiếng Việt đặt trong `auth.ts`.
-- Dữ liệu mẫu: mock mode tự nạp từ mock data; ở Firestore mode admin bấm "Nạp dữ liệu mẫu" (`POST /api/<feature>/seed`).
+- Dữ liệu mẫu chỉ dùng cho mock mode (tự nạp từ mock data). **Không** thêm nút, API hay hàm nạp dữ liệu mẫu (seed) vào Firestore.
 - Nếu thêm feature mới: đọc `SKILL.md` trước khi code.

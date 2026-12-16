@@ -18,6 +18,13 @@ export function toColumnFilters(
         const { selected } = parseKhuPhoList(value)
         return selected.length > 0 ? [{ id, value: selected }] : []
       }
+      if (id === "loaiNganhAntt") {
+        const list = (Array.isArray(value) ? value : [value ?? ""]).flatMap(
+          (v) => v.split(",")
+        )
+        const selected = options.map((o) => o.value).filter((v) => list.includes(v))
+        return selected.length > 0 ? [{ id, value: selected }] : []
+      }
       return options.some((option) => option.value === value)
         ? [{ id, value: value as string }]
         : []

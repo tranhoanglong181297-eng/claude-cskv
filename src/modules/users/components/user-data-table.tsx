@@ -28,7 +28,7 @@ import {
 import { sttColumn } from "@/components/data-table/stt-column"
 import { UserDataTableToolbar } from "./user-data-table-toolbar"
 import { UserDataTablePagination } from "./user-data-table-pagination"
-import type { Role, User, UserRole } from "../services/types/user-types"
+import type { Role, UserRole } from "../services/types/user-types"
 
 interface UserDataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]

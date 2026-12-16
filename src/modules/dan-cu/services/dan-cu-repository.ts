@@ -30,16 +30,3 @@ export async function findTodayRecord(
     (record) => record.id !== ignoreId && danCuKey(record) === key
   )
 }
-
-/**
- * True when seeding would duplicate a day: a record that is not part of the
- * sample data already covers a sample date of the same neighborhood.
- */
-export async function isSeedBlocked(): Promise<boolean> {
-  const sampleIds = new Set(danCuMockData.map((sample) => sample.id))
-  const sampleKeys = new Set(danCuMockData.map(danCuKey))
-  const records = await danCuRepository.list()
-  return records.some(
-    (record) => !sampleIds.has(record.id) && sampleKeys.has(danCuKey(record))
-  )
-}

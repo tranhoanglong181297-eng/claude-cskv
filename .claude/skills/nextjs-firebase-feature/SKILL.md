@@ -3,6 +3,8 @@ name: nextjs-firebase-feature
 description: Build or update a Next.js App Router dashboard feature module backed by Firebase Firestore. Use for feature folders like src/modules/<feature> that need typed services, mock seed data, TanStack tables, CRUD dialogs/actions, and shadcn/ui components. Supports both client-side Firestore (for simple CRUD) and Admin SDK via API routes (for privileged operations like managing Firebase Auth). Covers the project's auth/roles/permissions model (admin route guard, role-based sidebar, NextAuth session augmentation).
 ---
 
+> **No sample-data loading.** The app has no seed buttons, `/seed` routes or `seed*` functions. Ignore every instruction below that asks for one. Mock data is only the initial content of mock mode.
+
 # Next.js Firebase Feature
 
 Use this skill when creating or updating a dashboard module that follows the current `src/modules/tasks` structure.

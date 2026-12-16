@@ -46,10 +46,6 @@ export async function deleteCustomer(id: string): Promise<void> {
   await api.delete(`${BASE_URL}/${id}`)
 }
 
-export async function seedCustomers(): Promise<ApiResult<Customer[]>> {
-  return api.post<Customer[]>(`${BASE_URL}/seed`)
-}
-
 /**
  * Compute statistics from a list of customers.
  */

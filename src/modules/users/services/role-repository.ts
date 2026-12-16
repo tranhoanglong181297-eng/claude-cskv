@@ -18,7 +18,7 @@ function audit(
   actor: Actor,
   collection: string,
   docId: string,
-  action: "create" | "update" | "delete" | "seed",
+  action: "create" | "update" | "delete",
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null
 ) {
@@ -86,14 +86,6 @@ export async function deleteRole(id: string, actor: Actor): Promise<boolean> {
   await batch.commit()
   await audit(actor, ROLES, id, "delete", before, null)
   return true
-}
-
-export async function seedRoles(items: Role[], actor: Actor): Promise<number> {
-  const batch = getAdminDb().batch()
-  items.forEach((role) => batch.set(roles().doc(role.id), role, { merge: true }))
-  await batch.commit()
-  await audit(actor, ROLES, "*", "seed", null, { count: items.length })
-  return items.length
 }
 
 export async function listUserRoles(uid?: string): Promise<UserRole[]> {

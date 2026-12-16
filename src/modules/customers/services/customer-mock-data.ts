@@ -2,8 +2,6 @@ import {
   ChevronDown,
   ChevronUp,
   CheckCircle2,
-  Circle,
-  Clock,
   Minus,
   PlayCircle,
   UserPlus,

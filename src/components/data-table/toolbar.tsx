@@ -30,7 +30,7 @@ export type SelectFilter = {
   allLabel: string
   options: readonly FilterOption[]
   /** Pick several values; the column's filterFn then receives a list. */
-  multiple?: { noun: string }
+  multiple?: { noun: string; maxNames?: number }
 }
 
 export type SearchFilter = { columnId: string; placeholder: string }
@@ -67,6 +67,7 @@ export function DataTableToolbar<TData>({
                   onChange={(value) => column?.setFilterValue(value)}
                   emptyLabel={filter.allLabel}
                   noun={filter.multiple.noun}
+                  maxNames={filter.multiple.maxNames}
                   className="w-full"
                 />
               )

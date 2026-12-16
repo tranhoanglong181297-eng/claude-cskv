@@ -38,6 +38,7 @@ export function MultiSelect({
   onChange,
   emptyLabel,
   noun,
+  maxNames = 2,
   className,
 }: {
   options: readonly MultiSelectOption[]
@@ -48,13 +49,15 @@ export function MultiSelect({
   emptyLabel: string
   /** Lower-case noun of the options, e.g. "khu phố". */
   noun: string
+  /** Up to this many names are listed; more shows "Đã chọn N …". */
+  maxNames?: number
   className?: string
 }) {
   const selected = options.filter((option) => value.includes(option.value))
   const label =
     selected.length === 0
       ? emptyLabel
-      : selected.length <= 2
+      : selected.length <= maxNames
         ? selected.map((option) => option.label).join(", ")
         : `Đã chọn ${selected.length} ${noun}`
 

@@ -5,6 +5,7 @@ import type { ColumnDef, FilterFn } from "@tanstack/react-table"
 import { Badge } from "@/components/ui/badge"
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
 import { khuPhoColumn } from "@/components/records/khu-pho"
+import { updatedAtColumn } from "@/components/records/updated-at"
 import { matchesKhuPho } from "@/config/khu-pho"
 import { formatDate, labelOf } from "@/lib/format"
 
@@ -12,7 +13,9 @@ import {
   LOAI_HINH_CO_SO,
   LOAI_HINH_KINH_DOANH,
   LOAI_NGANH_ANTT,
+  TINH_TRANG_GIAY_ANTT,
   TRANG_THAI_CO_SO,
+  isChuaCapGiayAntt,
   type CoSo,
 } from "../services/types/co-so-types"
 
@@ -56,6 +59,7 @@ export const coSoColumns: ColumnDef<CoSo>[] = [
     filterFn: "equalsString",
   },
   khuPhoColumn<CoSo>(),
+  updatedAtColumn<CoSo>(),
   column("chuCoSo", "Chủ cơ sở", (r) => r.chuCoSo || EMPTY),
   column("namSinhChuCoSo", "Năm sinh chủ cơ sở", (r) => r.namSinhChuCoSo ?? EMPTY),
   column("soCccdChuCoSo", "Số CCCD chủ cơ sở", (r) => r.soCccdChuCoSo || EMPTY),
@@ -97,9 +101,31 @@ export const coSoColumns: ColumnDef<CoSo>[] = [
         </div>
       )
     },
-    // Matches when the chosen industry is among the establishment's own.
-    filterFn: "arrIncludes",
+    // OR: matches when ANY chosen industry is among the establishment's own.
+    filterFn: "arrIncludesSome",
     enableSorting: false,
+  },
+  {
+    id: "tinhTrangGiayAntt",
+    // Only a business with ĐKANTT has a status; a missing value is "chua_cap".
+    accessorFn: (r) =>
+      r.loaiHinh === "co_dkantt"
+        ? isChuaCapGiayAntt(r)
+          ? "chua_cap"
+          : "da_cap"
+        : "",
+    meta: { label: "Tình trạng Giấy ANTT" },
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Tình trạng Giấy ANTT" />
+    ),
+    cell: ({ row }) =>
+      row.original.loaiHinh === "co_dkantt"
+        ? labelOf(
+            TINH_TRANG_GIAY_ANTT,
+            isChuaCapGiayAntt(row.original) ? "chua_cap" : "da_cap"
+          )
+        : EMPTY,
+    filterFn: "equalsString",
   },
   {
     ...column("coQuanQuanLy", "Cơ quan quản lý", (r) => r.coQuanQuanLy || ""),

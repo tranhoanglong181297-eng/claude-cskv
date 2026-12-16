@@ -48,11 +48,25 @@ export const TRANG_THAI_CO_SO = [
   { value: "da_nghi", label: "Đã nghỉ" },
 ] as const
 
-/** Values of the "has security conditions" table filter. */
-export const DIEU_KIEN_ANTT = [
-  { value: "co", label: "Có điều kiện ANTT" },
-  { value: "khong", label: "Không có điều kiện ANTT" },
+/** Status of the security & order certificate (CSKD có ĐKANTT only). */
+export const TINH_TRANG_GIAY_ANTT = [
+  { value: "da_cap", label: "Đã cấp" },
+  { value: "chua_cap", label: "Chưa cấp" },
 ] as const
+
+export type TinhTrangGiayAntt = (typeof TINH_TRANG_GIAY_ANTT)[number]["value"]
+
+/** True when the establishment needs the certificate but does not have it. */
+export function isChuaCapGiayAntt(record: {
+  loaiHinh?: string
+  coDieuKienAntt?: boolean
+  tinhTrangGiayAntt?: string | null
+}): boolean {
+  const needsCertificate =
+    record.loaiHinh === "co_dkantt" ||
+    (!record.loaiHinh && record.coDieuKienAntt === true)
+  return needsCertificate && record.tinhTrangGiayAntt !== "da_cap"
+}
 
 export type LoaiNganhAntt = (typeof LOAI_NGANH_ANTT)[number]["value"]
 export type CoQuanQuanLy = (typeof CO_QUAN_QUAN_LY)[number]["value"]
@@ -102,6 +116,13 @@ const coSoBaseSchema = z.object({
   loaiNganhAntt: z.array(loaiNganhAnttSchema).optional(),
   coQuanQuanLy: z
     .enum(["CAP", "PC06", ""], { error: "Cơ quan quản lý không hợp lệ" })
+    .nullable()
+    .optional(),
+  // Only for loaiHinh "co_dkantt"; a missing value counts as "chua_cap".
+  tinhTrangGiayAntt: z
+    .enum(["da_cap", "chua_cap", ""], {
+      error: "Tình trạng Giấy ANTT không hợp lệ",
+    })
     .nullable()
     .optional(),
   soGiayChungNhan: z.string().trim().optional(),
@@ -176,6 +197,8 @@ export const coSoInputSchema = coSoBaseSchema
           coDieuKienAntt: true,
           loaiNganhAntt: [...new Set(value.loaiNganhAntt ?? [])],
           coQuanQuanLy: value.coQuanQuanLy || null,
+          tinhTrangGiayAntt: (value.tinhTrangGiayAntt ||
+            "chua_cap") as TinhTrangGiayAntt,
           soGpkd: value.soGpkd ?? "",
           soNhanVien: value.soNhanVien ?? null,
           loaiHinhKinhDoanh: value.loaiHinhKinhDoanh ?? "",
@@ -187,6 +210,7 @@ export const coSoInputSchema = coSoBaseSchema
           coQuanQuanLy: null,
           soGiayChungNhan: "",
           ngayCap: "",
+          tinhTrangGiayAntt: "" as const,
           soGpkd: "",
           soNhanVien: null,
           loaiHinhKinhDoanh: "" as const,
@@ -251,5 +275,11 @@ export function withLoaiHinh(record: CoSo): CoSo {
     coDieuKienAntt: loaiHinh === "co_dkantt",
     loaiNganhAntt: industries,
     coQuanQuanLy: agency,
+    tinhTrangGiayAntt:
+      loaiHinh === "co_dkantt"
+        ? record.tinhTrangGiayAntt === "da_cap"
+          ? "da_cap"
+          : "chua_cap"
+        : (record.tinhTrangGiayAntt ?? ""),
   }
 }

@@ -36,7 +36,7 @@ import {
   roleDetails,
   userDetails,
 } from "@/modules/users/components/record-details"
-import { deleteRole, getRoles, seedRoles } from "@/modules/users/services/role-services"
+import { deleteRole, getRoles } from "@/modules/users/services/role-services"
 import { getUserRoles } from "@/modules/users/services/user-role-services"
 import { deleteUserViaApi, getUsers } from "@/modules/users/services/user-services"
 import type {
@@ -51,7 +51,6 @@ export default function UsersPage() {
     Awaited<ReturnType<typeof getUserRoles>>
   >([])
   const [loading, setLoading] = useState(true)
-  const [isSeeding, setIsSeeding] = useState(false)
 
   // User dialogs
   const [userFormOpen, setUserFormOpen] = useState(false)
@@ -100,20 +99,6 @@ export default function UsersPage() {
       }
     }
     load()
-  }, [refreshAll])
-
-  const handleSeedRoles = useCallback(async () => {
-    try {
-      setIsSeeding(true)
-      await seedRoles()
-      await refreshAll()
-      toast.success("Đã seed 5 roles mẫu")
-    } catch (error) {
-      console.error("Seed roles failed:", error)
-      toast.error("Seed roles thất bại")
-    } finally {
-      setIsSeeding(false)
-    }
   }, [refreshAll])
 
   // =====================================================
@@ -321,8 +306,6 @@ export default function UsersPage() {
                   columns={roleColumns}
                   userRoles={userRoles}
                   onAddRole={handleAddRole}
-                  onSeedRoles={handleSeedRoles}
-                  isSeeding={isSeeding}
                 />
               </CardContent>
             </Card>

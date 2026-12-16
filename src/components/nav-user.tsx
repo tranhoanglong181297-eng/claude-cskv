@@ -3,12 +3,10 @@
 import {
   EllipsisVertical,
   LogOut,
-  Settings,
   Palette,
   User,
 } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { signOut } from "next-auth/react"
 
 import { signOutUser } from "@/lib/firebase/auth"
@@ -39,7 +37,6 @@ export function NavUser({
   }
 }) {
   const { isMobile } = useSidebar()
-  const router = useRouter()
   const fallback = getUserFallback(user.name, user.email)
 
   async function handleLogout() {

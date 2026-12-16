@@ -19,7 +19,6 @@ import {
   deleteTask,
   getTasks,
   getTaskStats,
-  seedTasksWithClient,
   updateTask,
 } from "@/modules/tasks/services/task-services"
 import type { Task } from "@/modules/tasks/services/types/task-types"
@@ -27,7 +26,6 @@ import type { Task } from "@/modules/tasks/services/types/task-types"
 export default function TaskPage() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
-  const [isSeedingTasks, setIsSeedingTasks] = useState(false)
   const [viewing, setViewing] = useState<Task | null>(null)
 
   const refreshTasks = useCallback(async () => {
@@ -76,18 +74,6 @@ export default function TaskPage() {
 
     await createTask(duplicate)
     setTasks((prev) => [duplicate, ...prev])
-  }, [])
-
-  const handleSeedTasks = useCallback(async () => {
-    try {
-      setIsSeedingTasks(true)
-      const seededTasks = await seedTasksWithClient()
-      setTasks(seededTasks)
-    } catch (error) {
-      console.error("Failed to seed tasks:", error)
-    } finally {
-      setIsSeedingTasks(false)
-    }
   }, [])
 
   const taskColumns = useMemo(
@@ -253,8 +239,6 @@ export default function TaskPage() {
               data={tasks}
               columns={taskColumns}
               onAddTask={handleAddTask}
-              onSeedTasks={handleSeedTasks}
-              isSeedingTasks={isSeedingTasks}
             />
           </CardContent>
         </Card>

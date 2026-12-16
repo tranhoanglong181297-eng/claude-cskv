@@ -5,11 +5,9 @@ import {
   getDocs,
   setDoc,
   updateDoc,
-  writeBatch,
 } from "firebase/firestore"
 
 import { db } from "@/lib/firebase/client"
-import { taskMockData } from "./task-mock-data"
 import type { Task } from "./types/task-types"
 
 const TASKS_COLLECTION = "tasks"
@@ -27,17 +25,6 @@ export async function getTasks(): Promise<Task[]> {
   })
 
   return JSON.parse(JSON.stringify(result))
-}
-
-export async function seedTasksWithClient(): Promise<Task[]> {
-  const batch = writeBatch(db)
-
-  taskMockData.forEach((task) => {
-    batch.set(doc(db, TASKS_COLLECTION, task.id), task, { merge: true })
-  })
-
-  await batch.commit()
-  return getTasks()
 }
 
 export async function createTask(task: Task): Promise<Task> {
