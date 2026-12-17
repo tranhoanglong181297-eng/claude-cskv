@@ -7,6 +7,8 @@ import {
   type SheetColumn,
   type SheetSpec,
 } from "@/lib/excel/sheet"
+import { KHU_PHO } from "@/config/khu-pho"
+import { sectionColumns, type SectionSheet } from "@/lib/excel/sections"
 import { formatDate } from "@/lib/format"
 import { updatedAtLabel } from "@/lib/updated-at"
 
@@ -140,4 +142,71 @@ export const coSoSheet: SheetSpec<CoSo, CoSoInput> = {
   // The same name at the same address in one neighborhood.
   duplicateKey: (record) =>
     [record.khuPho, record.tenCoSo, record.diaChi].map(normalizeText).join("|"),
+}
+
+// ---------- one file per sub-section ----------
+
+const column = sectionColumns(coSoSheet.columns)
+
+export function coSoSectionSheet(
+  section: string
+): SectionSheet<CoSo, CoSoInput> | null {
+  const type = LOAI_HINH_CO_SO.find((option) => option.value === section)
+  if (!type) return null
+
+  // Fields the form only shows for a CSKD có ĐKANTT.
+  const antt = () => [
+    column("loaiNganhAntt", {
+      required: true,
+      note: "Nhiều ngành nghề ngăn cách bằng dấu ;",
+      sample: LOAI_NGANH_ANTT[0].label,
+    }),
+    column("soGiayChungNhan", {
+      header: "Số giấy chứng nhận đủ điều kiện ANTT",
+      sample: "123/GCN",
+    }),
+    column("tinhTrangGiayAntt", {
+      required: true,
+      sample: TINH_TRANG_GIAY_ANTT[0].label,
+    }),
+    column("ngayCap", { header: "Ngày cấp", sample: "15/03/2025" }),
+    column("soGpkd", { sample: "44A8000001" }),
+    column("soNhanVien", { sample: "5" }),
+    column("coQuanQuanLy", {
+      required: true,
+      sample: CO_QUAN_QUAN_LY[0].label,
+    }),
+    column("loaiHinhKinhDoanh", {
+      header: "Loại hình",
+      required: true,
+      sample: LOAI_HINH_KINH_DOANH[0].label,
+    }),
+  ]
+
+  return {
+    section: type.value,
+    typeKey: "loaiHinh",
+    typeOptions: LOAI_HINH_CO_SO,
+    sheetName: type.label,
+    fileName: `co-so-kinh-doanh-${type.value.replace(/_/g, "-")}`,
+    schema: coSoInputSchema,
+    duplicateKey: coSoSheet.duplicateKey,
+    // Same order and labels as the form; fields hidden for this type are out.
+    columns: [
+      column("khuPho", { sample: KHU_PHO[0].label }),
+      column("updatedAt", {}),
+      column("tenCoSo", { sample: "Cơ sở Bình Minh" }),
+      column("chuCoSo", { sample: "Nguyễn Văn A" }),
+      column("namSinhChuCoSo", { header: "Năm sinh", sample: "1980" }),
+      column("soCccdChuCoSo", { header: "Số CCCD", sample: "070080000001" }),
+      column("soDienThoai", { sample: "0901234567" }),
+      column("diaChi", { sample: "25 đường Trần Hưng Đạo" }),
+      ...(type.value === "khac"
+        ? [column("nganhNghe", { sample: "Tạp hóa" })]
+        : []),
+      column("trangThai", { sample: TRANG_THAI_CO_SO[0].label }),
+      column("loaiHinh", { sample: type.label }),
+      ...(type.value === "co_dkantt" ? antt() : []),
+    ],
+  }
 }

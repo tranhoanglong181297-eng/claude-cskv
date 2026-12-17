@@ -271,6 +271,7 @@ export function CoSoView({
       noun="cơ sở"
       service={coSoService}
       excelUrl="/api/co-so-kinh-doanh"
+      excelSectionColumn="loaiHinh"
       schema={coSoInputSchema}
       fields={visibleFields}
       defaultValues={{

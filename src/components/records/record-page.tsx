@@ -34,6 +34,7 @@ import { hasAdminAccess } from "@/lib/auth/permissions"
 
 import { ConfirmDialog } from "./confirm-dialog"
 import { ExcelActions } from "./excel-actions"
+import { SectionExcelActions } from "./section-excel-actions"
 import { NameButton } from "./name-button"
 import { RecordFormDialog, type FormField } from "./record-form-dialog"
 
@@ -49,6 +50,9 @@ export interface RecordPageProps<
   service: RecordService<T, TInput>
   /** API base of the list; enables Excel import / export for admins. */
   excelUrl: string
+  /** Column holding the sub-section; filtering on it switches to that
+   * sub-section's own Excel file. */
+  excelSectionColumn?: string
   schema: z.ZodType<TInput>
   fields: FormField[]
   defaultValues: Record<string, unknown>
@@ -82,6 +86,7 @@ export function RecordPage<
   noun,
   service,
   excelUrl,
+  excelSectionColumn,
   schema,
   fields,
   defaultValues,
@@ -273,8 +278,15 @@ export function RecordPage<
                     actions={
                       <>
                         {isAdmin ? (
-                          <ExcelActions
+                          <RecordExcelActions
                             apiUrl={excelUrl}
+                            section={
+                              excelSectionColumn
+                                ? (table
+                                    .getColumn(excelSectionColumn)
+                                    ?.getFilterValue() as string | undefined)
+                                : undefined
+                            }
                             getIds={() =>
                               table
                                 .getPrePaginationRowModel()
@@ -344,5 +356,17 @@ export function RecordPage<
         />
       ) : null}
     </>
+  )
+}
+
+/** A sub-section has its own file; the full list keeps the combined one. */
+function RecordExcelActions({
+  section,
+  ...props
+}: React.ComponentProps<typeof ExcelActions> & { section?: string }) {
+  return section ? (
+    <SectionExcelActions key={section} section={section} {...props} />
+  ) : (
+    <ExcelActions {...props} />
   )
 }

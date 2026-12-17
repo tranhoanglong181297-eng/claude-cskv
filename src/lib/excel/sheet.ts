@@ -21,6 +21,10 @@ export type SheetColumn<T> = {
   parse?: (text: string) => unknown
 }
 
+/** "Họ và tên (*)" in a template header is the column "Họ và tên". */
+export const headerKey = (text: string) =>
+  normalizeText(text.replace(/\(\*\)\s*$/, ""))
+
 export type SheetSpec<T, TInput> = {
   sheetName: string
   /** Without extension. */
@@ -184,7 +188,7 @@ export async function buildWorkbook<T, TInput>(
 
 const pad = (number: number) => String(number).padStart(2, "0")
 
-function cellText(value: ExcelJS.CellValue): string {
+export function cellText(value: ExcelJS.CellValue): string {
   if (value === null || value === undefined) return ""
   if (value instanceof Date) {
     return `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`
@@ -221,7 +225,7 @@ export async function readWorkbook<T, TInput>(
 
   const positions = new Map<string, number>()
   sheet.getRow(1).eachCell((cell, index) => {
-    positions.set(normalizeText(cellText(cell.value)), index)
+    positions.set(headerKey(cellText(cell.value)), index)
   })
   const columns = spec.columns.flatMap((column) => {
     const index = positions.get(normalizeText(column.header))

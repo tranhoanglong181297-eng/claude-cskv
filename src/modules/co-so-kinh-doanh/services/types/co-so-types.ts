@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import { khuPhoSchema } from "@/config/khu-pho"
 import { locationShape } from "@/lib/coordinates"
+import { nullAsMissing } from "@/lib/nullable-input"
 import { hinhAnhSchema } from "@/lib/image-input"
 
 /** Business type: every business has exactly one. */
@@ -86,11 +87,11 @@ const coSoBaseSchema = z.object({
     .nullish()
     .transform((value) => value ?? ""),
   // Optional: the format is only checked when a number is entered.
-  soDienThoai: z
+  soDienThoai: nullAsMissing(z
     .string()
     .trim()
     .regex(/^([0-9+\s.-]{9,20})?$/, "Số điện thoại không hợp lệ")
-    .optional(),
+    .optional()),
   namSinhChuCoSo: z
     .number({ error: "Năm sinh không hợp lệ" })
     .int("Năm sinh không hợp lệ")
@@ -100,20 +101,20 @@ const coSoBaseSchema = z.object({
     })
     .nullable()
     .optional(),
-  soCccdChuCoSo: z
+  soCccdChuCoSo: nullAsMissing(z
     .string()
     .trim()
     .regex(/^(\d{12})?$/, "Số CCCD phải gồm đúng 12 chữ số")
-    .optional(),
+    .optional()),
   diaChi: z.string().trim().min(1, "Vui lòng nhập địa chỉ"),
   // Optional, and only kept for loaiHinh "khac".
-  nganhNghe: z.string().trim().optional(),
+  nganhNghe: nullAsMissing(z.string().trim().optional()),
   loaiHinh: z.enum(["co_dkantt", "nha_tro", "nha_nguyen_can", "khac"], {
     error: "Vui lòng chọn loại hình cơ sở",
   }),
   // Only for loaiHinh "co_dkantt": the industries (several allowed) and the
   // one managing agency. "" only exists on a new form before the user picks.
-  loaiNganhAntt: z.array(loaiNganhAnttSchema).optional(),
+  loaiNganhAntt: nullAsMissing(z.array(loaiNganhAnttSchema).optional()),
   coQuanQuanLy: z
     .enum(["CAP", "PC06", ""], { error: "Cơ quan quản lý không hợp lệ" })
     .nullable()
@@ -125,23 +126,23 @@ const coSoBaseSchema = z.object({
     })
     .nullable()
     .optional(),
-  soGiayChungNhan: z.string().trim().optional(),
-  ngayCap: z
+  soGiayChungNhan: nullAsMissing(z.string().trim().optional()),
+  ngayCap: nullAsMissing(z
     .union([z.iso.date(), z.literal("")], { error: "Ngày cấp không hợp lệ" })
-    .optional(),
+    .optional()),
   // Only for loaiHinh "co_dkantt".
-  soGpkd: z.string().trim().optional(),
+  soGpkd: nullAsMissing(z.string().trim().optional()),
   soNhanVien: z
     .number({ error: "Số nhân viên không hợp lệ" })
     .int("Số nhân viên phải là số nguyên")
     .min(0, "Số nhân viên không được âm")
     .nullable()
     .optional(),
-  loaiHinhKinhDoanh: z
+  loaiHinhKinhDoanh: nullAsMissing(z
     .enum(["ho_kinh_doanh", "doanh_nghiep", ""], {
       error: "Loại hình không hợp lệ",
     })
-    .optional(),
+    .optional()),
   trangThai: z.enum(["dang_hoat_dong", "tam_ngung", "da_nghi"], {
     error: "Vui lòng chọn trạng thái",
   }),

@@ -135,6 +135,7 @@ export function DoiTuongView({
       noun="đối tượng"
       service={doiTuongService}
       excelUrl="/api/doi-tuong"
+      excelSectionColumn="loai"
       schema={doiTuongInputSchema}
       fields={fields}
       defaultValues={{}}

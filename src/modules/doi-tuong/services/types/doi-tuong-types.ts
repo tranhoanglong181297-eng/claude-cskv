@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import { khuPhoSchema } from "@/config/khu-pho"
 import { locationShape } from "@/lib/coordinates"
+import { nullAsMissing } from "@/lib/nullable-input"
 import { hinhAnhSchema } from "@/lib/image-input"
 
 export const LOAI_DOI_TUONG = [
@@ -85,7 +86,7 @@ export const doiTuongInputSchema = z.object({
     .transform((v) => v || null)
     .nullable()
     .optional(),
-  noiThuongTru: z.string().trim().optional(),
+  noiThuongTru: nullAsMissing(z.string().trim().optional()),
   noiOHienTai: z
     .string({ error: NOI_O_HIEN_TAI_ERROR })
     .trim()
@@ -98,9 +99,11 @@ export const doiTuongInputSchema = z.object({
   }),
   // Current residence on the map (sensitive, admins only). Both set or both null.
   ...locationShape,
-  tienAnTienSu: tienAnTienSuSchema.optional(),
+  tienAnTienSu: nullAsMissing(tienAnTienSuSchema.optional()),
   hinhAnh: hinhAnhSchema,
-  ghiChu: z.string().trim().max(1000, "Ghi chú tối đa 1000 ký tự").optional(),
+  ghiChu: nullAsMissing(
+    z.string().trim().max(1000, "Ghi chú tối đa 1000 ký tự").optional()
+  ),
 })
 
 export const doiTuongUpdateSchema = doiTuongInputSchema.partial()
