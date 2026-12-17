@@ -3,9 +3,6 @@
 import * as React from "react"
 import {
   type ColumnDef,
-  type ColumnFiltersState,
-  type SortingState,
-  type VisibilityState,
   flexRender,
   getCoreRowModel,
   getFacetedRowModel,
@@ -26,6 +23,12 @@ import {
 } from "@/components/ui/table"
 
 import { sttColumn } from "@/components/data-table/stt-column"
+import {
+  columnIdsOf,
+  useLastPageClamp,
+  useTableViewState,
+} from "@/hooks/use-table-view-state"
+import { statusOptions } from "./user-columns"
 import { UserDataTableToolbar } from "./user-data-table-toolbar"
 import { UserDataTablePagination } from "./user-data-table-pagination"
 import type { Role, UserRole } from "../services/types/user-types"
@@ -46,34 +49,36 @@ export function UserDataTable<TData, TValue>({
   onAddUser,
 }: UserDataTableProps<TData, TValue>) {
   const [rowSelection, setRowSelection] = React.useState({})
-  const [columnVisibility, setColumnVisibility] =
-    // `gender` is a filter-only column (gender shows under the name cell),
-    // so it starts hidden but stays available to the toolbar filter.
-    React.useState<VisibilityState>({ gender: false })
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  )
-  const [sorting, setSorting] = React.useState<SortingState>([])
-
   const allColumns = React.useMemo(
     () => [sttColumn<TData>(), ...columns],
     [columns]
   )
 
+  // Saved per account; kept out of the URL.
+  const view = useTableViewState({
+    persistKey: "table-users",
+    columnIds: columnIdsOf(allColumns),
+    filterSpecs: [
+      {
+        id: "status",
+        multiple: true,
+        values: statusOptions.map((option) => option.value),
+      },
+      { id: "gender", values: ["male", "female", "other"] },
+      { id: "name", search: true },
+    ],
+    // `gender` is a filter-only column (gender shows under the name cell),
+    // so it starts hidden but stays available to the toolbar filter.
+    defaultVisibility: { gender: false },
+  })
+
   const table = useReactTable({
     data,
     columns: allColumns,
-    state: {
-      sorting,
-      columnVisibility,
-      rowSelection,
-      columnFilters,
-    },
+    ...view,
+    state: { ...view.state, rowSelection },
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -82,6 +87,7 @@ export function UserDataTable<TData, TValue>({
     getFacetedUniqueValues: getFacetedUniqueValues(),
     meta: { roles, userRoles } as Record<string, unknown>,
   })
+  useLastPageClamp(table)
 
   return (
     <div className="space-y-4">

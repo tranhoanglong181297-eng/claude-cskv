@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo } from "react"
-import type { ColumnFiltersState } from "@tanstack/react-table"
 import { useSession } from "next-auth/react"
 
 import { khuPhoField, khuPhoFilter } from "@/components/records/khu-pho"
@@ -230,24 +229,7 @@ const initialVisibility = {
 
 const PERSONAL_DATA_FIELD = "soCccdChuCoSo"
 
-/** Mirror the industry selection in the URL (?loaiNganhAntt=a,b) without
- * re-running the server page, so a reload or shared link keeps it. */
-function syncIndustryToUrl(filters: ColumnFiltersState) {
-  const selected = filters.find((f) => f.id === "loaiNganhAntt")?.value
-  const url = new URL(window.location.href)
-  if (Array.isArray(selected) && selected.length > 0) {
-    url.searchParams.set("loaiNganhAntt", selected.join(","))
-  } else {
-    url.searchParams.delete("loaiNganhAntt")
-  }
-  window.history.replaceState(window.history.state, "", url)
-}
-
-export function CoSoView({
-  initialFilters,
-}: {
-  initialFilters: ColumnFiltersState
-}) {
+export function CoSoView() {
   // The owner's CCCD is personal data: admins only (the API enforces it too).
   const { data: session } = useSession()
   const isAdmin = hasAdminAccess(session?.user)
@@ -291,8 +273,7 @@ export function CoSoView({
       }
       filters={filters}
       search={{ columnId: "tenCoSo", placeholder: "Tìm theo tên cơ sở, khu phố" }}
-      initialFilters={initialFilters}
-      onFiltersChange={syncIndustryToUrl}
+      persistKey="table-co-so-kinh-doanh"
       view={view}
       recordLabel={(record) => record.tenCoSo}
     />

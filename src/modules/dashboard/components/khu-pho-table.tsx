@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+import { usePreferenceStore } from "@/components/preferences/preferences-provider"
 import {
   Card,
   CardContent,
@@ -97,7 +98,10 @@ export function KhuPhoTable({
   selected: KhuPho[]
 }) {
   const { rows, total, types } = comparison
-  const [view, setView] = useState("summary")
+  const store = usePreferenceStore()
+  const [view, setView] = useState(() =>
+    store.get("page-dashboard-tab") === "detail" ? "detail" : "summary"
+  )
   const detail = view === "detail"
   const columns = detail ? detailColumns(types) : SUMMARY
 
@@ -112,7 +116,13 @@ export function KhuPhoTable({
               : "Số hộ và nhân khẩu lấy theo số liệu mới nhất của từng khu phố."}
           </CardDescription>
         </div>
-        <Tabs value={view} onValueChange={setView}>
+        <Tabs
+          value={view}
+          onValueChange={(value) => {
+            setView(value)
+            store.set("page-dashboard-tab", value)
+          }}
+        >
           <TabsList>
             <TabsTrigger value="summary">Tổng hợp</TabsTrigger>
             <TabsTrigger value="detail">Chi tiết</TabsTrigger>

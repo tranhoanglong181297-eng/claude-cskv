@@ -15,16 +15,33 @@ export interface SidebarContextValue {
 
 export const SidebarContext = React.createContext<SidebarContextValue | null>(null)
 
-export function SidebarConfigProvider({ children }: { children: React.ReactNode }) {
-  const [config, setConfig] = React.useState<SidebarConfig>({
-    variant: "inset",
-    collapsible: "offcanvas", 
-    side: "left"
-  })
+export function SidebarConfigProvider({
+  children,
+  initialConfig,
+  onChange,
+}: {
+  children: React.ReactNode
+  initialConfig?: SidebarConfig
+  onChange?: (config: SidebarConfig) => void
+}) {
+  const [config, setConfig] = React.useState<SidebarConfig>(
+    initialConfig ?? {
+      variant: "inset",
+      collapsible: "offcanvas",
+      side: "left",
+    }
+  )
+  // Updates may arrive several times before the next render.
+  const latest = React.useRef(config)
 
-  const updateConfig = React.useCallback((newConfig: Partial<SidebarConfig>) => {
-    setConfig(prev => ({ ...prev, ...newConfig }))
-  }, [])
+  const updateConfig = React.useCallback(
+    (newConfig: Partial<SidebarConfig>) => {
+      latest.current = { ...latest.current, ...newConfig }
+      setConfig(latest.current)
+      onChange?.(latest.current)
+    },
+    [onChange]
+  )
 
   return (
     <SidebarContext.Provider value={{ config, updateConfig }}>

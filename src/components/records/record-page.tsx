@@ -30,6 +30,7 @@ import {
 } from "@/components/data-table/toolbar"
 import { ApiError, getErrorMessage, type ApiResult } from "@/lib/api/client"
 import type { RecordService } from "@/lib/api/record-service"
+import type { FilterSpec } from "@/lib/preferences/table-state"
 import { hasAdminAccess } from "@/lib/auth/permissions"
 
 import { ConfirmDialog } from "./confirm-dialog"
@@ -61,7 +62,10 @@ export interface RecordPageProps<
   toRows: (records: T[]) => TRow[]
   filters: (rows: TRow[]) => SelectFilter[]
   search?: SearchFilter
-  initialFilters?: ColumnFiltersState
+  /** Saves this page's table view per user, e.g. "table-doi-tuong". */
+  persistKey: string
+  /** Filters applied until the user chooses otherwise. */
+  defaultFilters?: ColumnFiltersState
   initialVisibility?: VisibilityState
   initialSorting?: SortingState
   /** Only admins may add / edit. Delete and Excel are always admin only.
@@ -72,8 +76,6 @@ export interface RecordPageProps<
   view?: { columnId: string; title: string }
   /** Extra classes for a table row, e.g. to highlight it. */
   rowClassName?: (record: TRow) => string | undefined
-  /** Called with the new column filters after every change. */
-  onFiltersChange?: (filters: ColumnFiltersState) => void
 }
 
 export function RecordPage<
@@ -94,14 +96,14 @@ export function RecordPage<
   toRows,
   filters,
   search,
-  initialFilters,
+  persistKey,
+  defaultFilters,
   initialVisibility,
   initialSorting,
   adminOnlyWrite,
   recordLabel,
   view,
   rowClassName,
-  onFiltersChange,
 }: RecordPageProps<T, TInput, TRow>) {
   const { data: session } = useSession()
   const isAdmin = hasAdminAccess(session?.user)
@@ -186,6 +188,17 @@ export function RecordPage<
 
   const rows = useMemo(() => toRows(records), [records, toRows])
 
+  const selectFilters = filters(rows)
+  const filterSpecs: FilterSpec[] = [
+    ...selectFilters.map((filter) => ({
+      id: filter.columnId,
+      multiple: Boolean(filter.multiple),
+      values: filter.options.map((option) => option.value),
+      param: filter.param,
+    })),
+    ...(search ? [{ id: search.columnId, search: true }] : []),
+  ]
+
   const tableColumns = useMemo<ColumnDef<TRow>[]>(() => {
     const base = !view
       ? columns
@@ -262,18 +275,20 @@ export function RecordPage<
               </p>
             ) : (
               <DataTable
+                // Without data, saved values cannot be checked.
+                persistKey={loadError ? undefined : persistKey}
+                filterSpecs={filterSpecs}
+                defaultFilters={defaultFilters}
                 data={rows}
                 columns={tableColumns}
                 pageResetKey={pageResetKey}
                 rowClassName={rowClassName}
-                onFiltersChange={onFiltersChange}
-                initialFilters={initialFilters}
                 initialVisibility={initialVisibility}
                 initialSorting={initialSorting}
                 toolbar={(table) => (
                   <DataTableToolbar
                     table={table}
-                    filters={filters(rows)}
+                    filters={selectFilters}
                     search={search}
                     actions={
                       <>

@@ -23,7 +23,12 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="vi" className={`${inter.variable} antialiased`}>
+    <html
+      lang="vi"
+      className={`${inter.variable} antialiased`}
+      // The saved light/dark class is added before React starts.
+      suppressHydrationWarning
+    >
       <body className={inter.className}>
         <ThemeProvider defaultTheme="system" storageKey="claude-cskv-theme">
           <TooltipProvider>

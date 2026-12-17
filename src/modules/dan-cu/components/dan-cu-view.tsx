@@ -1,7 +1,5 @@
 "use client"
 
-import type { ColumnFiltersState } from "@tanstack/react-table"
-
 import { khuPhoField, khuPhoFilter } from "@/components/records/khu-pho"
 import { RecordPage } from "@/components/records/record-page"
 import type { FormField } from "@/components/records/record-form-dialog"
@@ -69,6 +67,7 @@ function filters(rows: DanCuRow[]) {
     khuPhoFilter,
     {
       columnId: "ngayCapNhat",
+      param: "ngay",
       allLabel: "Tất cả ngày",
       options: [
         { value: LATEST_PERIOD, label: "Số liệu mới nhất" },
@@ -81,11 +80,10 @@ function filters(rows: DanCuRow[]) {
   ]
 }
 
-export function DanCuView({
-  initialFilters,
-}: {
-  initialFilters: ColumnFiltersState
-}) {
+// The newest figures until the user picks a date (?ngay=tat-ca shows every one).
+const defaultFilters = [{ id: "ngayCapNhat", value: LATEST_PERIOD }]
+
+export function DanCuView() {
   return (
     <RecordPage<DanCu, DanCuInput, DanCuRow>
       title="Dân cư"
@@ -99,7 +97,8 @@ export function DanCuView({
       columns={danCuColumns}
       toRows={toRows}
       filters={filters}
-      initialFilters={initialFilters}
+      persistKey="table-dan-cu"
+      defaultFilters={defaultFilters}
       view={view}
       initialSorting={[
         { id: "ngayCapNhat", desc: true },

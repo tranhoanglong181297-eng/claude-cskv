@@ -3,9 +3,6 @@
 import * as React from "react"
 import {
   type ColumnDef,
-  type ColumnFiltersState,
-  type SortingState,
-  type VisibilityState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
@@ -24,6 +21,11 @@ import {
 } from "@/components/ui/table"
 
 import { sttColumn } from "@/components/data-table/stt-column"
+import {
+  columnIdsOf,
+  useLastPageClamp,
+  useTableViewState,
+} from "@/hooks/use-table-view-state"
 import { RoleDataTablePagination } from "./role-data-table-pagination"
 import { RoleDataTableToolbar } from "./role-data-table-toolbar"
 import type { UserRole } from "../services/types/user-types"
@@ -42,38 +44,31 @@ export function RoleDataTable<TData, TValue>({
   onAddRole,
 }: RoleDataTableProps<TData, TValue>) {
   const [rowSelection, setRowSelection] = React.useState({})
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({})
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  )
-  const [sorting, setSorting] = React.useState<SortingState>([])
-
   const allColumns = React.useMemo(
     () => [sttColumn<TData>(), ...columns],
     [columns]
   )
 
+  const view = useTableViewState({
+    persistKey: "table-roles",
+    columnIds: columnIdsOf(allColumns),
+    filterSpecs: [{ id: "name", search: true }],
+  })
+
   const table = useReactTable({
     data,
     columns: allColumns,
-    state: {
-      sorting,
-      columnVisibility,
-      rowSelection,
-      columnFilters,
-    },
+    ...view,
+    state: { ...view.state, rowSelection },
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     meta: { userRoles } as Record<string, unknown>,
   })
+  useLastPageClamp(table)
 
   return (
     <div className="flex flex-col gap-4">

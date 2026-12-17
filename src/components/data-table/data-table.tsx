@@ -25,19 +25,26 @@ import {
 } from "@/components/ui/table"
 
 import { sttColumn } from "@/components/data-table/stt-column"
+import {
+  columnIdsOf,
+  useLastPageClamp,
+  useTableViewState,
+} from "@/hooks/use-table-view-state"
+import type { FilterSpec } from "@/lib/preferences/table-state"
 import { DataTablePagination } from "./pagination"
 
 interface DataTableProps<TData> {
   columns: ColumnDef<TData>[]
   data: TData[]
-  initialFilters?: ColumnFiltersState
+  /** Save the table's view under this key, per user. */
+  persistKey?: string
+  filterSpecs?: FilterSpec[]
+  defaultFilters?: ColumnFiltersState
   initialVisibility?: VisibilityState
   initialSorting?: SortingState
   toolbar?: (table: TanstackTable<TData>) => React.ReactNode
   /** Change it to go back to page 1; new data alone keeps the current page. */
   pageResetKey?: number
-  /** Called with the new column filters after every change (e.g. URL sync). */
-  onFiltersChange?: (filters: ColumnFiltersState) => void
   /** Extra classes for a body row, from its data. */
   rowClassName?: (data: TData) => string | undefined
 }
@@ -45,60 +52,49 @@ interface DataTableProps<TData> {
 export function DataTable<TData>({
   columns,
   data,
-  initialFilters = [],
-  initialVisibility = {},
-  initialSorting = [],
+  persistKey,
+  filterSpecs = [],
+  defaultFilters,
+  initialVisibility,
+  initialSorting,
   toolbar,
   pageResetKey,
-  onFiltersChange,
   rowClassName,
 }: DataTableProps<TData>) {
-  const [columnFilters, setColumnFilters] =
-    React.useState<ColumnFiltersState>(initialFilters)
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>(initialVisibility)
-  const [sorting, setSorting] = React.useState<SortingState>(initialSorting)
-
   const allColumns = React.useMemo(
     () => [sttColumn<TData>(), ...columns],
     [columns]
   )
 
+  const view = useTableViewState({
+    persistKey,
+    columnIds: columnIdsOf(allColumns),
+    filterSpecs,
+    defaultFilters,
+    defaultSorting: initialSorting,
+    defaultVisibility: initialVisibility,
+    syncUrl: true,
+  })
+
   const table = useReactTable({
     data,
     columns: allColumns,
-    state: { sorting, columnVisibility, columnFilters },
-    // Keep the page when records are reloaded, but not when the user
-    // changes the filters or sorting.
-    autoResetPageIndex: false,
-    onSortingChange: (updater) => {
-      setSorting(updater)
-      table.setPageIndex(0)
-    },
-    onColumnFiltersChange: (updater) => {
-      const next =
-        typeof updater === "function" ? updater(columnFilters) : updater
-      setColumnFilters(next)
-      onFiltersChange?.(next)
-      table.setPageIndex(0)
-    },
-    onColumnVisibilityChange: setColumnVisibility,
+    ...view,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
   })
 
+  const resetKey = React.useRef(pageResetKey)
   React.useEffect(() => {
+    // Not on mount: that would throw away the restored page.
+    if (resetKey.current === pageResetKey) return
+    resetKey.current = pageResetKey
     table.setPageIndex(0)
   }, [table, pageResetKey])
 
-  // An edited record can drop out of the filters and empty the last page.
-  const { pageIndex } = table.getState().pagination
-  const lastPage = Math.max(table.getPageCount() - 1, 0)
-  React.useEffect(() => {
-    if (pageIndex > lastPage) table.setPageIndex(lastPage)
-  }, [table, pageIndex, lastPage])
+  useLastPageClamp(table)
 
   return (
     <div className="space-y-4">

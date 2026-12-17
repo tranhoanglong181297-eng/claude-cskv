@@ -26,6 +26,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { flushPreferences } from "@/components/preferences/preferences-provider"
 
 export function NavUser({
   user,
@@ -40,6 +41,7 @@ export function NavUser({
   const fallback = getUserFallback(user.name, user.email)
 
   async function handleLogout() {
+    await flushPreferences()
     try {
       await signOutUser()
     } catch (e) {

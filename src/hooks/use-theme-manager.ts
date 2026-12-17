@@ -175,9 +175,9 @@ export function useThemeManager() {
     []
   )
 
-  const applyRadius = (radius: string) => {
+  const applyRadius = React.useCallback((radius: string) => {
     document.documentElement.style.setProperty("--radius", radius)
-  }
+  }, [])
 
   const handleColorChange = (cssVar: string, value: string) => {
     document.documentElement.style.setProperty(cssVar, value)

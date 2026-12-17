@@ -1,7 +1,5 @@
 "use client"
 
-import type { ColumnFiltersState } from "@tanstack/react-table"
-
 import { khuPhoField, khuPhoFilter } from "@/components/records/khu-pho"
 import { RecordPage } from "@/components/records/record-page"
 import type { FormField } from "@/components/records/record-form-dialog"
@@ -124,11 +122,7 @@ const toRows = (records: DoiTuong[]) => records
 
 const view = { columnId: "hoTen", title: "Thông tin đối tượng" }
 
-export function DoiTuongView({
-  initialFilters,
-}: {
-  initialFilters: ColumnFiltersState
-}) {
+export function DoiTuongView() {
   return (
     <RecordPage
       title="Đối tượng"
@@ -144,7 +138,7 @@ export function DoiTuongView({
       toRows={toRows}
       filters={filters}
       search={{ columnId: "hoTen", placeholder: "Tìm theo tên, khu phố" }}
-      initialFilters={initialFilters}
+      persistKey="table-doi-tuong"
       adminOnlyWrite
       view={view}
       recordLabel={(record) => record.hoTen}

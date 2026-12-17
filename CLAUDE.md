@@ -141,6 +141,13 @@ Dữ liệu địa bàn: **doi-tuong** (xem: mọi tài khoản đăng nhập; t
 - Mọi bản ghi nghiệp vụ có trường `khuPho` (bắt buộc, kiểm tra cả ở server bằng `khuPhoSchema`). Repository bọc `withKhuPho`: bản ghi cũ thiếu trường được đọc là An Lộc.
 - Module mới: dùng `khuPhoField`, `khuPhoFilter`, `khuPhoColumn` (`src/components/records/khu-pho.tsx`); nhập/xuất Excel khai báo `SheetSpec` (`src/lib/excel/`).
 
+### Trạng thái hiển thị theo tài khoản
+
+- Bộ lọc, từ khóa, sắp xếp, phân trang, cột ẩn/hiện, tab, sidebar, giao diện được lưu theo `uid` (collection `user_preferences`, API `/api/preferences`). `localStorage` chỉ giữ thay đổi chưa gửi được.
+- Layout `(private)` đọc ở server nên trang hiển thị đúng ngay từ đầu. Đăng xuất không xóa; chỉ "Xóa bộ lọc" mới đặt lại bộ lọc.
+- Bảng mới: truyền `persistKey` cho `RecordPage`/`DataTable`, hoặc dùng `useTableViewState`. Lựa chọn khác dùng `usePreferenceStore()`; luôn kiểm tra giá trị đã lưu trước khi dùng.
+- Tham số URL (tên trùng id cột, `tat-ca` = không lọc) thay bộ lọc đã lưu cho lần xem đó. Từ khóa tìm kiếm không đưa lên URL.
+
 ### Route groups & auth
 
 - Có **2 route group**: `(auth)` (public, không sidebar), `(private)` (yêu cầu đăng nhập, có sidebar).

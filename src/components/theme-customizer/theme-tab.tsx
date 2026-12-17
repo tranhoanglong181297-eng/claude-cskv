@@ -33,6 +33,9 @@ interface ThemeTabProps {
   setSelectedRadius: (radius: string) => void
   setImportedTheme: (theme: ImportedTheme | null) => void
   onImportClick: () => void
+  /** Brand colors changed by hand, by CSS variable. */
+  colors: Record<string, string>
+  onColorChange: (cssVar: string, color: string) => void
 }
 
 export function ThemeTab({
@@ -42,6 +45,8 @@ export function ThemeTab({
   setSelectedRadius,
   setImportedTheme,
   onImportClick,
+  colors,
+  onColorChange,
 }: ThemeTabProps) {
   const {
     isDarkMode,
@@ -241,8 +246,15 @@ export function ThemeTab({
                 <ColorPicker
                   label={color.name}
                   cssVar={color.cssVar}
-                  value={brandColorsValues[color.cssVar] || ""}
-                  onChange={handleColorChange}
+                  value={
+                    colors[color.cssVar] ||
+                    brandColorsValues[color.cssVar] ||
+                    ""
+                  }
+                  onChange={(cssVar, value) => {
+                    handleColorChange(cssVar, value)
+                    onColorChange(cssVar, value)
+                  }}
                 />
               </div>
             ))}

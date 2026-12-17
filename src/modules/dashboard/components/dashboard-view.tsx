@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useSearchParams } from "next/navigation"
 
 import { Badge } from "@/components/ui/badge"
 import { MultiSelect } from "@/components/ui/multi-select"
@@ -10,10 +11,13 @@ import {
   WHOLE_WARD_LABEL,
   isKhuPho,
   khuPhoLabel,
+  parseKhuPhoList,
   type KhuPho,
 } from "@/config/khu-pho"
 import { siteConfig } from "@/config/site"
 import { api, getErrorMessage, type ApiResult } from "@/lib/api/client"
+import { ALL_PARAM } from "@/lib/preferences/table-state"
+import { usePreferenceStore } from "@/components/preferences/preferences-provider"
 
 import type { DashboardData } from "../services/dashboard-stats"
 import { CoSoBlocks, DoiTuongBlocks } from "./category-blocks"
@@ -31,7 +35,26 @@ function scopeName(khuPho: KhuPho[]) {
 }
 
 export function DashboardView() {
-  const [khuPho, setKhuPho] = useState<KhuPho[]>([])
+  const store = usePreferenceStore()
+  const searchParams = useSearchParams()
+  const [khuPho, setKhuPho] = useState<KhuPho[]>(() => {
+    // ?khuPho= overrides the saved choice for this visit only.
+    const param = searchParams.get("khuPho")
+    if (param === ALL_PARAM) return []
+    const fromUrl = parseKhuPhoList(param ?? undefined).selected
+    if (fromUrl.length) return fromUrl
+    const saved = store.get("page-dashboard-khu-pho")
+    return Array.isArray(saved) ? saved.filter(isKhuPho) : []
+  })
+  // Keep the address bar in step with the selection.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (khuPho.length) url.searchParams.set("khuPho", khuPho.join(","))
+    else if (url.searchParams.get("khuPho") !== ALL_PARAM) {
+      url.searchParams.delete("khuPho")
+    }
+    window.history.replaceState(window.history.state, "", url)
+  }, [khuPho])
   const query = khuPho.length ? `?khuPho=${khuPho.join(",")}` : ""
   const [loaded, setLoaded] = useState<{
     query: string
@@ -78,8 +101,10 @@ export function DashboardView() {
           options={KHU_PHO}
           value={khuPho}
           onChange={(value) => {
+            const selected = value.filter(isKhuPho)
             setError(null)
-            setKhuPho(value.filter(isKhuPho))
+            setKhuPho(selected)
+            store.set("page-dashboard-khu-pho", selected)
           }}
           emptyLabel={WHOLE_WARD_LABEL}
           noun="khu phố"

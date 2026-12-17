@@ -43,6 +43,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Saved filters and display settings, one document per account.
+    match /user_preferences/{uid} {
+      allow read, write: if false;
+    }
+
     match /audit_logs/{logId} {
       allow read, write: if false;
     }

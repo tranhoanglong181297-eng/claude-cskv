@@ -13,6 +13,13 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useThemeManager } from "@/hooks/use-theme-manager"
 import { useSidebarConfig } from "@/contexts/sidebar-context"
+import { usePreferenceStore } from "@/components/preferences/preferences-provider"
+import {
+  DEFAULT_CUSTOMIZER,
+  DEFAULT_SIDEBAR_CONFIG,
+  restoreCustomizer,
+  type CustomizerState,
+} from "@/lib/preferences/ui-state"
 import { ThemeTab } from "./theme-tab"
 import { LayoutTab } from "./layout-tab"
 import { ImportModal } from "./import-modal"
@@ -37,41 +44,33 @@ export function ThemeCustomizer({ open, onOpenChange }: ThemeCustomizerProps) {
     useSidebarConfig()
 
   const [activeTab, setActiveTab] = React.useState("theme")
-  const [selectedTheme, setSelectedTheme] = React.useState("default")
-  const [selectedRadius, setSelectedRadius] = React.useState("0.5rem")
   const [importModalOpen, setImportModalOpen] = React.useState(false)
-  const [importedTheme, setImportedTheme] =
-    React.useState<ImportedTheme | null>(null)
+  const store = usePreferenceStore()
+  const [saved, setSaved] = React.useState(() =>
+    restoreCustomizer(store.get("ui-customizer"))
+  )
+  const latest = React.useRef(saved)
+  const update = React.useCallback(
+    (fields: Partial<CustomizerState>) => {
+      latest.current = { ...latest.current, ...fields }
+      setSaved(latest.current)
+      store.set("ui-customizer", latest.current)
+    },
+    [store]
+  )
 
   const handleReset = () => {
     // Complete reset to application defaults
-
-    // 1. Reset all state variables to initial values
-    setSelectedTheme("default")
-    setSelectedRadius("0.5rem")
-    setImportedTheme(null) // Clear imported theme
-    setBrandColorsValues({}) // Clear brand colors state
-
-    // 2. Completely remove all custom CSS variables
+    setBrandColorsValues({})
     resetTheme()
-
-    // 3. Reset the radius to default
     applyRadius("0.5rem")
-
-    // 4. Reset sidebar to defaults
-    updateSidebarConfig({
-      variant: "inset",
-      collapsible: "offcanvas",
-      side: "left",
-    })
+    update(DEFAULT_CUSTOMIZER)
+    updateSidebarConfig(DEFAULT_SIDEBAR_CONFIG)
   }
 
   const handleImport = (themeData: ImportedTheme) => {
-    setImportedTheme(themeData)
     // Clear other selections to indicate custom import is active
-    setSelectedTheme("")
-
-    // Apply the imported theme
+    update({ imported: themeData, theme: "", colors: {} })
     applyImportedTheme(themeData, isDarkMode)
   }
 
@@ -79,14 +78,28 @@ export function ThemeCustomizer({ open, onOpenChange }: ThemeCustomizerProps) {
     setImportModalOpen(true)
   }
 
-  // Re-apply themes when theme mode changes
-  React.useEffect(() => {
-    if (importedTheme) {
-      applyImportedTheme(importedTheme, isDarkMode)
+  // Apply the saved look on load, and again when light/dark mode changes.
+  const { theme: selectedTheme, imported, radius } = saved
+  React.useLayoutEffect(() => {
+    if (imported) {
+      applyImportedTheme(imported, isDarkMode)
     } else if (selectedTheme) {
       applyTheme(selectedTheme, isDarkMode)
     }
-  }, [isDarkMode, importedTheme, selectedTheme, applyImportedTheme, applyTheme])
+    // Applying a preset clears every variable, so these come after it.
+    if (radius) applyRadius(radius)
+    for (const [name, color] of Object.entries(latest.current.colors)) {
+      document.documentElement.style.setProperty(name, color)
+    }
+  }, [
+    isDarkMode,
+    imported,
+    selectedTheme,
+    radius,
+    applyImportedTheme,
+    applyTheme,
+    applyRadius,
+  ])
 
   return (
     <>
@@ -163,10 +176,16 @@ export function ThemeCustomizer({ open, onOpenChange }: ThemeCustomizerProps) {
               <TabsContent value="theme" className="flex-1 mt-0">
                 <ThemeTab
                   selectedTheme={selectedTheme}
-                  setSelectedTheme={setSelectedTheme}
-                  selectedRadius={selectedRadius}
-                  setSelectedRadius={setSelectedRadius}
-                  setImportedTheme={setImportedTheme}
+                  setSelectedTheme={(theme) => update({ theme, colors: {} })}
+                  selectedRadius={radius ?? "0.5rem"}
+                  setSelectedRadius={(radius) => update({ radius })}
+                  setImportedTheme={(imported) => update({ imported })}
+                  colors={saved.colors}
+                  onColorChange={(name, color) =>
+                    update({
+                      colors: { ...latest.current.colors, [name]: color },
+                    })
+                  }
                   onImportClick={handleImportClick}
                 />
               </TabsContent>

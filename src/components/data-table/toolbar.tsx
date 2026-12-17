@@ -31,6 +31,8 @@ export type SelectFilter = {
   options: readonly FilterOption[]
   /** Pick several values; the column's filterFn then receives a list. */
   multiple?: { noun: string; maxNames?: number }
+  /** Query parameter name, if it differs from the column id. */
+  param?: string
 }
 
 export type SearchFilter = { columnId: string; placeholder: string }

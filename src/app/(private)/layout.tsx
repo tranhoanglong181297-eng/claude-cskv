@@ -1,74 +1,48 @@
-"use client";
+import { auth } from "@/auth"
+import { PrivateShell } from "@/components/layouts/private-shell"
+import { PreferencesProvider } from "@/components/preferences/preferences-provider"
+import { SavedSidebarConfig } from "@/components/preferences/saved-sidebar-config"
+import { ThemeScript, ThemeSync } from "@/components/preferences/theme-sync"
+import { getPreferences } from "@/lib/preferences/preference-repository"
+import type { Preferences } from "@/lib/preferences/types"
 
-import React from "react";
-import { AppSidebar } from "@/components/app-sidebar";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { ThemeCustomizer } from "@/components/theme-customizer";
-import { useSidebarConfig } from "@/hooks/use-sidebar-config";
-
-export default function DashboardLayout({
+/**
+ * The saved view state is read here, on the server, so that the first render of
+ * every page already shows it (no flash of default values).
+ */
+export default async function PrivateLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: React.ReactNode
 }) {
-  const [themeCustomizerOpen, setThemeCustomizerOpen] = React.useState(false);
-  const { config } = useSidebarConfig();
+  const session = await auth()
+  const uid = session?.user?.id ?? ""
+
+  let preferences: Preferences = {}
+  let loaded = false
+  if (uid) {
+    try {
+      preferences = await getPreferences(uid)
+      loaded = true
+    } catch (error) {
+      // The pages still work, with default values and without saving.
+      console.error("[preferences] Failed to load:", error)
+    }
+  }
 
   return (
-    <SidebarProvider
-      style={{
-        "--sidebar-width": "16rem",
-        "--sidebar-width-icon": "3rem",
-        "--header-height": "calc(var(--spacing) * 14)",
-      } as React.CSSProperties}
-      className={config.collapsible === "none" ? "sidebar-none-mode" : ""}
+    // The key drops one account's state if another signs in on this tab.
+    <PreferencesProvider
+      key={uid}
+      uid={uid}
+      initial={preferences}
+      loaded={loaded}
     >
-      {config.side === "left" ? (
-        <>
-          <AppSidebar
-            variant={config.variant}
-            collapsible={config.collapsible}
-            side={config.side}
-          />
-          <SidebarInset>
-            <SiteHeader onThemeCustomizerOpen={() => setThemeCustomizerOpen(true)} />
-            <div className="flex flex-1 flex-col">
-              <div className="@container/main flex flex-1 flex-col gap-2">
-                <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-                  {children}
-                </div>
-              </div>
-            </div>
-            <SiteFooter />
-          </SidebarInset>
-        </>
-      ) : (
-        <>
-          <SidebarInset>
-            <SiteHeader onThemeCustomizerOpen={() => setThemeCustomizerOpen(true)} />
-            <div className="flex flex-1 flex-col">
-              <div className="@container/main flex flex-1 flex-col gap-2">
-                <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-                  {children}
-                </div>
-              </div>
-            </div>
-            <SiteFooter />
-          </SidebarInset>
-          <AppSidebar
-            variant={config.variant}
-            collapsible={config.collapsible}
-            side={config.side}
-          />
-        </>
-      )}
-
-      <ThemeCustomizer
-        open={themeCustomizerOpen}
-        onOpenChange={setThemeCustomizerOpen}
-      />
-    </SidebarProvider>
-  );
+      <ThemeScript uid={uid} preferences={preferences} />
+      <ThemeSync />
+      <SavedSidebarConfig>
+        <PrivateShell>{children}</PrivateShell>
+      </SavedSidebarConfig>
+    </PreferencesProvider>
+  )
 }

@@ -1,8 +1,10 @@
 "use client"
 
+import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
+import { useTheme } from "@/hooks/use-theme"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -37,9 +39,19 @@ export default function AppearanceSettings() {
     },
   })
 
+  const { theme, setTheme } = useTheme()
+
+  // Read after mount: the server does not know the browser's color scheme.
+  useEffect(() => {
+    const dark =
+      theme === "dark" ||
+      (theme === "system" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches)
+    form.setValue("theme", dark ? "dark" : "light")
+  }, [theme, form])
+
   function onSubmit(data: AppearanceFormValues) {
-    console.log("Form submitted:", data)
-    // Here you would typically save the data
+    setTheme(data.theme)
   }
 
   return (
@@ -63,7 +75,7 @@ export default function AppearanceSettings() {
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                       className="flex gap-4"
                     >
                       <FormItem>

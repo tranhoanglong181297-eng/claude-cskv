@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
+import { usePreferenceStore } from "@/components/preferences/preferences-provider"
 import { RecordDetailDialog } from "@/components/records/record-detail-dialog"
 import { AssignRolesDialog } from "@/modules/users/components/assign-roles-dialog"
 import { getRoleColumns } from "@/modules/users/components/role-columns"
@@ -45,6 +46,10 @@ import type {
 } from "@/modules/users/services/types/user-types"
 
 export default function UsersPage() {
+  const store = usePreferenceStore()
+  const [tab, setTab] = useState(() =>
+    store.get("page-admin-users-tab") === "roles" ? "roles" : "users"
+  )
   const [users, setUsers] = useState<User[]>([])
   const [roles, setRoles] = useState<Role[]>([])
   const [userRoles, setUserRoles] = useState<
@@ -257,7 +262,14 @@ export default function UsersPage() {
       </div>
 
       <div className="px-4 md:px-6">
-        <Tabs defaultValue="users" className="space-y-4">
+        <Tabs
+          value={tab}
+          onValueChange={(value) => {
+            setTab(value)
+            store.set("page-admin-users-tab", value)
+          }}
+          className="space-y-4"
+        >
           <TabsList>
             <TabsTrigger value="users" className="cursor-pointer">
               <Users className="mr-2 size-4" />
