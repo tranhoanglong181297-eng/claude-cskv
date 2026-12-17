@@ -17,6 +17,7 @@ import {
   HINH_ANH_SIZE_ERROR,
   HINH_ANH_TYPE_ERROR,
 } from "@/lib/image-input"
+import { UNCLASSIFIED, nganhTypes, typeOptions } from "@/lib/record-types"
 
 import { coSoService } from "../services/co-so-services"
 import {
@@ -177,17 +178,20 @@ const fields: FormField[] = [
   },
 ]
 
-const filters = () => [
+const filters = (rows: CoSo[]) => [
   khuPhoFilter,
   {
     columnId: "loaiHinh",
     allLabel: "Tất cả loại hình",
-    options: LOAI_HINH_CO_SO,
+    options: typeOptions(
+      LOAI_HINH_CO_SO,
+      rows.map((r) => r.loaiHinh)
+    ).filter((o) => o.value !== UNCLASSIFIED),
   },
   {
     columnId: "loaiNganhAntt",
     allLabel: "Tất cả loại ngành nghề",
-    options: LOAI_NGANH_ANTT,
+    options: typeOptions(LOAI_NGANH_ANTT, rows.flatMap(nganhTypes)),
     multiple: { noun: "ngành nghề", maxNames: 1 },
   },
   {

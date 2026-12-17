@@ -11,6 +11,7 @@ import {
   HINH_ANH_SIZE_ERROR,
   HINH_ANH_TYPE_ERROR,
 } from "@/lib/image-input"
+import { doiTuongType, typeOptions } from "@/lib/record-types"
 
 import { doiTuongService } from "../services/doi-tuong-services"
 import {
@@ -105,12 +106,12 @@ const fields: FormField[] = [
   { name: "ghiChu", label: "Ghi chú", type: "textarea", wide: true },
 ]
 
-const filters = () => [
+const filters = (rows: DoiTuong[]) => [
   khuPhoFilter,
   {
     columnId: "loai",
     allLabel: "Tất cả loại đối tượng",
-    options: LOAI_DOI_TUONG,
+    options: typeOptions(LOAI_DOI_TUONG, rows.map(doiTuongType)),
   },
   {
     columnId: "tinhTrang",

@@ -25,6 +25,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
+import { formatNumber } from "@/lib/format"
 import { LOAI_NGANH_ANTT } from "@/modules/co-so-kinh-doanh/services/types/co-so-types"
 import { LOAI_DOI_TUONG } from "@/modules/doi-tuong/services/types/doi-tuong-types"
 
@@ -96,7 +97,11 @@ export function DashboardCharts({ stats }: { stats: DashboardStats }) {
           <BarChart data={byLoai} margin={{ top: 20 }}>
             <CartesianGrid vertical={false} />
             <XAxis dataKey="label" tickLine={false} interval={0} />
-            <YAxis allowDecimals={false} width={30} />
+            <YAxis
+              allowDecimals={false}
+              width={48}
+              tickFormatter={formatNumber}
+            />
             <ChartTooltip
               content={<ChartTooltipContent nameKey="loai" hideLabel />}
             />
@@ -107,6 +112,7 @@ export function DashboardCharts({ stats }: { stats: DashboardStats }) {
               <LabelList
                 dataKey="count"
                 position="top"
+                formatter={(value) => formatNumber(Number(value))}
                 className="fill-foreground"
               />
             </Bar>
@@ -156,7 +162,7 @@ export function DashboardCharts({ stats }: { stats: DashboardStats }) {
                 <span className="flex-1 text-muted-foreground">
                   {LOAI_NGANH_ANTT[index].label}
                 </span>
-                <span className="font-medium tabular-nums">{item.count}</span>
+                <span className="font-medium tabular-nums">{formatNumber(item.count)}</span>
               </li>
             ))}
           </ul>

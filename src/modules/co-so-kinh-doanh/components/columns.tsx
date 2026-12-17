@@ -8,6 +8,7 @@ import { khuPhoColumn } from "@/components/records/khu-pho"
 import { updatedAtColumn } from "@/components/records/updated-at"
 import { matchesKhuPho } from "@/config/khu-pho"
 import { formatDate, labelOf } from "@/lib/format"
+import { nganhTypes } from "@/lib/record-types"
 
 import {
   LOAI_HINH_CO_SO,
@@ -83,7 +84,7 @@ export const coSoColumns: ColumnDef<CoSo>[] = [
   },
   {
     id: "loaiNganhAntt",
-    accessorFn: (r) => r.loaiNganhAntt ?? [],
+    accessorFn: nganhTypes,
     meta: { label: "Loại ngành nghề ANTT" },
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Loại ngành nghề ANTT" />

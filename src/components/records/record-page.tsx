@@ -280,12 +280,18 @@ export function RecordPage<
                         {isAdmin ? (
                           <RecordExcelActions
                             apiUrl={excelUrl}
+                            // Only the form's own types have a file of
+                            // their own, not e.g. "unclassified".
                             section={
-                              excelSectionColumn
-                                ? (table
-                                    .getColumn(excelSectionColumn)
-                                    ?.getFilterValue() as string | undefined)
-                                : undefined
+                              fields
+                                .find((f) => f.name === excelSectionColumn)
+                                ?.options?.find(
+                                  (option) =>
+                                    option.value ===
+                                    table
+                                      .getColumn(excelSectionColumn!)
+                                      ?.getFilterValue()
+                                )?.value
                             }
                             getIds={() =>
                               table

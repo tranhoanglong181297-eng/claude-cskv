@@ -9,6 +9,7 @@ import { khuPhoColumn } from "@/components/records/khu-pho"
 import { updatedAtColumn } from "@/components/records/updated-at"
 import { matchesKhuPho } from "@/config/khu-pho"
 import { labelOf } from "@/lib/format"
+import { doiTuongType, typeOptions } from "@/lib/record-types"
 
 import {
   GIOI_TINH,
@@ -60,8 +61,14 @@ export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
   column("soCccd", "Số CCCD"),
   {
     ...column("loai", "Loại đối tượng", (r) => (
-      <Badge variant="outline">{labelOf(LOAI_DOI_TUONG, r.loai)}</Badge>
+      <Badge variant="outline">
+        {labelOf(typeOptions(LOAI_DOI_TUONG, [r.loai]), doiTuongType(r))}
+      </Badge>
     )),
+    // A record without a type is filtered as "unclassified".
+    accessorKey: undefined,
+    id: "loai",
+    accessorFn: doiTuongType,
     filterFn: "equalsString",
   },
   {

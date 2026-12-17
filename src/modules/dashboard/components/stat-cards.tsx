@@ -6,16 +6,14 @@ import { House, ShieldAlert, Store, Users, type LucideIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { KHU_PHO, type KhuPho } from "@/config/khu-pho"
+import { formatNumber } from "@/lib/format"
 import {
   LOAI_DOI_TUONG,
   TINH_TRANG_DOI_TUONG,
 } from "@/modules/doi-tuong/services/types/doi-tuong-types"
 
 import type { DashboardStats } from "../services/dashboard-stats"
-
-const number = new Intl.NumberFormat("vi-VN")
-
-const DOI_TUONG_HREF = "/doi-tuong"
+import { DOI_TUONG_HREF, listHref } from "./links"
 
 function StatCard({
   title,
@@ -42,7 +40,7 @@ function StatCard({
             >
               {title}
             </Link>
-            <p className="mt-1 text-3xl font-bold">{number.format(value)}</p>
+            <p className="mt-1 text-3xl font-bold">{formatNumber(value)}</p>
           </div>
           <div className="rounded-lg bg-secondary p-3">
             <Icon className="size-6" />
@@ -78,13 +76,8 @@ export function StatCards({
   khuPho: KhuPho[]
 }) {
   const { doiTuong, coSoAntt, danCu } = stats
-  const href = (path: string, params: Record<string, string> = {}) => {
-    const query = new URLSearchParams({
-      ...(khuPho.length ? { khuPho: khuPho.join(",") } : {}),
-      ...params,
-    }).toString()
-    return query ? `${path}?${query}` : path
-  }
+  const href = (path: string, params: Record<string, string> = {}) =>
+    listHref(path, khuPho, params)
 
   return (
     <div className="grid gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
@@ -103,7 +96,7 @@ export function StatCards({
               >
                 <Badge variant="outline" className={option.className}>
                   {option.label}:{" "}
-                  {number.format(doiTuong.byTinhTrang[option.value])}
+                  {formatNumber(doiTuong.byTinhTrang[option.value])}
                 </Badge>
               </Link>
             </li>
@@ -118,7 +111,7 @@ export function StatCards({
               >
                 <span>{loai.label}</span>
                 <span className="font-medium text-foreground">
-                  {number.format(doiTuong.byLoai[loai.value])}
+                  {formatNumber(doiTuong.byLoai[loai.value])}
                 </span>
               </Link>
             </li>
@@ -150,8 +143,8 @@ export function StatCards({
         href={href("/dan-cu", { ngay: "moi-nhat" })}
         icon={Users}
       >
-        Thường trú {number.format(danCu.soThuongTru)} · Tạm trú{" "}
-        {number.format(danCu.soTamTru)}
+        Thường trú {formatNumber(danCu.soThuongTru)} · Tạm trú{" "}
+        {formatNumber(danCu.soTamTru)}
       </StatCard>
     </div>
   )

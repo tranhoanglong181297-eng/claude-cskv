@@ -2,7 +2,6 @@ import { KHU_PHO } from "@/config/khu-pho"
 import { toColumnFilters, type SearchParams } from "@/lib/search-params"
 import { DoiTuongView } from "@/modules/doi-tuong/components/doi-tuong-view"
 import {
-  LOAI_DOI_TUONG,
   TINH_TRANG_DOI_TUONG,
 } from "@/modules/doi-tuong/services/types/doi-tuong-types"
 
@@ -15,7 +14,7 @@ export default async function DoiTuongPage({
 }) {
   const filters = toColumnFilters(await searchParams, {
     khuPho: KHU_PHO,
-    loai: LOAI_DOI_TUONG,
+    loai: null,
     tinhTrang: TINH_TRANG_DOI_TUONG,
   })
 

@@ -16,6 +16,7 @@ import { siteConfig } from "@/config/site"
 import { api, getErrorMessage, type ApiResult } from "@/lib/api/client"
 
 import type { DashboardData } from "../services/dashboard-stats"
+import { CoSoBlocks, DoiTuongBlocks } from "./category-blocks"
 import { DashboardCharts } from "./dashboard-charts"
 import { KhuPhoTable } from "./khu-pho-table"
 import { StatCards } from "./stat-cards"
@@ -93,6 +94,16 @@ export function DashboardView() {
           <>
             <StatCards stats={result.data.stats} khuPho={khuPho} />
             <DashboardCharts stats={result.data.stats} />
+            <DoiTuongBlocks
+              stats={result.data.stats}
+              asOf={result.data.asOf}
+              khuPho={khuPho}
+            />
+            <CoSoBlocks
+              stats={result.data.stats}
+              asOf={result.data.asOf}
+              khuPho={khuPho}
+            />
             <KhuPhoTable
               comparison={result.data.comparison}
               selected={khuPho}

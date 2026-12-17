@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+
 import {
   Card,
   CardContent,
@@ -16,30 +18,71 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { khuPhoLabel, type KhuPho } from "@/config/khu-pho"
+import { formatNumber } from "@/lib/format"
+import { UNCLASSIFIED } from "@/lib/record-types"
 
 import type {
   ComparisonFigures,
   DashboardData,
 } from "../services/dashboard-stats"
 
-const number = new Intl.NumberFormat("vi-VN")
+type Column = {
+  id: string
+  title: string
+  value: (figures: ComparisonFigures) => number
+}
 
-const COLUMNS = [
-  { key: "doiTuong", title: "Đối tượng" },
-  { key: "coSoAntt", title: "Cơ sở ANTT đang hoạt động" },
-  { key: "soHo", title: "Tổng hộ" },
-  { key: "soThuongTru", title: "Thường trú" },
-  { key: "soTamTru", title: "Tạm trú" },
-  { key: "soNhanKhau", title: "Tổng nhân khẩu" },
-] as const
+const DOI_TUONG: Column = { id: "doiTuong", title: "Đối tượng", value: (f) => f.doiTuong }
+const CO_SO: Column = {
+  id: "coSoAntt",
+  title: "Cơ sở ANTT đang hoạt động",
+  value: (f) => f.coSoAntt,
+}
 
-function Figures({ figures }: { figures: ComparisonFigures }) {
+const SUMMARY: Column[] = [
+  DOI_TUONG,
+  CO_SO,
+  { id: "soHo", title: "Tổng hộ", value: (f) => f.soHo },
+  { id: "soThuongTru", title: "Thường trú", value: (f) => f.soThuongTru },
+  { id: "soTamTru", title: "Tạm trú", value: (f) => f.soTamTru },
+  { id: "soNhanKhau", title: "Tổng nhân khẩu", value: (f) => f.soNhanKhau },
+]
+
+const detailColumns = (
+  types: DashboardData["comparison"]["types"]
+): Column[] => [
+  DOI_TUONG,
+  ...types.doiTuong.map(
+    ({ key, label }): Column => ({
+      id: `doiTuong-${key}`,
+      title: key === UNCLASSIFIED ? "Đối tượng chưa phân loại" : label,
+      value: (f) => f.doiTuongByType[key] ?? 0,
+    })
+  ),
+  { id: "coSo", title: "Tổng cơ sở", value: (f) => f.coSo },
+  ...types.coSo.map(
+    ({ key, label }): Column => ({
+      id: `coSo-${key}`,
+      title: key === UNCLASSIFIED ? "Cơ sở chưa phân loại" : label,
+      value: (f) => f.coSoByType[key] ?? 0,
+    })
+  ),
+]
+
+function Figures({
+  columns,
+  figures,
+}: {
+  columns: Column[]
+  figures: ComparisonFigures
+}) {
   return (
     <>
-      {COLUMNS.map(({ key }) => (
-        <TableCell key={key} className="text-right tabular-nums">
-          {number.format(figures[key])}
+      {columns.map(({ id, value }) => (
+        <TableCell key={id} className="text-right tabular-nums">
+          {formatNumber(value(figures))}
         </TableCell>
       ))}
     </>
@@ -53,15 +96,28 @@ export function KhuPhoTable({
   comparison: DashboardData["comparison"]
   selected: KhuPho[]
 }) {
-  const { rows, total } = comparison
+  const { rows, total, types } = comparison
+  const [view, setView] = useState("summary")
+  const detail = view === "detail"
+  const columns = detail ? detailColumns(types) : SUMMARY
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>So sánh các khu phố</CardTitle>
-        <CardDescription>
-          Số hộ và nhân khẩu lấy theo số liệu mới nhất của từng khu phố.
-        </CardDescription>
+      <CardHeader className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1.5">
+          <CardTitle>So sánh các khu phố</CardTitle>
+          <CardDescription>
+            {detail
+              ? "Đối tượng theo loại và cơ sở kinh doanh (mọi trạng thái) theo loại hình. Cơ sở đa ngành nghề được tính ở từng ngành."
+              : "Số hộ và nhân khẩu lấy theo số liệu mới nhất của từng khu phố."}
+          </CardDescription>
+        </div>
+        <Tabs value={view} onValueChange={setView}>
+          <TabsList>
+            <TabsTrigger value="summary">Tổng hợp</TabsTrigger>
+            <TabsTrigger value="detail">Chi tiết</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </CardHeader>
       <CardContent>
         <Table>
@@ -69,12 +125,14 @@ export function KhuPhoTable({
             <TableRow>
               <TableHead>STT</TableHead>
               <TableHead>Khu phố</TableHead>
-              {COLUMNS.map(({ key, title }) => (
-                <TableHead key={key} className="text-right">
+              {columns.map(({ id, title }) => (
+                <TableHead key={id} className="text-right">
                   {title}
                 </TableHead>
               ))}
-              <TableHead className="text-right">Ngày cập nhật</TableHead>
+              {detail ? null : (
+                <TableHead className="text-right">Ngày cập nhật</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -91,10 +149,12 @@ export function KhuPhoTable({
                 <TableCell className="font-medium">
                   {khuPhoLabel(row.khuPho)}
                 </TableCell>
-                <Figures figures={row} />
-                <TableCell className="text-right">
-                  {row.ngay[0] ?? "—"}
-                </TableCell>
+                <Figures columns={columns} figures={row} />
+                {detail ? null : (
+                  <TableCell className="text-right">
+                    {row.ngay[0] ?? "—"}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -103,8 +163,8 @@ export function KhuPhoTable({
               <TableCell colSpan={2} className="font-semibold">
                 Toàn phường
               </TableCell>
-              <Figures figures={total} />
-              <TableCell />
+              <Figures columns={columns} figures={total} />
+              {detail ? null : <TableCell />}
             </TableRow>
           </TableFooter>
         </Table>
