@@ -1,25 +1,73 @@
 // SERVER ONLY. Photos and map locations are deliberately not in the file.
 import {
   khuPhoSheetColumn,
+  normalizeText,
   numberColumn,
   optionColumn,
   textColumn,
+  type SheetColumn,
   type SheetSpec,
 } from "@/lib/excel/sheet"
 import { KHU_PHO } from "@/config/khu-pho"
 import { sectionColumns, type SectionSheet } from "@/lib/excel/sections"
+import { formatDate } from "@/lib/format"
 import { updatedAtLabel } from "@/lib/updated-at"
 
 import {
+  DIEN_QUAN_LY,
   GIOI_TINH,
   LOAI_DOI_TUONG,
   TINH_TRANG_DOI_TUONG,
   doiTuongInputSchema,
+  hasLoai,
   type DoiTuong,
   type DoiTuongInput,
 } from "./types/doi-tuong-types"
 
 const TIEN_AN_HEADER = "Tiền án, tiền sự (hành vi | nơi xử lý | hình thức)"
+
+/** 5/3/2025 -> 2025-03-05; date cells already arrive as yyyy-mm-dd. */
+const parseDate = (text: string) =>
+  text.replace(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
+    (_, day: string, month: string, year: string) =>
+      `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`
+  )
+
+/** Management columns are exported when the types include "Ma túy". */
+const drugsOnly =
+  (read: (record: DoiTuong) => string) => (record: DoiTuong) =>
+    hasLoai(record, "ma_tuy") ? read(record) : ""
+
+const LOAI_HEADER = "Loại đối tượng"
+
+/** "Ma túy, Hình sự" <-> ["ma_tuy", "hinh_su"]. */
+const loaiColumn: SheetColumn<DoiTuong> = {
+  key: "loai",
+  header: LOAI_HEADER,
+  width: 32,
+  required: true,
+  value: (record) =>
+    record.loai
+      .map((value) => LOAI_DOI_TUONG.find((o) => o.value === value)?.label)
+      .join(", "),
+  parse: (text) => {
+    const found = new Set<string>()
+    for (const part of text.split(/[,;]/).map((p) => p.trim()).filter(Boolean)) {
+      const wanted = normalizeText(part)
+      const type = LOAI_DOI_TUONG.find(
+        (o) => normalizeText(o.label) === wanted || o.value === wanted
+      )
+      if (!type) {
+        throw new Error(
+          `${LOAI_HEADER}: "${part}" không hợp lệ (chỉ nhận: ${LOAI_DOI_TUONG.map((o) => o.label).join(", ")}; nhiều loại ngăn cách bằng dấu phẩy)`
+        )
+      }
+      found.add(type.value)
+    }
+    return LOAI_DOI_TUONG.map((o) => o.value).filter((v) => found.has(v))
+  },
+}
 
 export const doiTuongSheet: SheetSpec<DoiTuong, DoiTuongInput> = {
   sheetName: "Đối tượng",
@@ -45,8 +93,35 @@ export const doiTuongSheet: SheetSpec<DoiTuong, DoiTuongInput> = {
       required: true,
       width: 36,
     }),
-    optionColumn("loai", "Loại đối tượng", LOAI_DOI_TUONG),
+    loaiColumn,
     optionColumn("tinhTrang", "Tình trạng", TINH_TRANG_DOI_TUONG),
+    {
+      ...optionColumn<DoiTuong>("dienQuanLy", "Diện quản lý", DIEN_QUAN_LY, {
+        emptyValue: "",
+        required: false,
+      }),
+      value: drugsOnly(
+        (record) =>
+          DIEN_QUAN_LY.find((option) => option.value === record.dienQuanLy)
+            ?.label ?? ""
+      ),
+    },
+    textColumn("dienQuanLyTuNgay", "Từ ngày (ngày/tháng/năm)", {
+      asText: true,
+      width: 22,
+      value: drugsOnly((record) => formatDate(record.dienQuanLyTuNgay ?? "")),
+      parse: parseDate,
+    }),
+    textColumn("dienQuanLyDenNgay", "Đến ngày (ngày/tháng/năm)", {
+      asText: true,
+      width: 22,
+      value: drugsOnly((record) => formatDate(record.dienQuanLyDenNgay ?? "")),
+      parse: parseDate,
+    }),
+    textColumn("soQuyetDinh", "Số quyết định", {
+      width: 22,
+      value: drugsOnly((record) => record.soQuyetDinh ?? ""),
+    }),
     {
       key: "tienAnTienSu",
       header: TIEN_AN_HEADER,
@@ -70,9 +145,9 @@ export const doiTuongSheet: SheetSpec<DoiTuong, DoiTuongInput> = {
     },
     textColumn("ghiChu", "Ghi chú", { width: 30 }),
   ],
-  // Same rule as the form: one person (CCCD) once per type.
+  // Same rule as the form: one person (CCCD) once per set of types.
   duplicateKey: (record) =>
-    record.soCccd ? `${record.soCccd}:${record.loai}` : null,
+    record.soCccd ? `${record.soCccd}:${[...record.loai].sort().join("+")}` : null,
 }
 
 // ---------- one file per sub-section ----------
@@ -88,11 +163,15 @@ export function doiTuongSectionSheet(
   return {
     section: type.value,
     typeKey: "loai",
+    multipleTypes: true,
     typeOptions: LOAI_DOI_TUONG,
     sheetName: type.label,
     fileName: `doi-tuong-${type.value.replace(/_/g, "-")}`,
     schema: doiTuongInputSchema,
-    duplicateKey: doiTuongSheet.duplicateKey,
+    // One person (CCCD) once per type, so a subject of two types may also
+    // appear in the file of each.
+    duplicateKey: (record) =>
+      record.soCccd ? `${record.soCccd}:${type.value}` : null,
     // Same order and labels as the form.
     columns: [
       column("khuPho", { sample: KHU_PHO[0].label }),
@@ -104,8 +183,25 @@ export function doiTuongSectionSheet(
       column("soCccd", { sample: "070090000001" }),
       column("noiThuongTru", { sample: "12 đường Nguyễn Huệ" }),
       column("noiOHienTai", { sample: "12 đường Nguyễn Huệ" }),
-      column("loai", { sample: type.label }),
+      column("loai", {
+        note: "Nhiều loại ngăn cách bằng dấu phẩy",
+        sample: type.label,
+      }),
       column("tinhTrang", { sample: TINH_TRANG_DOI_TUONG[1].label }),
+      ...(type.value === "ma_tuy"
+        ? [
+            column("dienQuanLy", { sample: DIEN_QUAN_LY[1].label }),
+            column("dienQuanLyTuNgay", {
+              header: "Từ ngày",
+              sample: "15/03/2025",
+            }),
+            column("dienQuanLyDenNgay", {
+              header: "Đến ngày",
+              sample: "15/03/2026",
+            }),
+            column("soQuyetDinh", { sample: "" }),
+          ]
+        : []),
       column("tienAnTienSu", {
         header: "Tiền án, tiền sự",
         note: "Mỗi dòng trong ô là một mục: hành vi | nơi xử lý | hình thức",

@@ -2,7 +2,7 @@
 import { KHU_PHO, type KhuPho } from "@/config/khu-pho"
 import {
   UNCLASSIFIED,
-  doiTuongType,
+  doiTuongTypes,
   nganhTypes,
   typeOptions,
   type TypeOption,
@@ -182,7 +182,7 @@ function toBlock<T extends { khuPho: KhuPho; updatedAt?: string }>(
 
 export function typeLists(doiTuong: DoiTuong[], coSo: CoSo[]): TypeLists {
   return {
-    doiTuong: typeOptions(LOAI_DOI_TUONG, doiTuong.map(doiTuongType)),
+    doiTuong: typeOptions(LOAI_DOI_TUONG, doiTuong.flatMap(doiTuongTypes)),
     nganh: typeOptions(LOAI_NGANH_ANTT, coSo.flatMap(nganhTypes)),
     // Conditional businesses are shown by industry instead.
     loaiHinh: typeOptions(
@@ -203,12 +203,12 @@ export function computeDashboardStats(
   scope: KhuPho[] = KHU_PHO.map((option) => option.value),
   types: TypeLists = typeLists(doiTuong, coSo)
 ): DashboardStats {
-  // Every record is a managed subject. A person listed under two types counts
-  // once per type.
+  // Every record is a distinct managed subject (the total). A subject with
+  // several types counts once under each of its types.
   const byLoai = emptyCount()
   const byTinhTrang = { nguy_co_cao: 0, can_theo_doi: 0, nguy_co_thap: 0 }
   for (const record of doiTuong) {
-    byLoai[record.loai] += 1
+    for (const type of new Set(record.loai)) byLoai[type] += 1
     byTinhTrang[record.tinhTrang] += 1
   }
 
@@ -219,7 +219,7 @@ export function computeDashboardStats(
   const doiTuongBlocks = types.doiTuong.map((type) =>
     toBlock(
       type,
-      doiTuong.filter((r) => doiTuongType(r) === type.value),
+      doiTuong.filter((r) => doiTuongTypes(r).includes(type.value)),
       TINH_TRANG_DOI_TUONG,
       (r) => r.tinhTrang,
       scope

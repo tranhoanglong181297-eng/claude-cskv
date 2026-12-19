@@ -31,6 +31,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /dia_diem_nguoi_nuoc_ngoai/{id} {
+      allow read, write: if false;
+    }
+
+    // Place photos, stored in chunks (served only by the API).
+    match /dia_diem_anh/{id} {
+      allow read, write: if false;
+    }
+
     match /thong_ke_dan_cu/{id} {
       allow read, write: if false;
     }

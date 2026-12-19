@@ -8,13 +8,13 @@ type Row = [
   namSinh: number,
   gioiTinh: DoiTuong["gioiTinh"],
   duongSo: number,
-  loai: DoiTuong["loai"],
+  loai: DoiTuong["loai"][number] | DoiTuong["loai"],
   tinhTrang: DoiTuong["tinhTrang"],
 ]
 
 const rows: Row[] = [
   ["Nguyễn Văn Hùng", "Hùng Đen", 1992, "nam", 1, "ma_tuy", "nguy_co_cao"],
-  ["Trần Thị Mai", "Mai Xù", 1988, "nu", 1, "hinh_su", "can_theo_doi"],
+  ["Trần Thị Mai", "Mai Xù", 1988, "nu", 1, ["hinh_su", "ma_tuy"], "can_theo_doi"],
   ["Lê Quốc Bảo", "Bảo Còi", 2001, "nam", 2, "ma_tuy", "can_theo_doi"],
   ["Phạm Minh Tuấn", "Tuấn Sẹo", 1979, "nam", 2, "thi_hanh_an_cong_dong", "nguy_co_cao"],
   ["Võ Thanh Sơn", "Sơn Lùn", 1995, "nam", 2, "hinh_su", "nguy_co_thap"],

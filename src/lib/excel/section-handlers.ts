@@ -9,6 +9,7 @@ import type { BaseRecord, Repository } from "@/lib/firebase/repository"
 import {
   buildSectionTemplate,
   importSection,
+  inSection,
   type SectionSheet,
 } from "./sections"
 import { buildWorkbook } from "./sheet"
@@ -54,10 +55,7 @@ export function createSectionExcelHandlers<T extends BaseRecord, TInput>(
     )
     const records = parsed.data.ids
       .flatMap((id) => byId.get(id) ?? [])
-      .filter(
-        (record) =>
-          (record as Record<string, unknown>)[sheet.typeKey] === sheet.section
-      )
+      .filter((record) => inSection(sheet, record))
     const content = await buildWorkbook(sheet, records, { numbered: true })
     return xlsx(content, sheet.fileName)
   }, access)

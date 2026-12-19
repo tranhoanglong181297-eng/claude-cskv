@@ -97,6 +97,12 @@ export type FormField = {
    */
   header?: boolean
   visibleWhen?: (values: FormValues) => boolean
+  /** View mode also follows `visibleWhen` (default: shown, empty as "—"). */
+  hideInView?: boolean
+  /** Select fields: offer "Bỏ chọn" to go back to empty. */
+  clearable?: boolean
+  /** Consecutive fields with the same key are shown on one row. */
+  row?: string
   /** Number fields: submit null (not undefined) when empty, so clearing saves. */
   nullWhenEmpty?: boolean
   /** Text fields: accept digits only, and at most this many characters. */
@@ -444,6 +450,7 @@ export function RecordFormDialog<TInput>({
                 }
               />
             ) : field.type === "select" ? (
+              <>
               <Select
                 value={String(value)}
                 onValueChange={(next) =>
@@ -470,6 +477,18 @@ export function RecordFormDialog<TInput>({
                   ))}
                 </SelectContent>
               </Select>
+              {field.clearable && value ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto px-0"
+                  onClick={() => setValue(field.name, "")}
+                >
+                  Bỏ chọn
+                </Button>
+              ) : null}
+              </>
             ) : field.type === "textarea" ? (
               <Textarea
                 id={id}
@@ -512,7 +531,9 @@ export function RecordFormDialog<TInput>({
 
   // View mode lists every field, also those the form currently hides.
   const visibleFields = fields.filter((field) =>
-    isViewing ? true : !field.viewOnly && (field.visibleWhen?.(values) ?? true)
+    isViewing
+      ? !field.hideInView || (field.visibleWhen?.(values) ?? true)
+      : !field.viewOnly && (field.visibleWhen?.(values) ?? true)
   )
   const portrait = visibleFields.find(
     (field) => field.header && field.type === "image"
@@ -520,7 +541,18 @@ export function RecordFormDialog<TInput>({
   const headerFields = visibleFields.filter(
     (field) => field.header && field !== portrait
   )
-  const gridFields = visibleFields.filter((field) => !field.header)
+  // Fields sharing a `row` key are rendered together on one line.
+  const gridItems = visibleFields
+    .filter((field) => !field.header)
+    .reduce<(FormField | FormField[])[]>((items, field) => {
+      const last = items[items.length - 1]
+      if (field.row && Array.isArray(last) && last[0].row === field.row) {
+        last.push(field)
+      } else {
+        items.push(field.row ? [field] : field)
+      }
+      return items
+    }, [])
 
   return (
     <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
@@ -561,7 +593,18 @@ export function RecordFormDialog<TInput>({
           ) : null}
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {gridFields.map(renderField)}
+            {gridItems.map((item) =>
+              Array.isArray(item) ? (
+                <div
+                  key={item[0].row}
+                  className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:col-span-2"
+                >
+                  {item.map(renderField)}
+                </div>
+              ) : (
+                renderField(item)
+              )
+            )}
           </div>
 
           {/* Keys stop React from turning the clicked "Sửa" into "Lưu",

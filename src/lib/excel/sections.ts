@@ -32,6 +32,8 @@ export type SectionSheet<T, TInput> = Pick<
   /** Value of the type field for every record of this file. */
   section: string
   typeKey: string
+  /** The type field is a list; a record belongs to every type in it. */
+  multipleTypes?: boolean
   typeOptions: readonly { value: string; label: string }[]
   columns: SectionColumn<T>[]
 }
@@ -43,6 +45,15 @@ export function sectionColumns<T>(base: SheetColumn<T>[]) {
     if (!found) throw new Error(`Unknown Excel column: ${key}`)
     return { ...found, ...extra }
   }
+}
+
+/** Whether a record's type value (single or list) includes the section. */
+export function inSection<T, TInput>(
+  sheet: SectionSheet<T, TInput>,
+  record: unknown
+): boolean {
+  const type = (record as Record<string, unknown>)[sheet.typeKey]
+  return Array.isArray(type) ? type.includes(sheet.section) : type === sheet.section
 }
 
 /** The type column may be left empty: the sub-section already says it. */
@@ -173,12 +184,20 @@ export async function readSection<T, TInput>(
     }
 
     const type = candidate[sheet.typeKey]
-    if (type !== undefined && type !== sheet.section) {
-      const label = sheet.typeOptions.find((o) => o.value === type)?.label
+    if (type !== undefined && !inSection(sheet, candidate)) {
+      const label = [type]
+        .flat()
+        .map((v) => sheet.typeOptions.find((o) => o.value === v)?.label)
+        .join(", ")
       problems.push(`Dòng thuộc mục "${label}", không phải "${sheet.sheetName}"`)
       failed.add(sheet.typeKey)
     }
-    candidate[sheet.typeKey] = sheet.section
+    // A list keeps the other types written in the cell.
+    if (type === undefined || !sheet.multipleTypes) {
+      candidate[sheet.typeKey] = sheet.multipleTypes
+        ? [sheet.section]
+        : sheet.section
+    }
 
     const parsed = sheet.schema.safeParse(candidate)
     if (!parsed.success) {
@@ -267,8 +286,11 @@ export async function importSection<T extends BaseRecord, TInput>(
   const { total, rows, errors, headers, cells } = read
   if (total === 0) return { fileError: "Tệp không có dòng dữ liệu nào" }
 
+  // With several types per record, only those already in this section match.
   const existing = new Map(
-    (await repository.list()).map((record) => [
+    (await repository.list())
+      .filter((record) => !sheet.multipleTypes || inSection(sheet, record))
+      .map((record) => [
       sheet.duplicateKey(record),
       record,
     ])
@@ -293,7 +315,7 @@ export async function importSection<T extends BaseRecord, TInput>(
       continue
     }
     const type = (record as Record<string, unknown>)[sheet.typeKey]
-    if (type !== sheet.section) {
+    if (!inSection(sheet, record)) {
       // Updating it would move it out of its own sub-section.
       const label = sheet.typeOptions.find((o) => o.value === type)?.label
       errors.push({ row: item.row, message: `Đã có ở mục "${label}"` })

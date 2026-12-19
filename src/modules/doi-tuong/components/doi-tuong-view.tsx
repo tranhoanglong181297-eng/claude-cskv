@@ -2,17 +2,18 @@
 
 import { khuPhoField, khuPhoFilter } from "@/components/records/khu-pho"
 import { RecordPage } from "@/components/records/record-page"
-import type { FormField } from "@/components/records/record-form-dialog"
+import type { FormField, FormValues } from "@/components/records/record-form-dialog"
 import { updatedAtField } from "@/components/records/updated-at"
 import {
   HINH_ANH_MAX_BYTES,
   HINH_ANH_SIZE_ERROR,
   HINH_ANH_TYPE_ERROR,
 } from "@/lib/image-input"
-import { doiTuongType, typeOptions } from "@/lib/record-types"
+import { doiTuongTypes, typeOptions } from "@/lib/record-types"
 
 import { doiTuongService } from "../services/doi-tuong-services"
 import {
+  DIEN_QUAN_LY,
   GIOI_TINH,
   LOAI_DOI_TUONG,
   TINH_TRANG_DOI_TUONG,
@@ -20,6 +21,17 @@ import {
   type DoiTuong,
 } from "../services/types/doi-tuong-types"
 import { doiTuongColumns } from "./columns"
+
+// "Diện quản lý" applies whenever "Ma túy" is among the chosen types.
+const isDrugs = (values: FormValues) =>
+  Array.isArray(values.loai) && (values.loai as string[]).includes("ma_tuy")
+const hasDienQuanLy = (values: FormValues) =>
+  isDrugs(values) && Boolean(values.dienQuanLy)
+const dienQuanLyRow = {
+  row: "dien-quan-ly",
+  visibleWhen: hasDienQuanLy,
+  hideInView: true,
+} as const
 
 const fields: FormField[] = [
   { ...khuPhoField, wide: true },
@@ -67,8 +79,9 @@ const fields: FormField[] = [
   {
     name: "loai",
     label: "Loại đối tượng",
-    type: "select",
+    type: "multiselect",
     options: LOAI_DOI_TUONG,
+    wide: true,
     required: true,
   },
   {
@@ -77,6 +90,36 @@ const fields: FormField[] = [
     type: "select",
     options: TINH_TRANG_DOI_TUONG,
     required: true,
+  },
+  {
+    name: "dienQuanLy",
+    label: "Diện quản lý",
+    type: "select",
+    options: DIEN_QUAN_LY,
+    clearable: true,
+    wide: true,
+    visibleWhen: isDrugs,
+    hideInView: true,
+  },
+  {
+    name: "dienQuanLyTuNgay",
+    label: "Từ ngày",
+    type: "date",
+    required: true,
+    ...dienQuanLyRow,
+  },
+  {
+    name: "dienQuanLyDenNgay",
+    label: "Đến ngày",
+    type: "date",
+    ...dienQuanLyRow,
+  },
+  {
+    name: "soQuyetDinh",
+    label: "Số quyết định",
+    type: "text",
+    maxLength: 100,
+    ...dienQuanLyRow,
   },
   {
     name: "tienAnTienSu",
@@ -109,7 +152,7 @@ const filters = (rows: DoiTuong[]) => [
   {
     columnId: "loai",
     allLabel: "Tất cả loại đối tượng",
-    options: typeOptions(LOAI_DOI_TUONG, rows.map(doiTuongType)),
+    options: typeOptions(LOAI_DOI_TUONG, rows.flatMap(doiTuongTypes)),
   },
   {
     columnId: "tinhTrang",

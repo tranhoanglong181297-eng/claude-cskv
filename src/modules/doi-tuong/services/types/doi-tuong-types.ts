@@ -40,8 +40,33 @@ export const GIOI_TINH = [
   { value: "khac", label: "Khác" },
 ] as const
 
+/** Management category, only when the types include "Ma túy". */
+export const DIEN_QUAN_LY = [
+  { value: "quan_ly_nguoi_su_dung", label: "Quản lý người sử dụng" },
+  { value: "sau_cai", label: "Sau cai" },
+  { value: "methadone", label: "Methadone" },
+] as const
+
 export type LoaiDoiTuong = (typeof LOAI_DOI_TUONG)[number]["value"]
 export type TinhTrangDoiTuong = (typeof TINH_TRANG_DOI_TUONG)[number]["value"]
+
+const LOAI_VALUES = LOAI_DOI_TUONG.map((option) => option.value)
+const LOAI_ERROR = "Vui lòng chọn ít nhất một loại đối tượng"
+
+/** Legacy records store one value ("ma_tuy"); it becomes ["ma_tuy"]. */
+export function toLoaiList(value: unknown): unknown {
+  if (typeof value === "string") return value ? [value] : []
+  return value
+}
+
+/** True when the subject has the given type among its types. */
+export function hasLoai(
+  record: { loai?: readonly string[] | string | null },
+  type: string
+): boolean {
+  const list = toLoaiList(record.loai)
+  return Array.isArray(list) && list.includes(type)
+}
 
 const TINH_TRANG_VALUES = TINH_TRANG_DOI_TUONG.map((option) => option.value)
 const TEN_GOI_KHAC_ERROR = "Vui lòng nhập tên gọi khác"
@@ -63,8 +88,14 @@ const tienAnTienSuSchema = z
     items.filter((item) => Object.values(item).some(Boolean))
   )
 
-/** Fields a user can write. Validated on the client and on the server. */
-export const doiTuongInputSchema = z.object({
+/** Empty text is stored as null, so that clearing the field is saved. */
+const emptyAsNull = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(
+    (value) => (value === "" ? null : value),
+    schema.nullable().optional()
+  )
+
+const doiTuongBaseSchema = z.object({
   khuPho: khuPhoSchema,
   hoTen: z.string().trim().min(2, "Họ tên phải có ít nhất 2 ký tự"),
   tenGoiKhac: z
@@ -91,14 +122,30 @@ export const doiTuongInputSchema = z.object({
     .string({ error: NOI_O_HIEN_TAI_ERROR })
     .trim()
     .min(1, NOI_O_HIEN_TAI_ERROR),
-  loai: z.enum(["ma_tuy", "hinh_su", "kinh_te", "thi_hanh_an_cong_dong"], {
-    error: "Vui lòng chọn loại đối tượng",
-  }),
+  // One subject can have several types at once. A single legacy value is
+  // read as a list of one.
+  loai: z.preprocess(
+    toLoaiList,
+    z.array(z.enum(LOAI_VALUES), { error: LOAI_ERROR }).min(1, LOAI_ERROR)
+  ),
   tinhTrang: z.enum(TINH_TRANG_VALUES, {
     error: "Vui lòng chọn tình trạng",
   }),
   // Current residence on the map (sensitive, admins only). Both set or both null.
   ...locationShape,
+  // Management category: only when loai includes "ma_tuy"; all optional and nullable.
+  dienQuanLy: emptyAsNull(
+    z.enum(["quan_ly_nguoi_su_dung", "sau_cai", "methadone"], {
+      error: "Diện quản lý không hợp lệ",
+    })
+  ),
+  dienQuanLyTuNgay: emptyAsNull(z.iso.date({ error: "Từ ngày không hợp lệ" })),
+  dienQuanLyDenNgay: emptyAsNull(
+    z.iso.date({ error: "Đến ngày không hợp lệ" })
+  ),
+  soQuyetDinh: emptyAsNull(
+    z.string().trim().max(100, "Số quyết định tối đa 100 ký tự")
+  ),
   tienAnTienSu: nullAsMissing(tienAnTienSuSchema.optional()),
   hinhAnh: hinhAnhSchema,
   ghiChu: nullAsMissing(
@@ -106,9 +153,43 @@ export const doiTuongInputSchema = z.object({
   ),
 })
 
-export const doiTuongUpdateSchema = doiTuongInputSchema.partial()
+type ManagementFields = {
+  dienQuanLy?: string | null
+  dienQuanLyTuNgay?: string | null
+  dienQuanLyDenNgay?: string | null
+}
 
-export const doiTuongSchema = doiTuongInputSchema.extend({
+/** Period rules of "Diện quản lý". `fullRecord` is false for partial updates. */
+function checkDienQuanLy(fullRecord: boolean) {
+  return (value: ManagementFields, ctx: z.RefinementCtx) => {
+    const { dienQuanLy, dienQuanLyTuNgay: tu, dienQuanLyDenNgay: den } = value
+    if (dienQuanLy && !tu && (fullRecord || tu !== undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["dienQuanLyTuNgay"],
+        message: "Vui lòng nhập từ ngày",
+      })
+    }
+    if (tu && den && den < tu) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["dienQuanLyDenNgay"],
+        message: "Đến ngày không được trước từ ngày",
+      })
+    }
+  }
+}
+
+/** Fields a user can write. Validated on the client and on the server. */
+export const doiTuongInputSchema = doiTuongBaseSchema.superRefine(
+  checkDienQuanLy(true)
+)
+
+export const doiTuongUpdateSchema = doiTuongBaseSchema
+  .partial()
+  .superRefine(checkDienQuanLy(false))
+
+export const doiTuongSchema = doiTuongBaseSchema.extend({
   id: z.string(),
   // Records created before this field existed have no alias.
   tenGoiKhac: z.string().optional(),

@@ -8,13 +8,15 @@ import { DataTableColumnHeader } from "@/components/data-table/column-header"
 import { khuPhoColumn } from "@/components/records/khu-pho"
 import { updatedAtColumn } from "@/components/records/updated-at"
 import { matchesKhuPho } from "@/config/khu-pho"
-import { labelOf } from "@/lib/format"
-import { doiTuongType, typeOptions } from "@/lib/record-types"
+import { formatDate, labelOf } from "@/lib/format"
+import { doiTuongTypes, typeOptions } from "@/lib/record-types"
 
 import {
+  DIEN_QUAN_LY,
   GIOI_TINH,
   LOAI_DOI_TUONG,
   TINH_TRANG_DOI_TUONG,
+  hasLoai,
   type DoiTuong,
 } from "../services/types/doi-tuong-types"
 
@@ -61,15 +63,24 @@ export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
   column("soCccd", "Số CCCD"),
   {
     ...column("loai", "Loại đối tượng", (r) => (
-      <Badge variant="outline">
-        {labelOf(typeOptions(LOAI_DOI_TUONG, [r.loai]), doiTuongType(r))}
-      </Badge>
+      <div className="flex flex-wrap gap-1">
+        {doiTuongTypes(r).map((type) => (
+          <Badge key={type} variant="outline">
+            {labelOf(typeOptions(LOAI_DOI_TUONG, r.loai), type)}
+          </Badge>
+        ))}
+      </div>
     )),
     // A record without a type is filtered as "unclassified".
     accessorKey: undefined,
     id: "loai",
-    accessorFn: doiTuongType,
-    filterFn: "equalsString",
+    accessorFn: doiTuongTypes,
+    // Matches when ANY of the subject's types is the chosen one.
+    filterFn: (row, columnId, value: string | string[]) => {
+      const types = row.getValue<string[]>(columnId)
+      return [value].flat().some((wanted) => types.includes(wanted))
+    },
+    enableSorting: false,
   },
   {
     ...column("tinhTrang", "Tình trạng", (r) => {
@@ -78,6 +89,20 @@ export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
     }),
     filterFn: "equalsString",
   },
+  column("dienQuanLy", "Diện quản lý", (r) => {
+    if (!hasLoai(r, "ma_tuy") || !r.dienQuanLy) return null
+    const period = [r.dienQuanLyTuNgay, r.dienQuanLyDenNgay]
+      .map((date) => (date ? formatDate(date) : ""))
+      .filter(Boolean)
+      .join(" - ")
+    return (
+      <span>
+        {labelOf(DIEN_QUAN_LY, r.dienQuanLy)}
+        {period ? ` (${period})` : ""}
+        {r.soQuyetDinh ? ` · QĐ ${r.soQuyetDinh}` : ""}
+      </span>
+    )
+  }),
   column("ghiChu", "Ghi chú", (r) => (
     <span className="block max-w-[200px] truncate" title={r.ghiChu}>
       {r.ghiChu}

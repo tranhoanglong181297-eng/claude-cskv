@@ -28,8 +28,15 @@ export function typeOptions(
   ]
 }
 
-export const doiTuongType = (record: { loai?: string }) =>
-  record.loai || UNCLASSIFIED
+/** All types of a subject (a legacy single value counts as one type). */
+export function doiTuongTypes(record: {
+  loai?: readonly string[] | string | null
+}): string[] {
+  const list =
+    typeof record.loai === "string" ? [record.loai] : [...(record.loai ?? [])]
+  const types = list.filter(Boolean)
+  return types.length ? types : [UNCLASSIFIED]
+}
 
 /**
  * Industries of a conditional business (possibly several). Other business

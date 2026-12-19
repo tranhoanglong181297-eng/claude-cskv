@@ -1,25 +1,47 @@
 // SERVER ONLY — used by src/app/api/doi-tuong/** and dashboard stats.
-import { createRepository } from "@/lib/firebase/repository"
+import { createRepository, type Repository } from "@/lib/firebase/repository"
 import { withKhuPho } from "@/lib/firebase/with-khu-pho"
 import { withUpdatedAt } from "@/lib/firebase/with-updated-at"
 
 import { doiTuongMockData } from "./doi-tuong-mock-data"
-import type { DoiTuong, DoiTuongInput } from "./types/doi-tuong-types"
+import {
+  toLoaiList,
+  type DoiTuong,
+  type DoiTuongInput,
+} from "./types/doi-tuong-types"
 
 export const DOI_TUONG_COLLECTION = "doi_tuong"
 
+/** Records saved with one type ("ma_tuy") are read as a list (["ma_tuy"]). */
+function withLoaiList(repository: Repository<DoiTuong>): Repository<DoiTuong> {
+  const fill = (record: DoiTuong): DoiTuong => ({
+    ...record,
+    loai: (toLoaiList(record.loai) ?? []) as DoiTuong["loai"],
+  })
+  return {
+    ...repository,
+    list: async (options) => (await repository.list(options)).map(fill),
+    getById: async (id) => {
+      const record = await repository.getById(id)
+      return record ? fill(record) : null
+    },
+  }
+}
+
 export const doiTuongRepository = withUpdatedAt(
-  withKhuPho(
-    createRepository<DoiTuong>({
-      collection: DOI_TUONG_COLLECTION,
-      mockData: () => structuredClone(doiTuongMockData),
-    })
+  withLoaiList(
+    withKhuPho(
+      createRepository<DoiTuong>({
+        collection: DOI_TUONG_COLLECTION,
+        mockData: () => structuredClone(doiTuongMockData),
+      })
+    )
   )
 )
 
 /**
- * True when another record already manages the same person (CCCD) under the
- * same type.
+ * True when another record already manages the same person (CCCD) under at
+ * least one of the same types.
  */
 export async function isAlreadyManaged(
   input: DoiTuongInput,
@@ -31,7 +53,9 @@ export async function isAlreadyManaged(
     where: { soCccd: input.soCccd },
   })
   return sameCccd.some(
-    (record) => record.id !== ignoreId && record.loai === input.loai
+    (record) =>
+      record.id !== ignoreId &&
+      record.loai.some((type) => input.loai.includes(type))
   )
 }
 

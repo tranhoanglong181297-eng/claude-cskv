@@ -76,6 +76,11 @@ export interface RecordPageProps<
   view?: { columnId: string; title: string }
   /** Extra classes for a table row, e.g. to highlight it. */
   rowClassName?: (record: TRow) => string | undefined
+  /** Also offer "Xem chi tiết" in the row menu (needs `view`). */
+  viewInMenu?: boolean
+  /** Wording of the dialog shown when the server asks to confirm a save
+   * (default: replacing existing figures). */
+  duplicateConfirm?: { title: string; confirmLabel: string; declined: string }
 }
 
 export function RecordPage<
@@ -104,6 +109,8 @@ export function RecordPage<
   recordLabel,
   view,
   rowClassName,
+  viewInMenu,
+  duplicateConfirm,
 }: RecordPageProps<T, TInput, TRow>) {
   const { data: session } = useSession()
   const isAdmin = hasAdminAccess(session?.user)
@@ -162,7 +169,10 @@ export function RecordPage<
       const yes = await new Promise<boolean>((answer) =>
         setQuestion({ message, answer })
       )
-      if (!yes) throw new Error("Chưa lưu. Số liệu hiện có được giữ nguyên.")
+      if (!yes) throw new Error(
+          duplicateConfirm?.declined ??
+            "Chưa lưu. Số liệu hiện có được giữ nguyên."
+        )
       result = await save({ ...input, overwrite: true })
     }
     toast.success(result.message)
@@ -233,6 +243,15 @@ export function RecordPage<
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {viewInMenu && view ? (
+                <DropdownMenuItem
+                  onClick={() =>
+                    setDialog({ record: row.original, viewing: true })
+                  }
+                >
+                  Xem chi tiết
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem onClick={() => setDialog({ record: row.original })}>
                 Sửa
               </DropdownMenuItem>
@@ -249,7 +268,7 @@ export function RecordPage<
         ),
       },
     ]
-  }, [canWrite, isAdmin, columns, view])
+  }, [canWrite, isAdmin, columns, view, viewInMenu])
 
   return (
     <>
@@ -355,9 +374,9 @@ export function RecordPage<
 
       {question ? (
         <ConfirmDialog
-          title="Cập nhật số liệu đã có?"
+          title={duplicateConfirm?.title ?? "Cập nhật số liệu đã có?"}
           description={question.message}
-          confirmLabel="Cập nhật"
+          confirmLabel={duplicateConfirm?.confirmLabel ?? "Cập nhật"}
           onConfirm={async () => question.answer(true)}
           onClose={() => {
             // No effect if already confirmed.
