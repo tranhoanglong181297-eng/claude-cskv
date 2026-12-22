@@ -19,6 +19,8 @@ interface ConfirmDialogProps {
   confirmLabel: string
   onConfirm: () => Promise<void>
   onClose: () => void
+  /** When true, a throwing `onConfirm` leaves the dialog open. */
+  keepOpenOnError?: boolean
 }
 
 export function ConfirmDialog({
@@ -27,6 +29,7 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   onClose,
+  keepOpenOnError = false,
 }: ConfirmDialogProps) {
   const [isBusy, setIsBusy] = useState(false)
 
@@ -44,10 +47,16 @@ export function ConfirmDialog({
             onClick={async (event) => {
               event.preventDefault()
               setIsBusy(true)
+              let failed = false
               try {
                 await onConfirm()
+              } catch (error) {
+                // Opt-in: keep the dialog open so the user can retry.
+                if (!keepOpenOnError) throw error
+                failed = true
+                setIsBusy(false)
               } finally {
-                onClose()
+                if (!failed) onClose()
               }
             }}
           >

@@ -36,15 +36,18 @@ export function ManagementEndButton({
 
   async function confirm() {
     try {
-      const result = await api.post(
-        `/api/doi-tuong/${record.id}/xac-nhan-het-han`,
-        { denNgay: record.dienQuanLyDenNgay }
-      )
-      toast.success(result.message)
+      await api.post(`/api/doi-tuong/${record.id}/xac-nhan-het-han`, {
+        denNgay: record.dienQuanLyDenNgay,
+      })
     } catch (error) {
+      // Keep both dialogs open so the user can retry.
       toast.error(getErrorMessage(error))
+      throw error
     }
+    toast.success("Đã xác nhận hết thời hạn quản lý")
     window.dispatchEvent(new Event(MANAGEMENT_CHANGED_EVENT))
+    setAsking(false)
+    // Closes the detail dialog and refreshes the list in place.
     await onDone()
   }
 
@@ -64,6 +67,7 @@ export function ManagementEndButton({
           description={`Diện quản lý của "${record.hoTen}" (đến ngày ${formatDate(record.dienQuanLyDenNgay ?? "")}) sẽ được chuyển sang mục "Tiền án, tiền sự" với nhãn "Diện quản lý đã kết thúc", sau đó bỏ khỏi diện quản lý hiện tại. Thao tác được ghi vào nhật ký hệ thống.`}
           confirmLabel="Xác nhận"
           onConfirm={confirm}
+          keepOpenOnError
           onClose={() => setAsking(false)}
         />
       ) : null}

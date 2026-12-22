@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import type {
@@ -206,8 +206,15 @@ export function RecordPage<
 
   // "?xem=<id>" (e.g. from a notification) opens that record read-only.
   const openId = useSearchParams().get("xem")
+  // Handled once per link, so a list refresh never reopens the dialog.
+  const handledOpenId = useRef<string | null>(null)
   useEffect(() => {
-    if (!openId || loading || !view) return
+    if (!openId) {
+      handledOpenId.current = null
+      return
+    }
+    if (loading || !view || handledOpenId.current === openId) return
+    handledOpenId.current = openId
     const record = records.find((item) => item.id === openId)
     if (record) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
