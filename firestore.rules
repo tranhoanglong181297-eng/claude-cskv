@@ -40,6 +40,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /ban_dieu_hanh/{id} {
+      allow read, write: if false;
+    }
+
+    // BĐH photos, stored in chunks (served only by the admin-only API).
+    match /ban_dieu_hanh_anh/{id} {
+      allow read, write: if false;
+    }
+
     match /thong_ke_dan_cu/{id} {
       allow read, write: if false;
     }

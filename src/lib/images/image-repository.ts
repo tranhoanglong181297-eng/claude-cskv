@@ -134,5 +134,59 @@ export function createImageRepository(collection: string) {
     }
   }
 
-  return { readImage, resolveImage }
+  /**
+   * Same as `resolveImage` for a list of photos. Each value is an id already
+   * on the record (kept) or a data URL (stored now). `commit` runs the record
+   * write, then deletes the photos no longer used (or, if the write failed,
+   * the ones just uploaded).
+   */
+  async function resolveImages(
+    values: readonly string[] | null | undefined,
+    currentIds: readonly string[] | null | undefined
+  ) {
+    const current = currentIds ?? []
+    const ids: string[] = []
+    const uploaded: string[] = []
+    const discardUploads = () => Promise.all(uploaded.map(removeImage))
+
+    for (const value of values ?? []) {
+      const upload = value.match(HINH_ANH_DATA_URL)
+      if (upload) {
+        const data = Buffer.from(value.slice(upload[0].length), "base64")
+        // The declared type is not proof: check the file content matches it.
+        if (detectImageType(data) !== upload[1]) {
+          await discardUploads()
+          return invalid(HINH_ANH_TYPE_ERROR)
+        }
+        const id = await saveImage(data)
+        uploaded.push(id)
+        ids.push(id)
+      } else if (current.includes(value) && !ids.includes(value)) {
+        ids.push(value)
+      } else {
+        await discardUploads()
+        return invalid("Hình ảnh không hợp lệ")
+      }
+    }
+
+    return {
+      ids,
+      async commit<T>(write: () => Promise<T>): Promise<T> {
+        let result: T
+        try {
+          result = await write()
+        } catch (error) {
+          await discardUploads()
+          throw error
+        }
+        const unused = result
+          ? current.filter((id) => !ids.includes(id))
+          : uploaded
+        await Promise.all(unused.map(removeImage))
+        return result
+      },
+    }
+  }
+
+  return { readImage, resolveImage, resolveImages }
 }

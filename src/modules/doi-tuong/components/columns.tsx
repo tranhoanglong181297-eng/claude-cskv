@@ -9,6 +9,7 @@ import { khuPhoColumn } from "@/components/records/khu-pho"
 import { updatedAtColumn } from "@/components/records/updated-at"
 import { matchesKhuPho } from "@/config/khu-pho"
 import { formatDate, labelOf } from "@/lib/format"
+import { partialDateSortKey } from "@/lib/partial-date"
 import { doiTuongTypes, typeOptions } from "@/lib/record-types"
 
 import {
@@ -58,7 +59,13 @@ export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
   column("tenGoiKhac", "Tên gọi khác"),
   khuPhoColumn<DoiTuong>(),
   updatedAtColumn<DoiTuong>(),
-  column("namSinh", "Năm sinh"),
+  {
+    ...column("namSinh", "Ngày, tháng, năm sinh"),
+    // Chronological, not alphabetical: 1990 < 05/1990 < 12/05/1990 < 1991.
+    sortingFn: (a, b) =>
+      partialDateSortKey(a.original.namSinh) -
+      partialDateSortKey(b.original.namSinh),
+  },
   column("gioiTinh", "Giới tính", (r) => labelOf(GIOI_TINH, r.gioiTinh)),
   column("soCccd", "Số CCCD"),
   {

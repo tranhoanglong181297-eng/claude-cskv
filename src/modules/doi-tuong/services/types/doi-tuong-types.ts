@@ -4,6 +4,11 @@ import { khuPhoSchema } from "@/config/khu-pho"
 import { locationShape } from "@/lib/coordinates"
 import { nullAsMissing } from "@/lib/nullable-input"
 import { hinhAnhSchema } from "@/lib/image-input"
+import {
+  PARTIAL_DATE_REQUIRED_ERROR,
+  legacyYearToText,
+  parsePartialDate,
+} from "@/lib/partial-date"
 
 export const LOAI_DOI_TUONG = [
   { value: "ma_tuy", label: "Ma túy" },
@@ -69,11 +74,26 @@ export function hasLoai(
 }
 
 const TINH_TRANG_VALUES = TINH_TRANG_DOI_TUONG.map((option) => option.value)
-const TEN_GOI_KHAC_ERROR = "Vui lòng nhập tên gọi khác"
 
 const NOI_O_HIEN_TAI_ERROR = "Vui lòng nhập nơi ở hiện tại"
 
-const CURRENT_YEAR =new Date().getFullYear()
+/**
+ * "Ngày, tháng, năm sinh": yyyy, mm/yyyy or dd/mm/yyyy, kept at the precision
+ * entered. A legacy numeric year (1990) is read as the text "1990".
+ */
+export const ngayThangNamSinhSchema = z.preprocess(
+  legacyYearToText,
+  z
+    .string({ error: PARTIAL_DATE_REQUIRED_ERROR })
+    .transform((text, ctx) => {
+      const result = parsePartialDate(text)
+      if (!result.ok) {
+        ctx.addIssue({ code: "custom", message: result.error })
+        return z.NEVER
+      }
+      return result.value
+    })
+)
 
 const tienAnTienSuSchema = z
   .array(
@@ -98,15 +118,9 @@ const emptyAsNull = <T extends z.ZodType>(schema: T) =>
 const doiTuongBaseSchema = z.object({
   khuPho: khuPhoSchema,
   hoTen: z.string().trim().min(2, "Họ tên phải có ít nhất 2 ký tự"),
-  tenGoiKhac: z
-    .string({ error: TEN_GOI_KHAC_ERROR })
-    .trim()
-    .min(1, TEN_GOI_KHAC_ERROR),
-  namSinh: z
-    .number({ error: "Vui lòng nhập năm sinh" })
-    .int("Năm sinh không hợp lệ")
-    .min(1900, "Năm sinh không hợp lệ")
-    .max(CURRENT_YEAR, "Năm sinh không hợp lệ"),
+  // Optional: empty text is stored as null.
+  tenGoiKhac: emptyAsNull(z.string().trim()),
+  namSinh: ngayThangNamSinhSchema,
   gioiTinh: z.enum(["nam", "nu", "khac"], {
     error: "Vui lòng chọn giới tính",
   }),
@@ -192,7 +206,7 @@ export const doiTuongUpdateSchema = doiTuongBaseSchema
 export const doiTuongSchema = doiTuongBaseSchema.extend({
   id: z.string(),
   // Records created before this field existed have no alias.
-  tenGoiKhac: z.string().optional(),
+  tenGoiKhac: z.string().nullable().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
   createdBy: z.string().optional(),

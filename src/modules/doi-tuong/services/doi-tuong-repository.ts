@@ -2,6 +2,7 @@
 import { createRepository, type Repository } from "@/lib/firebase/repository"
 import { withKhuPho } from "@/lib/firebase/with-khu-pho"
 import { withUpdatedAt } from "@/lib/firebase/with-updated-at"
+import { legacyYearToText } from "@/lib/partial-date"
 
 import { doiTuongMockData } from "./doi-tuong-mock-data"
 import {
@@ -28,13 +29,36 @@ function withLoaiList(repository: Repository<DoiTuong>): Repository<DoiTuong> {
   }
 }
 
+/**
+ * Records saved when the field was a number (year of birth, 1990) are read as
+ * text ("1990"), so old data keeps working without a migration.
+ */
+function withNamSinhText(
+  repository: Repository<DoiTuong>
+): Repository<DoiTuong> {
+  const fill = (record: DoiTuong): DoiTuong => ({
+    ...record,
+    namSinh: legacyYearToText(record.namSinh) as DoiTuong["namSinh"],
+  })
+  return {
+    ...repository,
+    list: async (options) => (await repository.list(options)).map(fill),
+    getById: async (id) => {
+      const record = await repository.getById(id)
+      return record ? fill(record) : null
+    },
+  }
+}
+
 export const doiTuongRepository = withUpdatedAt(
-  withLoaiList(
-    withKhuPho(
-      createRepository<DoiTuong>({
-        collection: DOI_TUONG_COLLECTION,
-        mockData: () => structuredClone(doiTuongMockData),
-      })
+  withNamSinhText(
+    withLoaiList(
+      withKhuPho(
+        createRepository<DoiTuong>({
+          collection: DOI_TUONG_COLLECTION,
+          mockData: () => structuredClone(doiTuongMockData),
+        })
+      )
     )
   )
 )

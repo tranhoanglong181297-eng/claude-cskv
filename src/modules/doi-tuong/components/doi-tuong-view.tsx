@@ -47,10 +47,16 @@ const fields: FormField[] = [
     name: "tenGoiKhac",
     label: "Tên gọi khác",
     type: "text",
-    required: true,
     header: true,
   },
-  { name: "namSinh", label: "Năm sinh", type: "number", required: true },
+  {
+    name: "namSinh",
+    label: "Ngày, tháng, năm sinh",
+    type: "text",
+    required: true,
+    placeholder: "yyyy, mm/yyyy hoặc dd/mm/yyyy",
+    maxLength: 10,
+  },
   {
     name: "gioiTinh",
     label: "Giới tính",

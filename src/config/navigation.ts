@@ -1,5 +1,6 @@
 import {
   House,
+  UsersRound,
   LayoutDashboard,
   Settings,
   ShieldAlert,
@@ -72,6 +73,7 @@ export const navGroups: NavGroup[] = [
         icon: Globe,
       },
       { title: "Dân cư", url: "/dan-cu", icon: House },
+      { title: "BĐH Khu phố", url: "/ban-dieu-hanh", icon: UsersRound },
     ],
   },
   {

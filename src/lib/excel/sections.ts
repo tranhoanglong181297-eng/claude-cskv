@@ -13,6 +13,7 @@ import {
 import {
   buildWorkbook,
   cellText,
+  columnCellText,
   headerKey,
   type SheetColumn,
   type SheetSpec,
@@ -141,7 +142,7 @@ export async function readSection<T, TInput>(
     const row = worksheet.getRow(number)
     const values = columns.map(({ column, index }) => ({
       column,
-      text: index ? cellText(row.getCell(index).value) : "",
+      text: index ? columnCellText(column, row.getCell(index)) : "",
     }))
     if (values.every(({ text }) => !text)) continue
     // The untouched example row of the template.

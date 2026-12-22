@@ -29,6 +29,7 @@ import {
   MultiCheckView,
 } from "@/components/records/multi-check-field"
 import { ImageField, ImageView } from "@/components/records/image-field"
+import { ImagesField, ImagesView } from "@/components/records/images-field"
 import {
   ListField,
   ListView,
@@ -62,6 +63,8 @@ export type FormField = {
     | "select"
     | "switch"
     | "image"
+    /** Several photos; the value is a list of saved ids and new data URLs. */
+    | "images"
     | "location"
     | "list"
     /** Multi-select (checkbox list); the value is an array of option values. */
@@ -79,6 +82,9 @@ export type FormField = {
   itemFields?: readonly ListItemField[]
   /** Image fields: URL of the already saved image, and upload limits. */
   imageSrc?: (record: Record<string, unknown>) => string
+  /** Images fields: URL of one saved photo, and the most photos allowed. */
+  imageUrl?: (record: Record<string, unknown>, imageId: string) => string
+  maxCount?: number
   maxBytes?: number
   typeError?: string
   sizeError?: string
@@ -215,7 +221,11 @@ function toFormValues(
         return [field.name, hasPoint ? formatCoordinates({ lat, lng }) : ""]
       }
       const value = source[field.name]
-      if (field.type === "list" || field.type === "multiselect") {
+      if (
+        field.type === "list" ||
+        field.type === "multiselect" ||
+        field.type === "images"
+      ) {
         return [field.name, Array.isArray(value) ? value : []]
       }
       return [
@@ -254,7 +264,9 @@ export function RecordFormDialog<TInput>({
           next[field.name] =
             field.type === "switch"
               ? false
-              : field.type === "list" || field.type === "multiselect"
+              : field.type === "list" ||
+                  field.type === "multiselect" ||
+                  field.type === "images"
                 ? []
                 : ""
         }
@@ -279,7 +291,11 @@ export function RecordFormDialog<TInput>({
       if (field.type === "computed") continue
       const value = values[field.name]
       const text = String(value).trim()
-      if (field.type === "list" || field.type === "multiselect") {
+      if (
+        field.type === "list" ||
+        field.type === "multiselect" ||
+        field.type === "images"
+      ) {
         candidate[field.name] = value
       } else if (field.type === "location") {
         const parsed = text ? parseCoordinates(text) : null
@@ -372,6 +388,41 @@ export function RecordFormDialog<TInput>({
               />
             </>
           )
+        ) : field.type === "images" ? (
+          <>
+            <Label htmlFor={id}>{field.label}</Label>
+            {isViewing ? (
+              field.restricted && !canEdit ? (
+                <Input id={id} readOnly value={RESTRICTED} />
+              ) : (
+                <ImagesView
+                  label={field.label}
+                  values={value as string[]}
+                  savedSrc={(imageId) => field.imageUrl!(initialValues, imageId)}
+                />
+              )
+            ) : (
+              <ImagesField
+                id={id}
+                label={field.label}
+                values={value as string[]}
+                savedSrc={(imageId) => field.imageUrl!(initialValues, imageId)}
+                maxBytes={field.maxBytes ?? 2 * 1024 * 1024}
+                maxCount={field.maxCount ?? 10}
+                typeError={
+                  field.typeError ?? "Chỉ chấp nhận ảnh định dạng PNG hoặc JPG"
+                }
+                sizeError={field.sizeError ?? "Dung lượng ảnh quá lớn"}
+                onChange={(next) => {
+                  setValue(field.name, next)
+                  setErrors((prev) => ({ ...prev, [field.name]: "" }))
+                }}
+                onError={(message) =>
+                  setErrors((prev) => ({ ...prev, [field.name]: message }))
+                }
+              />
+            )}
+          </>
         ) : field.type === "list" ? (
           isViewing ? (
             <ListView

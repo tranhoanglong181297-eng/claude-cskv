@@ -51,7 +51,13 @@ export const doiTuongMockData: DoiTuong[] = doiTuongSchema.array().parse(
       khuPho: "an_loc",
       hoTen,
       tenGoiKhac,
-      namSinh,
+      // Mixed precision on purpose: year, month/year and full date.
+      namSinh:
+        i % 3 === 1
+          ? `${String((i % 12) + 1).padStart(2, "0")}/${namSinh}`
+          : i % 3 === 2
+            ? `${String((i % 28) + 1).padStart(2, "0")}/${String((i % 12) + 1).padStart(2, "0")}/${namSinh}`
+            : String(namSinh),
       gioiTinh,
       soCccd: `000${String(100000001 + i)}`,
       noiOHienTai: `Số ${12 + i * 3}, đường số ${duongSo}, Khu phố An Lộc`,

@@ -14,7 +14,7 @@ import {
 import { cn } from "@/lib/utils"
 
 /** Accepted types and the bytes each file must start with. */
-const SIGNATURES: Record<string, number[]> = {
+export const SIGNATURES: Record<string, number[]> = {
   "image/png": [0x89, 0x50, 0x4e, 0x47],
   "image/jpeg": [0xff, 0xd8, 0xff],
 }

@@ -19,7 +19,15 @@ export type SheetColumn<T> = {
   /** Cell text to input value; throws an Error with a Vietnamese message.
    * Columns without it are export only. */
   parse?: (text: string) => unknown
+  /** Cell to text, when the number format matters (dates). Default: cellText. */
+  readCell?: (cell: ExcelJS.Cell) => string
 }
+
+/** Text of a cell, using the column's own reader when it has one. */
+export const columnCellText = (
+  column: { readCell?: (cell: ExcelJS.Cell) => string },
+  cell: ExcelJS.Cell
+) => (column.readCell ? column.readCell(cell) : cellText(cell.value))
 
 /** "Họ và tên (*)" in a template header is the column "Họ và tên". */
 export const headerKey = (text: string) =>
@@ -248,7 +256,7 @@ export async function readWorkbook<T, TInput>(
     const row = sheet.getRow(number)
     const cells = columns.map(({ column, index }) => ({
       column,
-      text: cellText(row.getCell(index).value),
+      text: columnCellText(column, row.getCell(index)),
     }))
     if (cells.every((cell) => !cell.text)) continue
     if (++count > maxRows) {

@@ -2,13 +2,13 @@
 import {
   khuPhoSheetColumn,
   normalizeText,
-  numberColumn,
   optionColumn,
   textColumn,
   type SheetColumn,
   type SheetSpec,
 } from "@/lib/excel/sheet"
 import { KHU_PHO } from "@/config/khu-pho"
+import { partialDateColumn } from "@/lib/excel/partial-date-column"
 import { sectionColumns, type SectionSheet } from "@/lib/excel/sections"
 import { formatDate } from "@/lib/format"
 import { updatedAtLabel } from "@/lib/updated-at"
@@ -23,6 +23,8 @@ import {
   type DoiTuong,
   type DoiTuongInput,
 } from "./types/doi-tuong-types"
+
+const NAM_SINH_HEADER = "Ngày, tháng, năm sinh"
 
 const TIEN_AN_HEADER = "Tiền án, tiền sự (hành vi | nơi xử lý | hình thức)"
 
@@ -79,8 +81,8 @@ export const doiTuongSheet: SheetSpec<DoiTuong, DoiTuongInput> = {
     // Export only: the server sets the date, so an imported one is ignored.
     { key: "updatedAt", header: "Ngày cập nhật", value: updatedAtLabel },
     textColumn("hoTen", "Họ và tên", { required: true, width: 26 }),
-    textColumn("tenGoiKhac", "Tên gọi khác", { required: true }),
-    numberColumn("namSinh", "Năm sinh"),
+    textColumn("tenGoiKhac", "Tên gọi khác"),
+    partialDateColumn("namSinh", NAM_SINH_HEADER),
     optionColumn("gioiTinh", "Giới tính", GIOI_TINH),
     textColumn("soCccd", "Số CCCD", {
       asText: true,
@@ -178,7 +180,10 @@ export function doiTuongSectionSheet(
       column("updatedAt", {}),
       column("hoTen", { sample: "Nguyễn Văn A" }),
       column("tenGoiKhac", { sample: "Tí" }),
-      column("namSinh", { sample: "1990" }),
+      column("namSinh", {
+        sample: "12/05/1990",
+        note: "Nhập một trong ba dạng: yyyy (1990), mm/yyyy (05/1990) hoặc dd/mm/yyyy (12/05/1990)",
+      }),
       column("gioiTinh", { sample: "Nam" }),
       column("soCccd", { sample: "070090000001" }),
       column("noiThuongTru", { sample: "12 đường Nguyễn Huệ" }),
