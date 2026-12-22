@@ -88,6 +88,17 @@ export type Repository<T extends BaseRecord> = {
     patch: Partial<WritableData<T>>,
     actor: Actor
   ): Promise<T | null>
+  /**
+   * Atomic read-modify-write: `compute` sees the stored record and returns the
+   * patch to write, so two concurrent calls never act on the same state.
+   * `compute` may throw to abort; the error is passed on unchanged.
+   * Returns null if the record does not exist.
+   */
+  updateWith(
+    id: string,
+    compute: (before: T) => Partial<WritableData<T>>,
+    actor: Actor
+  ): Promise<T | null>
   /** Soft delete. Returns false if the record does not exist. */
   remove(id: string, actor: Actor): Promise<boolean>
 }
@@ -348,6 +359,31 @@ export function createRepository<T extends BaseRecord>(options: {
       return structuredClone(after) as T
     },
 
+    async updateWith(id, compute, actor) {
+      const collection = getMockCollection(name, initialData)
+      const before = collection.get(id)
+      if (!before || before.isDeleted) return null
+      // No await between the read and the write: atomic within one process.
+      const patch = compute(structuredClone(before) as T)
+      const after = {
+        ...before,
+        ...stripSystemFields(patch as Record<string, unknown>),
+        updatedAt: nowIso(),
+        updatedBy: actor.uid,
+      }
+      collection.set(id, after)
+      await writeAuditLog({
+        collection: name,
+        docId: id,
+        action: "update",
+        before,
+        after,
+        userId: actor.uid,
+        userEmail: actor.email ?? null,
+      })
+      return structuredClone(after) as T
+    },
+
     async remove(id, actor) {
       const collection = getMockCollection(name, initialData)
       const before = collection.get(id)
@@ -479,6 +515,35 @@ export function createRepository<T extends BaseRecord>(options: {
       return after
     },
 
+    async updateWith(id, compute, actor) {
+      const docRef = ref().doc(id)
+      const before = await getAdminDb().runTransaction(async (transaction) => {
+        const doc = await transaction.get(docRef)
+        if (!doc.exists) return null
+        const current = serialize({ ...doc.data(), id: doc.id }) as T
+        if (current.isDeleted) return null
+        const patch = compute(structuredClone(current))
+        transaction.update(docRef, {
+          ...stripSystemFields(patch as Record<string, unknown>),
+          updatedAt: FieldValue.serverTimestamp(),
+          updatedBy: actor.uid,
+        })
+        return current
+      })
+      if (!before) return null
+      const after = (await firestore.getById(id)) as T
+      await writeAuditLog({
+        collection: name,
+        docId: id,
+        action: "update",
+        before,
+        after,
+        userId: actor.uid,
+        userEmail: actor.email ?? null,
+      })
+      return after
+    },
+
     async remove(id, actor) {
       const before = await firestore.getById(id)
       if (!before) return false
@@ -513,6 +578,7 @@ export function createRepository<T extends BaseRecord>(options: {
     create: (data, actor) => pick().create(data, actor),
     createMany: (items, actor) => pick().createMany(items, actor),
     update: (id, patch, actor) => pick().update(id, patch, actor),
+    updateWith: (id, compute, actor) => pick().updateWith(id, compute, actor),
     remove: (id, actor) => pick().remove(id, actor),
   }
 }

@@ -7,6 +7,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 export type ListItem = Record<string, string>
+
+/**
+ * Entries drawn by this function (not null) are shown read-only: no inputs, no
+ * delete button, and they are kept when the other entries change.
+ */
+export type ReadOnlyItem = (item: ListItem) => React.ReactNode | null
 export type ListItemField = { name: string; label: string }
 
 /** Repeatable group of text inputs; entries can be added and removed. */
@@ -14,15 +20,22 @@ export function ListField({
   id,
   label,
   itemFields,
-  items,
-  onChange,
+  items: allItems,
+  onChange: onChangeEditable,
+  readOnlyItem,
 }: {
   id: string
   label: string
   itemFields: readonly ListItemField[]
   items: ListItem[]
   onChange: (items: ListItem[]) => void
+  readOnlyItem?: ReadOnlyItem
 }) {
+  const fixed = readOnlyItem
+    ? allItems.filter((item) => readOnlyItem(item) !== null)
+    : []
+  const items = allItems.filter((item) => !fixed.includes(item))
+  const onChange = (next: ListItem[]) => onChangeEditable([...next, ...fixed])
   return (
     <fieldset className="space-y-2">
       <legend className="mb-2 text-sm font-medium">{label}</legend>
@@ -77,6 +90,9 @@ export function ListField({
         <Plus className="h-4 w-4" />
         Thêm thông tin TA, TS
       </Button>
+      {fixed.map((item, index) => (
+        <div key={`fixed-${index}`}>{readOnlyItem!(item)}</div>
+      ))}
     </fieldset>
   )
 }
@@ -85,12 +101,18 @@ export function ListField({
 export function ListView({
   label,
   itemFields,
-  items,
+  items: allItems,
+  readOnlyItem,
 }: {
   label: string
   itemFields: readonly ListItemField[]
   items: ListItem[]
+  readOnlyItem?: ReadOnlyItem
 }) {
+  const fixed = readOnlyItem
+    ? allItems.filter((item) => readOnlyItem(item) !== null)
+    : []
+  const items = allItems.filter((item) => !fixed.includes(item))
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">{label}</p>
@@ -110,6 +132,9 @@ export function ListView({
           ))}
         </ol>
       )}
+      {fixed.map((item, index) => (
+        <div key={`fixed-${index}`}>{readOnlyItem!(item)}</div>
+      ))}
     </div>
   )
 }

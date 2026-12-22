@@ -35,6 +35,7 @@ import {
   ListView,
   type ListItem,
   type ListItemField,
+  type ReadOnlyItem,
 } from "@/components/records/list-field"
 import { LocationField } from "@/components/records/location-field"
 import { OptionLabel } from "@/components/records/option-label"
@@ -80,6 +81,8 @@ export type FormField = {
   lngName?: string
   /** List fields: the text inputs of one entry. */
   itemFields?: readonly ListItemField[]
+  /** List fields: entries this draws (not null) are read-only and kept. */
+  readOnlyItem?: ReadOnlyItem
   /** Image fields: URL of the already saved image, and upload limits. */
   imageSrc?: (record: Record<string, unknown>) => string
   /** Images fields: URL of one saved photo, and the most photos allowed. */
@@ -132,6 +135,8 @@ interface RecordFormDialogProps<TInput> {
   canEdit?: boolean
   /** View mode: "Sửa" calls this instead of editing in this dialog. */
   onEdit?: () => void
+  /** View mode: extra buttons next to "Sửa" and "Đóng". */
+  extraActions?: React.ReactNode
 }
 
 const EMPTY = "—"
@@ -247,6 +252,7 @@ export function RecordFormDialog<TInput>({
   viewTitle,
   canEdit = false,
   onEdit,
+  extraActions,
 }: RecordFormDialogProps<TInput>) {
   const [isViewing, setIsViewing] = useState(viewTitle !== undefined)
   const [values, setValues] = useState(() =>
@@ -429,6 +435,7 @@ export function RecordFormDialog<TInput>({
               label={field.label}
               itemFields={field.itemFields!}
               items={value as ListItem[]}
+              readOnlyItem={field.readOnlyItem}
             />
           ) : (
             <ListField
@@ -436,6 +443,7 @@ export function RecordFormDialog<TInput>({
               label={field.label}
               itemFields={field.itemFields!}
               items={value as ListItem[]}
+              readOnlyItem={field.readOnlyItem}
               onChange={(next) => setValue(field.name, next)}
             />
           )
@@ -663,6 +671,7 @@ export function RecordFormDialog<TInput>({
           <div className="flex justify-end gap-2 pt-2">
             {isViewing ? (
               <>
+                {extraActions}
                 {canEdit ? (
                   <Button
                     key="edit"

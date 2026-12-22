@@ -95,18 +95,65 @@ export const ngayThangNamSinhSchema = z.preprocess(
     })
 )
 
+/** Entry type of a "tiền án, tiền sự" item that records an ended management. */
+export const DIEN_QUAN_LY_KET_THUC = "dien_quan_ly_ket_thuc"
+export const DIEN_QUAN_LY_KET_THUC_LABEL = "Diện quản lý đã kết thúc"
+
+const criminalEntrySchema = z.object({
+  loaiMuc: z.undefined().optional(),
+  hanhVi: z.string().trim().default(""),
+  coQuanXuLy: z.string().trim().default(""),
+  hinhThucXuLy: z.string().trim().default(""),
+})
+
+/**
+ * Written only by the server when a management period is confirmed as ended
+ * (see confirmManagementEnd). Not a criminal or violation record.
+ */
+const endedManagementEntrySchema = z.object({
+  loaiMuc: z.literal(DIEN_QUAN_LY_KET_THUC),
+  dienQuanLy: z.enum(["quan_ly_nguoi_su_dung", "sau_cai", "methadone"]),
+  tuNgay: z.string().nullable().optional(),
+  denNgay: z.string().nullable().optional(),
+  soQuyetDinh: z.string().nullable().optional(),
+  xacNhanBoi: z.string().nullable().optional(),
+  xacNhanBoiEmail: z.string().nullable().optional(),
+  xacNhanLuc: z.string(),
+})
+
+export type EndedManagementEntry = z.infer<typeof endedManagementEntrySchema>
+export type CriminalEntry = z.infer<typeof criminalEntrySchema>
+export type TienAnTienSuEntry = CriminalEntry | EndedManagementEntry
+
 const tienAnTienSuSchema = z
-  .array(
-    z.object({
-      hanhVi: z.string().trim().default(""),
-      coQuanXuLy: z.string().trim().default(""),
-      hinhThucXuLy: z.string().trim().default(""),
-    })
-  )
-  // Entries with nothing filled in are dropped.
+  // The ended-management entry first: it is the one with a `loaiMuc`.
+  .array(z.union([endedManagementEntrySchema, criminalEntrySchema]))
+  // Criminal entries with nothing filled in are dropped.
   .transform((items) =>
-    items.filter((item) => Object.values(item).some(Boolean))
+    items.filter(
+      (item) =>
+        item.loaiMuc === DIEN_QUAN_LY_KET_THUC ||
+        [item.hanhVi, item.coQuanXuLy, item.hinhThucXuLy].some(Boolean)
+    )
   )
+
+/** True for an entry that records an ended management (not a criminal one). */
+export function isEndedManagement(item: { loaiMuc?: unknown }): boolean {
+  return item.loaiMuc === DIEN_QUAN_LY_KET_THUC
+}
+
+/**
+ * The real "tiền án, tiền sự" of a record: entries recording an ended
+ * management are not part of it. Use this for every count, filter, statistic
+ * and export of criminal or violation history.
+ */
+export function criminalHistory(
+  items: readonly TienAnTienSuEntry[] | null | undefined
+): CriminalEntry[] {
+  return (items ?? []).filter(
+    (item): item is CriminalEntry => !isEndedManagement(item)
+  )
+}
 
 /** Empty text is stored as null, so that clearing the field is saved. */
 const emptyAsNull = <T extends z.ZodType>(schema: T) =>
@@ -168,40 +215,31 @@ const doiTuongBaseSchema = z.object({
 })
 
 type ManagementFields = {
-  dienQuanLy?: string | null
   dienQuanLyTuNgay?: string | null
   dienQuanLyDenNgay?: string | null
 }
 
-/** Period rules of "Diện quản lý". `fullRecord` is false for partial updates. */
-function checkDienQuanLy(fullRecord: boolean) {
-  return (value: ManagementFields, ctx: z.RefinementCtx) => {
-    const { dienQuanLy, dienQuanLyTuNgay: tu, dienQuanLyDenNgay: den } = value
-    if (dienQuanLy && !tu && (fullRecord || tu !== undefined)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["dienQuanLyTuNgay"],
-        message: "Vui lòng nhập từ ngày",
-      })
-    }
-    if (tu && den && den < tu) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["dienQuanLyDenNgay"],
-        message: "Đến ngày không được trước từ ngày",
-      })
-    }
+/**
+ * Period rule of "Diện quản lý": both dates are optional; when both are
+ * filled in, "Đến ngày" must not be before "Từ ngày".
+ */
+function checkDienQuanLy(value: ManagementFields, ctx: z.RefinementCtx) {
+  const { dienQuanLyTuNgay: tu, dienQuanLyDenNgay: den } = value
+  if (tu && den && den < tu) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["dienQuanLyDenNgay"],
+      message: "Đến ngày không được trước từ ngày",
+    })
   }
 }
 
 /** Fields a user can write. Validated on the client and on the server. */
-export const doiTuongInputSchema = doiTuongBaseSchema.superRefine(
-  checkDienQuanLy(true)
-)
+export const doiTuongInputSchema = doiTuongBaseSchema.superRefine(checkDienQuanLy)
 
 export const doiTuongUpdateSchema = doiTuongBaseSchema
   .partial()
-  .superRefine(checkDienQuanLy(false))
+  .superRefine(checkDienQuanLy)
 
 export const doiTuongSchema = doiTuongBaseSchema.extend({
   id: z.string(),

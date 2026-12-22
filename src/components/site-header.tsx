@@ -4,6 +4,7 @@ import * as React from "react"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { CommandSearch, SearchTrigger } from "@/components/command-search"
+import { ExpiryBell } from "@/components/expiry-bell"
 import { ModeToggle } from "@/components/mode-toggle"
 import { ThemeCustomizerTrigger } from "@/components/theme-customizer"
 
@@ -43,6 +44,7 @@ export function SiteHeader({ onThemeCustomizerOpen }: SiteHeaderProps) {
               <ThemeCustomizerTrigger onClick={onThemeCustomizerOpen} />
             )}
             <ModeToggle />
+            <ExpiryBell />
           </div>
         </div>
       </header>

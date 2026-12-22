@@ -21,6 +21,8 @@ import {
   type DoiTuong,
 } from "../services/types/doi-tuong-types"
 import { doiTuongColumns } from "./columns"
+import { renderEndedManagement } from "./ended-management-item"
+import { ManagementEndButton } from "./management-end-button"
 
 // "Diện quản lý" applies whenever "Ma túy" is among the chosen types.
 const isDrugs = (values: FormValues) =>
@@ -111,7 +113,6 @@ const fields: FormField[] = [
     name: "dienQuanLyTuNgay",
     label: "Từ ngày",
     type: "date",
-    required: true,
     ...dienQuanLyRow,
   },
   {
@@ -136,6 +137,7 @@ const fields: FormField[] = [
       { name: "coQuanXuLy", label: "Tòa/Công an xử lý" },
       { name: "hinhThucXuLy", label: "Hình thức xử lý" },
     ],
+    readOnlyItem: renderEndedManagement,
     wide: true,
   },
   {
@@ -191,6 +193,15 @@ export function DoiTuongView() {
       adminOnlyWrite
       view={view}
       recordLabel={(record) => record.hoTen}
+      viewActions={(record, { reload, close }) => (
+        <ManagementEndButton
+          record={record}
+          onDone={async () => {
+            close()
+            await reload()
+          }}
+        />
+      )}
     />
   )
 }

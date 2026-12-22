@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import type {
   ColumnDef,
@@ -81,6 +82,12 @@ export interface RecordPageProps<
   /** Wording of the dialog shown when the server asks to confirm a save
    * (default: replacing existing figures). */
   duplicateConfirm?: { title: string; confirmLabel: string; declined: string }
+  /** Extra buttons in the read-only dialog (needs `view`). `reload`
+   * refreshes the list; `close` closes the dialog. */
+  viewActions?: (
+    record: T,
+    helpers: { reload: () => Promise<void>; close: () => void }
+  ) => React.ReactNode
 }
 
 export function RecordPage<
@@ -111,6 +118,7 @@ export function RecordPage<
   rowClassName,
   viewInMenu,
   duplicateConfirm,
+  viewActions,
 }: RecordPageProps<T, TInput, TRow>) {
   const { data: session } = useSession()
   const isAdmin = hasAdminAccess(session?.user)
@@ -195,6 +203,23 @@ export function RecordPage<
     await load()
     resetPage()
   }
+
+  // "?xem=<id>" (e.g. from a notification) opens that record read-only.
+  const openId = useSearchParams().get("xem")
+  useEffect(() => {
+    if (!openId || loading || !view) return
+    const record = records.find((item) => item.id === openId)
+    if (record) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDialog({ record, viewing: true })
+    } else if (!loadError) {
+      toast.error(`Không tìm thấy ${noun}. Có thể đã bị xóa.`)
+    }
+    // Drop the parameter so that the same link works again later.
+    const url = new URL(window.location.href)
+    url.searchParams.delete("xem")
+    window.history.replaceState(window.history.state, "", url)
+  }, [openId, loading, view, records, loadError, noun])
 
   const rows = useMemo(() => toRows(records), [records, toRows])
 
@@ -369,6 +394,14 @@ export function RecordPage<
           }
           onSubmit={handleSubmit}
           onClose={() => setDialog(null)}
+          extraActions={
+            dialog.viewing && dialog.record !== "new"
+              ? viewActions?.(dialog.record, {
+                  reload: load,
+                  close: () => setDialog(null),
+                })
+              : undefined
+          }
         />
       ) : null}
 

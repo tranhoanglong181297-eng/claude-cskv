@@ -18,6 +18,7 @@ import {
   GIOI_TINH,
   LOAI_DOI_TUONG,
   TINH_TRANG_DOI_TUONG,
+  criminalHistory,
   doiTuongInputSchema,
   hasLoai,
   type DoiTuong,
@@ -129,8 +130,9 @@ export const doiTuongSheet: SheetSpec<DoiTuong, DoiTuongInput> = {
       header: TIEN_AN_HEADER,
       width: 50,
       // One entry per line in the cell.
+      // "Diện quản lý đã kết thúc" entries are not criminal history.
       value: (record) =>
-        (record.tienAnTienSu ?? [])
+        criminalHistory(record.tienAnTienSu)
           .map((item) =>
             [item.hanhVi, item.coQuanXuLy, item.hinhThucXuLy].join(" | ")
           )

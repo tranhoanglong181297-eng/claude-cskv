@@ -98,10 +98,11 @@ export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
   },
   column("dienQuanLy", "Diện quản lý", (r) => {
     if (!hasLoai(r, "ma_tuy") || !r.dienQuanLy) return null
-    const period = [r.dienQuanLyTuNgay, r.dienQuanLyDenNgay]
-      .map((date) => (date ? formatDate(date) : ""))
-      .filter(Boolean)
-      .join(" - ")
+    // Both dates are optional: show only the ones that exist.
+    const from = r.dienQuanLyTuNgay ? formatDate(r.dienQuanLyTuNgay) : ""
+    const to = r.dienQuanLyDenNgay ? formatDate(r.dienQuanLyDenNgay) : ""
+    const period =
+      from && to ? `${from} - ${to}` : from ? `từ ${from}` : to ? `đến ${to}` : ""
     return (
       <span>
         {labelOf(DIEN_QUAN_LY, r.dienQuanLy)}

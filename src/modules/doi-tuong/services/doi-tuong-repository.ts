@@ -1,11 +1,20 @@
 // SERVER ONLY — used by src/app/api/doi-tuong/** and dashboard stats.
-import { createRepository, type Repository } from "@/lib/firebase/repository"
+import {
+  createRepository,
+  type Actor,
+  type Repository,
+} from "@/lib/firebase/repository"
 import { withKhuPho } from "@/lib/firebase/with-khu-pho"
 import { withUpdatedAt } from "@/lib/firebase/with-updated-at"
 import { legacyYearToText } from "@/lib/partial-date"
 
 import { doiTuongMockData } from "./doi-tuong-mock-data"
+import { todayInVietnam } from "./management-expiry"
 import {
+  DIEN_QUAN_LY_KET_THUC,
+  criminalHistory,
+  hasLoai,
+  isEndedManagement,
   toLoaiList,
   type DoiTuong,
   type DoiTuongInput,
@@ -50,18 +59,132 @@ function withNamSinhText(
   }
 }
 
-export const doiTuongRepository = withUpdatedAt(
-  withNamSinhText(
-    withLoaiList(
-      withKhuPho(
-        createRepository<DoiTuong>({
-          collection: DOI_TUONG_COLLECTION,
-          mockData: () => structuredClone(doiTuongMockData),
-        })
+/**
+ * "Diện quản lý đã kết thúc" entries are written only by confirmManagementEnd.
+ * Whatever a form, an API call or an Excel import sends for "tiền án, tiền
+ * sự": entries of that type are ignored, and the saved ones are kept, so they
+ * can be neither forged, overwritten nor deleted by an ordinary save.
+ */
+function withProtectedEndedManagement(
+  repository: Repository<DoiTuong>
+): Repository<DoiTuong> {
+  const strip = <T extends { tienAnTienSu?: DoiTuong["tienAnTienSu"] }>(
+    data: T
+  ): T =>
+    Array.isArray(data.tienAnTienSu)
+      ? { ...data, tienAnTienSu: criminalHistory(data.tienAnTienSu) }
+      : data
+  return {
+    ...repository,
+    create: (data, actor) => repository.create(strip(data), actor),
+    createMany: (items, actor) => repository.createMany(items.map(strip), actor),
+    update: async (id, patch, actor) => {
+      if (!Array.isArray(patch.tienAnTienSu)) return repository.update(id, patch, actor)
+      const existing = await repository.getById(id)
+      if (!existing) return null
+      const kept = (existing.tienAnTienSu ?? []).filter(isEndedManagement)
+      return repository.update(
+        id,
+        { ...patch, tienAnTienSu: [...criminalHistory(patch.tienAnTienSu), ...kept] },
+        actor
+      )
+    },
+  }
+}
+
+export const doiTuongRepository = withProtectedEndedManagement(
+  withUpdatedAt(
+    withNamSinhText(
+      withLoaiList(
+        withKhuPho(
+          createRepository<DoiTuong>({
+            collection: DOI_TUONG_COLLECTION,
+            mockData: () => structuredClone(doiTuongMockData),
+          })
+        )
       )
     )
   )
 )
+
+/** A refused confirmation; `status` is the HTTP status to answer with. */
+export class ManagementEndError extends Error {
+  constructor(
+    message: string,
+    readonly status: 400 | 409
+  ) {
+    super(message)
+    this.name = "ManagementEndError"
+  }
+}
+
+/**
+ * Confirm that the current management of a "Ma túy" subject has ended: the
+ * status (type, from, to, decision number) moves into "tiền án, tiền sự" as
+ * a "Diện quản lý đã kết thúc" entry and the current status is cleared.
+ * Nothing else is touched, and no entry is overwritten or removed.
+ *
+ * The checks run on the stored record inside one atomic update, so a second
+ * confirmation of the same item (double click, two users) is refused.
+ * `expectedDenNgay` must be the "Đến ngày" the user saw, so a period that was
+ * renewed in the meantime is never ended by mistake.
+ * Returns null if the record does not exist.
+ */
+export async function confirmManagementEnd(
+  id: string,
+  expectedDenNgay: string,
+  actor: Actor,
+  by: { name?: string | null; email?: string | null },
+  now: Date = new Date()
+): Promise<DoiTuong | null> {
+  return doiTuongRepository.updateWith(
+    id,
+    (before) => {
+      if (
+        !hasLoai(before, "ma_tuy") ||
+        !before.dienQuanLy ||
+        !before.dienQuanLyDenNgay
+      ) {
+        throw new ManagementEndError(
+          "Đối tượng không còn diện quản lý cần xác nhận (có thể đã được xác nhận trước đó)",
+          409
+        )
+      }
+      if (before.dienQuanLyDenNgay !== expectedDenNgay) {
+        throw new ManagementEndError(
+          "Thông tin diện quản lý đã thay đổi. Vui lòng tải lại trang",
+          409
+        )
+      }
+      if (todayInVietnam(now) < before.dienQuanLyDenNgay) {
+        throw new ManagementEndError(
+          "Chưa đến ngày hết thời hạn quản lý",
+          400
+        )
+      }
+      return {
+        tienAnTienSu: [
+          ...(before.tienAnTienSu ?? []),
+          {
+            loaiMuc: DIEN_QUAN_LY_KET_THUC,
+            dienQuanLy: before.dienQuanLy,
+            tuNgay: before.dienQuanLyTuNgay ?? null,
+            denNgay: before.dienQuanLyDenNgay,
+            soQuyetDinh: before.soQuyetDinh ?? null,
+            xacNhanBoi: by.name?.trim() || by.email || actor.uid,
+            xacNhanBoiEmail: by.email ?? null,
+            xacNhanLuc: now.toISOString(),
+          },
+        ],
+        dienQuanLy: null,
+        dienQuanLyTuNgay: null,
+        dienQuanLyDenNgay: null,
+        soQuyetDinh: null,
+      }
+    },
+    actor
+  )
+}
 
 /**
  * True when another record already manages the same person (CCCD) under at
