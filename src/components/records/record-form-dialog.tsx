@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { ExternalLink } from "lucide-react"
 import type { z } from "zod"
 
@@ -112,6 +112,8 @@ export type FormField = {
   clearable?: boolean
   /** Consecutive fields with the same key are shown on one row. */
   row?: string
+  /** Heading shown above this field, to label a group of fields. */
+  section?: string
   /** Number fields: submit null (not undefined) when empty, so clearing saves. */
   nullWhenEmpty?: boolean
   /** Text fields: accept digits only, and at most this many characters. */
@@ -652,8 +654,20 @@ export function RecordFormDialog<TInput>({
           ) : null}
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {gridItems.map((item) =>
-              Array.isArray(item) ? (
+            {gridItems.map((item) => {
+              const first = Array.isArray(item) ? item[0] : item
+              const heading = first.section ? (
+                <p
+                  key="section"
+                  className="border-b pt-2 pb-1 text-sm font-semibold md:col-span-2"
+                >
+                  {first.section}
+                </p>
+              ) : null
+              return (
+                <Fragment key={first.name}>
+                  {heading}
+                  {Array.isArray(item) ? (
                 <div
                   key={item[0].row}
                   className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:col-span-2"
@@ -662,8 +676,10 @@ export function RecordFormDialog<TInput>({
                 </div>
               ) : (
                 renderField(item)
+              )}
+                </Fragment>
               )
-            )}
+            })}
           </div>
 
           {/* Keys stop React from turning the clicked "Sửa" into "Lưu",

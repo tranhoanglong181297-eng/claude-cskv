@@ -111,6 +111,19 @@ export const doiTuongColumns: ColumnDef<DoiTuong>[] = [
       </span>
     )
   }),
+  column("thadToiDanh", "Thi hành án cộng đồng", (r) => {
+    if (!hasLoai(r, "thi_hanh_an_cong_dong") || !r.thadToiDanh) return null
+    const from = r.thadTuNgay ? formatDate(r.thadTuNgay) : ""
+    const to = r.thadDenNgay ? formatDate(r.thadDenNgay) : ""
+    const period =
+      from && to ? `${from} - ${to}` : from ? `từ ${from}` : to ? `đến ${to}` : ""
+    return (
+      <span>
+        {r.thadToiDanh}
+        {period ? ` (${period})` : ""}
+      </span>
+    )
+  }),
   column("ghiChu", "Ghi chú", (r) => (
     <span className="block max-w-[200px] truncate" title={r.ghiChu}>
       {r.ghiChu}

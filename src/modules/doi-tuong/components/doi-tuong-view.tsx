@@ -35,6 +35,16 @@ const dienQuanLyRow = {
   hideInView: true,
 } as const
 
+// "Thi hành án cộng đồng" has its own group of fields, independent of "Ma túy".
+const isSentence = (values: FormValues) =>
+  Array.isArray(values.loai) &&
+  (values.loai as string[]).includes("thi_hanh_an_cong_dong")
+const sentenceField = {
+  visibleWhen: isSentence,
+  hideInView: true,
+} as const
+const sentenceRow = { row: "thi-hanh-an-ngay", ...sentenceField } as const
+
 const fields: FormField[] = [
   { ...khuPhoField, wide: true },
   { ...updatedAtField, wide: true },
@@ -128,6 +138,39 @@ const fields: FormField[] = [
     maxLength: 100,
     ...dienQuanLyRow,
   },
+  {
+    name: "thadToiDanh",
+    label: "Tội danh",
+    type: "text",
+    maxLength: 300,
+    wide: true,
+    section: "Thi hành án cộng đồng",
+    ...sentenceField,
+  },
+  {
+    name: "thadHinhPhat",
+    label: "Hình phạt",
+    type: "text",
+    maxLength: 300,
+    wide: true,
+    ...sentenceField,
+  },
+  {
+    name: "thadTand",
+    label: "TAND xử",
+    type: "text",
+    maxLength: 200,
+    ...sentenceField,
+  },
+  {
+    name: "thadSoBanAn",
+    label: "Số bản án/quyết định",
+    type: "text",
+    maxLength: 100,
+    ...sentenceField,
+  },
+  { name: "thadTuNgay", label: "Từ ngày", type: "date", ...sentenceRow },
+  { name: "thadDenNgay", label: "Đến ngày", type: "date", ...sentenceRow },
   {
     name: "tienAnTienSu",
     label: "Tiền án, tiền sự",

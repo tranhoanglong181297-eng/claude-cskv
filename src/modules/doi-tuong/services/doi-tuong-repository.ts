@@ -12,6 +12,7 @@ import { doiTuongMockData } from "./doi-tuong-mock-data"
 import { todayInVietnam } from "./management-expiry"
 import {
   DIEN_QUAN_LY_KET_THUC,
+  THI_HANH_AN_KET_THUC,
   criminalHistory,
   hasLoai,
   isEndedManagement,
@@ -180,6 +181,69 @@ export async function confirmManagementEnd(
         dienQuanLyTuNgay: null,
         dienQuanLyDenNgay: null,
         soQuyetDinh: null,
+      }
+    },
+    actor
+  )
+}
+
+/**
+ * Confirm that the community sentence ("Thi hành án cộng đồng") of a subject
+ * has ended: offence, penalty, court, judgment number and period move into
+ * "tiền án, tiền sự" as one entry and the current period is cleared. Same
+ * guarantees as confirmManagementEnd (atomic, once, only from "Đến ngày").
+ * Returns null if the record does not exist.
+ */
+export async function confirmCommunitySentenceEnd(
+  id: string,
+  expectedDenNgay: string,
+  actor: Actor,
+  by: { name?: string | null; email?: string | null },
+  now: Date = new Date()
+): Promise<DoiTuong | null> {
+  return doiTuongRepository.updateWith(
+    id,
+    (before) => {
+      if (!hasLoai(before, "thi_hanh_an_cong_dong") || !before.thadDenNgay) {
+        throw new ManagementEndError(
+          "Đối tượng không còn thời gian chấp hành cần xác nhận (có thể đã được xác nhận trước đó)",
+          409
+        )
+      }
+      if (before.thadDenNgay !== expectedDenNgay) {
+        throw new ManagementEndError(
+          "Thông tin thi hành án đã thay đổi. Vui lòng tải lại trang",
+          409
+        )
+      }
+      if (todayInVietnam(now) < before.thadDenNgay) {
+        throw new ManagementEndError(
+          "Chưa đến ngày chấp hành xong",
+          400
+        )
+      }
+      return {
+        tienAnTienSu: [
+          ...(before.tienAnTienSu ?? []),
+          {
+            loaiMuc: THI_HANH_AN_KET_THUC,
+            toiDanh: before.thadToiDanh ?? null,
+            hinhPhat: before.thadHinhPhat ?? null,
+            tand: before.thadTand ?? null,
+            soBanAn: before.thadSoBanAn ?? null,
+            tuNgay: before.thadTuNgay ?? null,
+            denNgay: before.thadDenNgay,
+            xacNhanBoi: by.name?.trim() || by.email || actor.uid,
+            xacNhanBoiEmail: by.email ?? null,
+            xacNhanLuc: now.toISOString(),
+          },
+        ],
+        thadToiDanh: null,
+        thadHinhPhat: null,
+        thadTand: null,
+        thadSoBanAn: null,
+        thadTuNgay: null,
+        thadDenNgay: null,
       }
     },
     actor

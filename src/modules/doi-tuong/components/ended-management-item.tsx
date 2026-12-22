@@ -4,6 +4,8 @@ import {
   DIEN_QUAN_LY,
   DIEN_QUAN_LY_KET_THUC,
   DIEN_QUAN_LY_KET_THUC_LABEL,
+  THI_HANH_AN_KET_THUC,
+  THI_HANH_AN_KET_THUC_LABEL,
 } from "../services/types/doi-tuong-types"
 
 type Item = Record<string, unknown>
@@ -21,7 +23,13 @@ function formatDateTime(value: string): string {
  * sự". Returns null for any other entry, so it works as `readOnlyItem`.
  */
 export function renderEndedManagement(item: Item) {
-  if (item.loaiMuc !== DIEN_QUAN_LY_KET_THUC) return null
+  if (
+    item.loaiMuc !== DIEN_QUAN_LY_KET_THUC &&
+    item.loaiMuc !== THI_HANH_AN_KET_THUC
+  ) {
+    return null
+  }
+  const sentence = item.loaiMuc === THI_HANH_AN_KET_THUC
 
   const tuNgay = text(item.tuNgay)
   const denNgay = text(item.denNgay)
@@ -34,9 +42,19 @@ export function renderEndedManagement(item: Item) {
           ? `đến ${formatDate(denNgay)}`
           : ""
   const rows: [string, string][] = [
-    ["Diện quản lý", labelOf(DIEN_QUAN_LY, text(item.dienQuanLy))],
-    ["Thời hạn", period],
-    ["Số quyết định", text(item.soQuyetDinh)],
+    ...(sentence
+      ? ([
+          ["Tội danh", text(item.toiDanh)],
+          ["Hình phạt", text(item.hinhPhat)],
+          ["TAND xử", text(item.tand)],
+          ["Số bản án/quyết định", text(item.soBanAn)],
+          ["Thời gian chấp hành", period],
+        ] as [string, string][])
+      : ([
+          ["Diện quản lý", labelOf(DIEN_QUAN_LY, text(item.dienQuanLy))],
+          ["Thời hạn", period],
+          ["Số quyết định", text(item.soQuyetDinh)],
+        ] as [string, string][])),
     [
       "Xác nhận bởi",
       [text(item.xacNhanBoi), formatDateTime(text(item.xacNhanLuc))]
@@ -47,7 +65,7 @@ export function renderEndedManagement(item: Item) {
 
   return (
     <div className="space-y-1 rounded-md border border-dashed bg-muted/40 p-3 text-sm">
-      <p className="font-medium">{DIEN_QUAN_LY_KET_THUC_LABEL}</p>
+      <p className="font-medium">{sentence ? THI_HANH_AN_KET_THUC_LABEL : DIEN_QUAN_LY_KET_THUC_LABEL}</p>
       {rows
         .filter(([, value]) => value)
         .map(([label, value]) => (

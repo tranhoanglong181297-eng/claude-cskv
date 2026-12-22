@@ -10,6 +10,7 @@ import {
 import { hasAdminAccess } from "@/lib/auth/permissions"
 import {
   ManagementEndError,
+  confirmCommunitySentenceEnd,
   confirmManagementEnd,
   withoutLocation,
 } from "@/modules/doi-tuong/services/doi-tuong-repository"
@@ -18,6 +19,8 @@ type Params = { id: string }
 
 const bodySchema = z.object({
   denNgay: z.iso.date({ error: "Đến ngày không hợp lệ" }),
+  // Which period ends; "Ma túy" when omitted.
+  nhom: z.enum(["ma_tuy", "thi_hanh_an"]).default("ma_tuy"),
 })
 
 // POST /api/doi-tuong/:id/xac-nhan-het-han — confirm that the management
@@ -29,7 +32,11 @@ export const POST = withAuth<Params>(
     if ("response" in parsed) return parsed.response
 
     try {
-      const record = await confirmManagementEnd(
+      const confirmEnd =
+        parsed.data.nhom === "thi_hanh_an"
+          ? confirmCommunitySentenceEnd
+          : confirmManagementEnd
+      const record = await confirmEnd(
         params.id,
         parsed.data.denNgay,
         actor,

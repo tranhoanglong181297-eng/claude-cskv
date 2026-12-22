@@ -42,6 +42,11 @@ const drugsOnly =
   (read: (record: DoiTuong) => string) => (record: DoiTuong) =>
     hasLoai(record, "ma_tuy") ? read(record) : ""
 
+/** Community-sentence columns are exported when the types include it. */
+const sentenceOnly =
+  (read: (record: DoiTuong) => string) => (record: DoiTuong) =>
+    hasLoai(record, "thi_hanh_an_cong_dong") ? read(record) : ""
+
 const LOAI_HEADER = "Loại đối tượng"
 
 /** "Ma túy, Hình sự" <-> ["ma_tuy", "hinh_su"]. */
@@ -125,6 +130,34 @@ export const doiTuongSheet: SheetSpec<DoiTuong, DoiTuongInput> = {
       width: 22,
       value: drugsOnly((record) => record.soQuyetDinh ?? ""),
     }),
+    textColumn("thadToiDanh", "Thi hành án: Tội danh", {
+      width: 30,
+      value: sentenceOnly((record) => record.thadToiDanh ?? ""),
+    }),
+    textColumn("thadHinhPhat", "Thi hành án: Hình phạt", {
+      width: 30,
+      value: sentenceOnly((record) => record.thadHinhPhat ?? ""),
+    }),
+    textColumn("thadTand", "Thi hành án: TAND xử", {
+      width: 26,
+      value: sentenceOnly((record) => record.thadTand ?? ""),
+    }),
+    textColumn("thadSoBanAn", "Thi hành án: Số bản án/quyết định", {
+      width: 26,
+      value: sentenceOnly((record) => record.thadSoBanAn ?? ""),
+    }),
+    textColumn("thadTuNgay", "Thi hành án: Từ ngày (ngày/tháng/năm)", {
+      asText: true,
+      width: 24,
+      value: sentenceOnly((record) => formatDate(record.thadTuNgay ?? "")),
+      parse: parseDate,
+    }),
+    textColumn("thadDenNgay", "Thi hành án: Đến ngày (ngày/tháng/năm)", {
+      asText: true,
+      width: 24,
+      value: sentenceOnly((record) => formatDate(record.thadDenNgay ?? "")),
+      parse: parseDate,
+    }),
     {
       key: "tienAnTienSu",
       header: TIEN_AN_HEADER,
@@ -207,6 +240,22 @@ export function doiTuongSectionSheet(
               sample: "15/03/2026",
             }),
             column("soQuyetDinh", { sample: "" }),
+          ]
+        : []),
+      ...(type.value === "thi_hanh_an_cong_dong"
+        ? [
+            column("thadToiDanh", { header: "Tội danh", sample: "Trộm cắp tài sản" }),
+            column("thadHinhPhat", {
+              header: "Hình phạt",
+              sample: "Cải tạo không giam giữ 18 tháng",
+            }),
+            column("thadTand", { header: "TAND xử", sample: "TAND khu vực" }),
+            column("thadSoBanAn", {
+              header: "Số bản án/quyết định",
+              sample: "12/2025/HS-ST",
+            }),
+            column("thadTuNgay", { header: "Từ ngày", sample: "15/03/2025" }),
+            column("thadDenNgay", { header: "Đến ngày", sample: "15/09/2026" }),
           ]
         : []),
       column("tienAnTienSu", {

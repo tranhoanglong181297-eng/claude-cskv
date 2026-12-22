@@ -31,36 +31,58 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((day(to) - day(from)) / 86_400_000)
 }
 
-type ManagementFields = Pick<
+/** The two groups that have a period with "Đến ngày". */
+export type ExpiryGroup = "ma_tuy" | "thi_hanh_an"
+
+type PeriodFields = Pick<
   DoiTuong,
-  "loai" | "dienQuanLy" | "dienQuanLyDenNgay"
+  | "loai"
+  | "dienQuanLy"
+  | "dienQuanLyDenNgay"
+  | "thadToiDanh"
+  | "thadDenNgay"
 >
 
+function stageOf(denNgay: string, today: string) {
+  const daysLeft = daysBetween(today, denNgay)
+  if (daysLeft > EXPIRY_WARNING_DAYS) return null
+  return { stage: (daysLeft <= 0 ? "den_han" : "sap_het") as ExpiryStage, daysLeft }
+}
+
 /**
- * The expiry state of the active management of a "Ma túy" subject, or null
- * when there is nothing to warn about (not "Ma túy", no management, no
- * "Đến ngày", or more than 10 days left).
+ * The expiry state of the active period of one group, or null when there is
+ * nothing to warn about (type not chosen, no "Đến ngày", or more than 10 days
+ * left). "Ma túy" also needs a management category.
  * `daysLeft` is negative once "Đến ngày" has passed.
  */
 export function getExpiry(
-  record: Partial<ManagementFields>,
-  today: string
+  record: Partial<PeriodFields>,
+  today: string,
+  group: ExpiryGroup = "ma_tuy"
 ): { stage: ExpiryStage; daysLeft: number } | null {
-  if (!record.loai || !hasLoai({ loai: record.loai }, "ma_tuy")) return null
-  if (!record.dienQuanLy || !record.dienQuanLyDenNgay) return null
-  const daysLeft = daysBetween(today, record.dienQuanLyDenNgay)
-  if (daysLeft > EXPIRY_WARNING_DAYS) return null
-  return { stage: daysLeft <= 0 ? "den_han" : "sap_het", daysLeft }
+  if (!record.loai) return null
+  if (group === "ma_tuy") {
+    if (!hasLoai({ loai: record.loai }, "ma_tuy")) return null
+    if (!record.dienQuanLy || !record.dienQuanLyDenNgay) return null
+    return stageOf(record.dienQuanLyDenNgay, today)
+  }
+  if (!hasLoai({ loai: record.loai }, "thi_hanh_an_cong_dong")) return null
+  if (!record.thadDenNgay) return null
+  return stageOf(record.thadDenNgay, today)
 }
 
 /** One line of the notification list. */
 export type ExpiryAlert = {
-  /** Unique per record, end date and stage: the second alert is a new one. */
+  /** Unique per record, group, end date and stage: the second alert is a new one. */
   key: string
   recordId: string
   hoTen: string
   khuPho: DoiTuong["khuPho"]
-  dienQuanLy: NonNullable<DoiTuong["dienQuanLy"]>
+  group: ExpiryGroup
+  /** Management category ("Ma túy" only). */
+  dienQuanLy?: NonNullable<DoiTuong["dienQuanLy"]>
+  /** Offence ("Thi hành án cộng đồng" only). */
+  toiDanh?: string
   denNgay: string
   stage: ExpiryStage
   daysLeft: number
@@ -72,18 +94,34 @@ export function buildExpiryAlerts(
 ): ExpiryAlert[] {
   const alerts: ExpiryAlert[] = []
   for (const record of records) {
-    const expiry = getExpiry(record, today)
-    if (!expiry) continue
-    alerts.push({
-      key: `${record.id}:${record.dienQuanLyDenNgay}:${expiry.stage}`,
-      recordId: record.id,
-      hoTen: record.hoTen,
-      khuPho: record.khuPho,
-      dienQuanLy: record.dienQuanLy!,
-      denNgay: record.dienQuanLyDenNgay!,
-      stage: expiry.stage,
-      daysLeft: expiry.daysLeft,
-    })
+    const drugs = getExpiry(record, today, "ma_tuy")
+    if (drugs) {
+      alerts.push({
+        key: `${record.id}:${record.dienQuanLyDenNgay}:${drugs.stage}`,
+        recordId: record.id,
+        hoTen: record.hoTen,
+        khuPho: record.khuPho,
+        group: "ma_tuy",
+        dienQuanLy: record.dienQuanLy!,
+        denNgay: record.dienQuanLyDenNgay!,
+        stage: drugs.stage,
+        daysLeft: drugs.daysLeft,
+      })
+    }
+    const sentence = getExpiry(record, today, "thi_hanh_an")
+    if (sentence) {
+      alerts.push({
+        key: `${record.id}:thad:${record.thadDenNgay}:${sentence.stage}`,
+        recordId: record.id,
+        hoTen: record.hoTen,
+        khuPho: record.khuPho,
+        group: "thi_hanh_an",
+        toiDanh: record.thadToiDanh ?? undefined,
+        denNgay: record.thadDenNgay!,
+        stage: sentence.stage,
+        daysLeft: sentence.daysLeft,
+      })
+    }
   }
   // Due ones first, then the closest deadline.
   return alerts.sort(

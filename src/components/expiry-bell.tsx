@@ -53,7 +53,7 @@ function useReadKeys() {
 }
 
 /**
- * Bell in the header: "Ma túy" management periods ending within 10 days or
+ * Bell in the header: "Ma túy" management periods and community sentences ending within 10 days or
  * already due. The second alert (due) has its own key, so it is unread again
  * even when the first one was read. Alerts stay until the end of the
  * management is confirmed.
@@ -88,7 +88,7 @@ export function ExpiryBell() {
       if (sessionStorage.getItem(flag)) return
       sessionStorage.setItem(flag, "1")
       toast.warning(
-        `Có ${list.length} đối tượng ma túy sắp hết hoặc đến hạn thời gian quản lý`,
+        `Có ${list.length} đối tượng sắp hết hoặc đến hạn thời gian quản lý, chấp hành`,
         { action: { label: "Xem", onClick: () => setOpen(true) } }
       )
     })
@@ -148,7 +148,7 @@ export function ExpiryBell() {
           <div>
             <p className="text-sm font-medium">Thông báo</p>
             <p className="text-xs text-muted-foreground">
-              Thời hạn quản lý đối tượng ma túy
+              Thời hạn quản lý (ma túy) và chấp hành án cộng đồng
             </p>
           </div>
           {unread.length > 0 ? (
@@ -202,12 +202,18 @@ export function ExpiryBell() {
                               : "border-yellow-400 bg-yellow-100 text-yellow-900 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-300"
                           )}
                         >
-                          {due ? "Đến hạn xác nhận" : "Sắp hết thời hạn"}
+                          {due
+                            ? alert.group === "thi_hanh_an"
+                              ? "Đến hạn chấp hành xong"
+                              : "Đến hạn xác nhận"
+                            : "Sắp hết thời hạn"}
                         </Badge>
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {khuPhoLabel(alert.khuPho)} ·{" "}
-                        {labelOf(DIEN_QUAN_LY, alert.dienQuanLy)}
+                        {alert.group === "thi_hanh_an"
+                          ? `Thi hành án cộng đồng${alert.toiDanh ? `: ${alert.toiDanh}` : ""}`
+                          : labelOf(DIEN_QUAN_LY, alert.dienQuanLy ?? "")}
                       </span>
                       <span className="text-xs">
                         Đến ngày {formatDate(alert.denNgay)} ·{" "}
