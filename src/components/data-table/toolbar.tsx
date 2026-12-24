@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import type { Table } from "@tanstack/react-table"
 import { RefreshCcw } from "lucide-react"
 
@@ -33,6 +34,11 @@ export type SelectFilter = {
   multiple?: { noun: string; maxNames?: number }
   /** Query parameter name, if it differs from the column id. */
   param?: string
+  /**
+   * Shown only while another column is filtered on this value. When it
+   * stops being shown, its own choice is dropped (no hidden filtering).
+   */
+  showWhen?: { columnId: string; value: string }
 }
 
 export type SearchFilter = { columnId: string; placeholder: string }
@@ -52,13 +58,33 @@ export function DataTableToolbar<TData>({
   search,
   actions,
 }: DataTableToolbarProps<TData>) {
-  const isFiltered = table.getState().columnFilters.length > 0
+  const columnFilters = table.getState().columnFilters
+  const isFiltered = columnFilters.length > 0
+  const isShown = (filter: SelectFilter) =>
+    !filter.showWhen ||
+    [
+      columnFilters.find((item) => item.id === filter.showWhen!.columnId)
+        ?.value,
+    ]
+      .flat()
+      .includes(filter.showWhen.value)
+  const shownFilters = filters.filter(isShown)
+
+  // A hidden filter must not keep filtering the list.
+  const staleId = filters.find(
+    (filter) =>
+      !isShown(filter) &&
+      columnFilters.some((item) => item.id === filter.columnId)
+  )?.columnId
+  useEffect(() => {
+    if (staleId) table.getColumn(staleId)?.setFilterValue(undefined)
+  }, [staleId, table])
 
   return (
     <div className="space-y-3">
-      {filters.length > 0 ? (
+      {shownFilters.length > 0 ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          {filters.map((filter) => {
+          {shownFilters.map((filter) => {
             const column = table.getColumn(filter.columnId)
             if (filter.multiple) {
               return (

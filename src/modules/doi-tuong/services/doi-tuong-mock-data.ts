@@ -63,6 +63,7 @@ export const doiTuongMockData: DoiTuong[] = doiTuongSchema.array().parse(
       noiOHienTai: `Số ${12 + i * 3}, đường số ${duongSo}, Khu phố An Lộc`,
       loai,
       tinhTrang,
+      hienTrangCuTru: i % 7 === 6 ? "khong_co_mat_dia_phuong" : "co_mat",
       ghiChu: "",
     })
   )

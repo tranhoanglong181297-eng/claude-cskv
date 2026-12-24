@@ -15,6 +15,9 @@ import { doiTuongService } from "../services/doi-tuong-services"
 import {
   DIEN_QUAN_LY,
   GIOI_TINH,
+  HIEN_TRANG_CU_TRU,
+  KHONG_CO_DIEN_TA_TS,
+  KHONG_CO_DIEN_TA_TS_LABEL,
   LOAI_DOI_TUONG,
   TINH_TRANG_DOI_TUONG,
   doiTuongInputSchema,
@@ -27,13 +30,6 @@ import { ManagementEndButton } from "./management-end-button"
 // "Diện quản lý" applies whenever "Ma túy" is among the chosen types.
 const isDrugs = (values: FormValues) =>
   Array.isArray(values.loai) && (values.loai as string[]).includes("ma_tuy")
-const hasDienQuanLy = (values: FormValues) =>
-  isDrugs(values) && Boolean(values.dienQuanLy)
-const dienQuanLyRow = {
-  row: "dien-quan-ly",
-  visibleWhen: hasDienQuanLy,
-  hideInView: true,
-} as const
 
 // "Thi hành án cộng đồng" has its own group of fields, independent of "Ma túy".
 const isSentence = (values: FormValues) =>
@@ -86,6 +82,12 @@ const fields: FormField[] = [
     wide: true,
   },
   {
+    name: "soDienThoai",
+    label: "Số điện thoại",
+    type: "phones",
+    wide: true,
+  },
+  {
     name: "viTri",
     label: "Vị trí nơi ở hiện tại trên bản đồ",
     type: "location",
@@ -110,33 +112,31 @@ const fields: FormField[] = [
     required: true,
   },
   {
+    name: "hienTrangCuTru",
+    label: "Hiện trạng cư trú",
+    type: "select",
+    options: HIEN_TRANG_CU_TRU,
+    required: true,
+  },
+  {
     name: "dienQuanLy",
     label: "Diện quản lý",
-    type: "select",
+    type: "optionentries",
     options: DIEN_QUAN_LY,
-    clearable: true,
+    entryOptionKey: "dienQuanLy",
+    entryFields: [
+      { name: "tuNgay", label: "Từ ngày", type: "date" },
+      { name: "denNgay", label: "Đến ngày", type: "date" },
+      {
+        name: "soQuyetDinh",
+        label: "Số quyết định",
+        type: "text",
+        maxLength: 100,
+      },
+    ],
     wide: true,
     visibleWhen: isDrugs,
     hideInView: true,
-  },
-  {
-    name: "dienQuanLyTuNgay",
-    label: "Từ ngày",
-    type: "date",
-    ...dienQuanLyRow,
-  },
-  {
-    name: "dienQuanLyDenNgay",
-    label: "Đến ngày",
-    type: "date",
-    ...dienQuanLyRow,
-  },
-  {
-    name: "soQuyetDinh",
-    label: "Số quyết định",
-    type: "text",
-    maxLength: 100,
-    ...dienQuanLyRow,
   },
   {
     name: "thadToiDanh",
@@ -210,9 +210,30 @@ const filters = (rows: DoiTuong[]) => [
     allLabel: "Tất cả tình trạng",
     options: TINH_TRANG_DOI_TUONG,
   },
+  {
+    columnId: "dienQuanLy",
+    allLabel: "Tất cả diện quản lý",
+    // The last option exists only for filtering; it cannot be assigned.
+    options: [
+      ...DIEN_QUAN_LY,
+      { value: KHONG_CO_DIEN_TA_TS, label: KHONG_CO_DIEN_TA_TS_LABEL },
+    ],
+    // A record matches when it has ANY of the chosen categories.
+    multiple: { noun: "diện quản lý", maxNames: 2 },
+    // Only while the list is filtered on "Ma túy" (sidebar link or dropdown).
+    showWhen: { columnId: "loai", value: "ma_tuy" },
+  },
+  {
+    columnId: "hienTrangCuTru",
+    allLabel: "Tất cả hiện trạng cư trú",
+    options: HIEN_TRANG_CU_TRU,
+  },
 ]
 
 const toRows = (records: DoiTuong[]) => records
+
+// Optional columns start hidden; the "Hiển thị" menu turns them on.
+const initialVisibility = { soDienThoai: false, hienTrangCuTru: false }
 
 const view = { columnId: "hoTen", title: "Thông tin đối tượng" }
 
@@ -231,7 +252,8 @@ export function DoiTuongView() {
       columns={doiTuongColumns}
       toRows={toRows}
       filters={filters}
-      search={{ columnId: "hoTen", placeholder: "Tìm theo tên, khu phố" }}
+      search={{ columnId: "hoTen", placeholder: "Tìm theo tên, khu phố, số điện thoại" }}
+      initialVisibility={initialVisibility}
       persistKey="table-doi-tuong"
       adminOnlyWrite
       view={view}

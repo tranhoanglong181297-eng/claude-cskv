@@ -38,7 +38,16 @@ import {
   type ReadOnlyItem,
 } from "@/components/records/list-field"
 import { LocationField } from "@/components/records/location-field"
+import {
+  OptionEntriesField,
+  OptionEntriesView,
+  type OptionEntryField,
+} from "@/components/records/option-entries-field"
 import { OptionLabel } from "@/components/records/option-label"
+import {
+  PhoneListField,
+  PhoneListView,
+} from "@/components/records/phone-list-field"
 import { ApiError, getErrorMessage } from "@/lib/api/client"
 import {
   formatCoordinates,
@@ -68,8 +77,15 @@ export type FormField = {
     | "images"
     | "location"
     | "list"
+    /** Phone numbers with a note each; the value is a list of { so, ghiChu }. */
+    | "phones"
     /** Multi-select (checkbox list); the value is an array of option values. */
     | "multiselect"
+    /**
+     * Multi-select where every chosen option has its own inputs; the value is
+     * a list of entries, each with the option under `entryOptionKey`.
+     */
+    | "optionentries"
     /** Read-only value derived from the other fields; never submitted. */
     | "computed"
   compute?: (values: FormValues, record: Record<string, unknown>) => string
@@ -81,6 +97,10 @@ export type FormField = {
   lngName?: string
   /** List fields: the text inputs of one entry. */
   itemFields?: readonly ListItemField[]
+  /** "optionentries" fields: the entry property holding the chosen option. */
+  entryOptionKey?: string
+  /** "optionentries" fields: the inputs of one chosen option. */
+  entryFields?: readonly OptionEntryField[]
   /** List fields: entries this draws (not null) are read-only and kept. */
   readOnlyItem?: ReadOnlyItem
   /** Image fields: URL of the already saved image, and upload limits. */
@@ -140,6 +160,13 @@ interface RecordFormDialogProps<TInput> {
   /** View mode: extra buttons next to "Sửa" and "Đóng". */
   extraActions?: React.ReactNode
 }
+
+const isListLike = (field: FormField) =>
+  field.type === "list" ||
+  field.type === "phones" ||
+  field.type === "multiselect" ||
+  field.type === "optionentries" ||
+  field.type === "images"
 
 const EMPTY = "—"
 const RESTRICTED = "Chỉ quản trị viên được xem"
@@ -228,11 +255,7 @@ function toFormValues(
         return [field.name, hasPoint ? formatCoordinates({ lat, lng }) : ""]
       }
       const value = source[field.name]
-      if (
-        field.type === "list" ||
-        field.type === "multiselect" ||
-        field.type === "images"
-      ) {
+      if (isListLike(field)) {
         return [field.name, Array.isArray(value) ? value : []]
       }
       return [
@@ -270,13 +293,7 @@ export function RecordFormDialog<TInput>({
       for (const field of fields) {
         if (field.visibleWhen && !field.visibleWhen(next)) {
           next[field.name] =
-            field.type === "switch"
-              ? false
-              : field.type === "list" ||
-                  field.type === "multiselect" ||
-                  field.type === "images"
-                ? []
-                : ""
+            field.type === "switch" ? false : isListLike(field) ? [] : ""
         }
       }
       return next
@@ -299,11 +316,7 @@ export function RecordFormDialog<TInput>({
       if (field.type === "computed") continue
       const value = values[field.name]
       const text = String(value).trim()
-      if (
-        field.type === "list" ||
-        field.type === "multiselect" ||
-        field.type === "images"
-      ) {
+      if (isListLike(field)) {
         candidate[field.name] = value
       } else if (field.type === "location") {
         const parsed = text ? parseCoordinates(text) : null
@@ -396,6 +409,31 @@ export function RecordFormDialog<TInput>({
               />
             </>
           )
+        ) : field.type === "optionentries" ? (
+          isViewing ? (
+            <OptionEntriesView
+              label={field.label}
+              options={field.options ?? []}
+              optionKey={field.entryOptionKey!}
+              entryFields={field.entryFields ?? []}
+              entries={value as ListItem[]}
+            />
+          ) : (
+            <OptionEntriesField
+              id={id}
+              label={field.label}
+              required={field.required}
+              options={field.options ?? []}
+              optionKey={field.entryOptionKey!}
+              entryFields={field.entryFields ?? []}
+              entries={value as ListItem[]}
+              invalid={invalid}
+              onChange={(next) => {
+                setValue(field.name, next)
+                setErrors((prev) => ({ ...prev, [field.name]: "" }))
+              }}
+            />
+          )
         ) : field.type === "images" ? (
           <>
             <Label htmlFor={id}>{field.label}</Label>
@@ -431,6 +469,21 @@ export function RecordFormDialog<TInput>({
               />
             )}
           </>
+        ) : field.type === "phones" ? (
+          isViewing ? (
+            <PhoneListView label={field.label} rows={value as ListItem[]} />
+          ) : (
+            <PhoneListField
+              id={id}
+              label={field.label}
+              rows={value as ListItem[]}
+              invalid={invalid}
+              onChange={(next) => {
+                setValue(field.name, next)
+                setErrors((prev) => ({ ...prev, [field.name]: "" }))
+              }}
+            />
+          )
         ) : field.type === "list" ? (
           isViewing ? (
             <ListView
@@ -582,7 +635,7 @@ export function RecordFormDialog<TInput>({
           </>
         )}
         {errors[field.name] ? (
-          <p className="text-sm text-destructive">
+          <p className="text-sm whitespace-pre-line text-destructive">
             {errors[field.name]}
           </p>
         ) : null}

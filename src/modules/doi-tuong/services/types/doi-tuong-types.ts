@@ -4,6 +4,7 @@ import { khuPhoSchema } from "@/config/khu-pho"
 import { locationShape } from "@/lib/coordinates"
 import { nullAsMissing } from "@/lib/nullable-input"
 import { hinhAnhSchema } from "@/lib/image-input"
+import { PHONE_FORMAT_HINT, normalizePhone } from "@/lib/phone"
 import {
   PARTIAL_DATE_REQUIRED_ERROR,
   legacyYearToText,
@@ -45,12 +46,34 @@ export const GIOI_TINH = [
   { value: "khac", label: "Khác" },
 ] as const
 
-/** Management category, only when the types include "Ma túy". */
+/** Management categories, only when the types include "Ma túy". */
 export const DIEN_QUAN_LY = [
   { value: "quan_ly_nguoi_su_dung", label: "Quản lý người sử dụng" },
   { value: "sau_cai", label: "Sau cai" },
   { value: "methadone", label: "Methadone" },
+  { value: "nguoi_nghien", label: "Người nghiện" },
 ] as const
+
+export type DienQuanLyValue = (typeof DIEN_QUAN_LY)[number]["value"]
+
+/** Whether the subject is currently living in the ward. */
+export const HIEN_TRANG_CU_TRU = [
+  { value: "co_mat", label: "Có mặt" },
+  { value: "khong_co_mat_dia_phuong", label: "Không có mặt địa phương" },
+] as const
+
+export type HienTrangCuTruValue = (typeof HIEN_TRANG_CU_TRU)[number]["value"]
+const HIEN_TRANG_CU_TRU_VALUES = HIEN_TRANG_CU_TRU.map((option) => option.value)
+const HIEN_TRANG_CU_TRU_ERROR = "Vui lòng chọn hiện trạng cư trú"
+
+/**
+ * Filter-only option of "Diện quản lý": a "Ma túy" subject with no currently
+ * active category of the four. It is never saved on a record. The value stays
+ * the same so saved filters keep working.
+ */
+export const KHONG_CO_DIEN_TA_TS = "khong_co_dien_ta_ts"
+export const KHONG_CO_DIEN_TA_TS_LABEL = "Diện TA,TS, đã từng QL"
+const DIEN_QUAN_LY_VALUES = DIEN_QUAN_LY.map((option) => option.value)
 
 export type LoaiDoiTuong = (typeof LOAI_DOI_TUONG)[number]["value"]
 export type TinhTrangDoiTuong = (typeof TINH_TRANG_DOI_TUONG)[number]["value"]
@@ -119,7 +142,7 @@ const criminalEntrySchema = z.object({
  */
 const endedManagementEntrySchema = z.object({
   loaiMuc: z.literal(DIEN_QUAN_LY_KET_THUC),
-  dienQuanLy: z.enum(["quan_ly_nguoi_su_dung", "sau_cai", "methadone"]),
+  dienQuanLy: z.enum(DIEN_QUAN_LY_VALUES),
   tuNgay: z.string().nullable().optional(),
   denNgay: z.string().nullable().optional(),
   soQuyetDinh: z.string().nullable().optional(),
@@ -197,6 +220,104 @@ const emptyAsNull = <T extends z.ZodType>(schema: T) =>
     schema.nullable().optional()
   )
 
+/**
+ * One management category of a "Ma túy" subject, with its own period and
+ * decision number. Both dates and the decision number are optional.
+ */
+export const dienQuanLyEntrySchema = z.object({
+  dienQuanLy: z.enum(DIEN_QUAN_LY_VALUES, {
+    error: "Diện quản lý không hợp lệ",
+  }),
+  tuNgay: emptyAsNull(z.iso.date({ error: "Từ ngày không hợp lệ" })),
+  denNgay: emptyAsNull(z.iso.date({ error: "Đến ngày không hợp lệ" })),
+  soQuyetDinh: emptyAsNull(
+    z.string().trim().max(100, "Số quyết định tối đa 100 ký tự")
+  ),
+})
+
+export type DienQuanLyEntry = z.infer<typeof dienQuanLyEntrySchema>
+
+/**
+ * The management categories of a record as a list. A legacy record holds one
+ * value ("sau_cai") with its period in `dienQuanLyTuNgay`, `dienQuanLyDenNgay`
+ * and `soQuyetDinh`; it becomes a list of one entry.
+ */
+export function toDienQuanLyList(record: {
+  dienQuanLy?: unknown
+  dienQuanLyTuNgay?: unknown
+  dienQuanLyDenNgay?: unknown
+  soQuyetDinh?: unknown
+}): DienQuanLyEntry[] {
+  const { dienQuanLy } = record
+  if (Array.isArray(dienQuanLy)) return dienQuanLy as DienQuanLyEntry[]
+  if (typeof dienQuanLy !== "string" || !dienQuanLy) return []
+  const text = (value: unknown) =>
+    typeof value === "string" && value ? value : null
+  return [
+    {
+      dienQuanLy: dienQuanLy as DienQuanLyValue,
+      tuNgay: text(record.dienQuanLyTuNgay),
+      denNgay: text(record.dienQuanLyDenNgay),
+      soQuyetDinh: text(record.soQuyetDinh),
+    },
+  ]
+}
+
+export const SO_DIEN_THOAI_GHI_CHU_MAX = 100
+
+/**
+ * The phone numbers of a subject: none, one or several, each with an optional
+ * note (whose number it is). Typing may use spaces, dots and "+84"; numbers
+ * are saved as 0xxxxxxxxx. Empty rows are dropped; a note without a number,
+ * an invalid number and a repeated number are errors (all reported at once).
+ * The note cannot contain ";" (it separates numbers in the Excel file).
+ */
+export const soDienThoaiSchema = z
+  .array(
+    z.object({
+      so: z.string().default(""),
+      ghiChu: z.string().default(""),
+    })
+  )
+  .transform((rows, ctx) => {
+    const problems: string[] = []
+    const seen = new Set<string>()
+    const result: { so: string; ghiChu: string }[] = []
+    rows.forEach((row, index) => {
+      const raw = row.so.trim()
+      const note = row.ghiChu.trim()
+      if (!raw && !note) return
+      const where = `Số thứ ${index + 1}`
+      if (!raw) {
+        problems.push(`${where}: ghi chú "${note}" chưa có số điện thoại`)
+        return
+      }
+      const so = normalizePhone(raw)
+      if (!so) {
+        problems.push(`${where} "${raw}" không hợp lệ (${PHONE_FORMAT_HINT})`)
+        return
+      }
+      if (seen.has(so)) {
+        problems.push(`${where}: số ${so} bị trùng`)
+        return
+      }
+      seen.add(so)
+      if (note.length > SO_DIEN_THOAI_GHI_CHU_MAX) {
+        problems.push(
+          `${where}: ghi chú tối đa ${SO_DIEN_THOAI_GHI_CHU_MAX} ký tự`
+        )
+      } else if (note.includes(";")) {
+        problems.push(`${where}: ghi chú không được chứa dấu chấm phẩy (;)`)
+      }
+      result.push({ so, ghiChu: note })
+    })
+    if (problems.length > 0) {
+      ctx.addIssue({ code: "custom", message: problems.join("\n") })
+      return z.NEVER
+    }
+    return result
+  })
+
 const doiTuongBaseSchema = z.object({
   khuPho: khuPhoSchema,
   hoTen: z.string().trim().min(2, "Họ tên phải có ít nhất 2 ký tự"),
@@ -227,21 +348,18 @@ const doiTuongBaseSchema = z.object({
   tinhTrang: z.enum(TINH_TRANG_VALUES, {
     error: "Vui lòng chọn tình trạng",
   }),
+  // Required for every type; no default, so an empty choice is an error.
+  hienTrangCuTru: z.enum(HIEN_TRANG_CU_TRU_VALUES, {
+    error: HIEN_TRANG_CU_TRU_ERROR,
+  }),
+  // Zero or many phone numbers. Records saved before this field existed have
+  // none; an input without it leaves the saved numbers untouched.
+  soDienThoai: nullAsMissing(soDienThoaiSchema.optional()),
   // Current residence on the map (sensitive, admins only). Both set or both null.
   ...locationShape,
-  // Management category: only when loai includes "ma_tuy"; all optional and nullable.
-  dienQuanLy: emptyAsNull(
-    z.enum(["quan_ly_nguoi_su_dung", "sau_cai", "methadone"], {
-      error: "Diện quản lý không hợp lệ",
-    })
-  ),
-  dienQuanLyTuNgay: emptyAsNull(z.iso.date({ error: "Từ ngày không hợp lệ" })),
-  dienQuanLyDenNgay: emptyAsNull(
-    z.iso.date({ error: "Đến ngày không hợp lệ" })
-  ),
-  soQuyetDinh: emptyAsNull(
-    z.string().trim().max(100, "Số quyết định tối đa 100 ký tự")
-  ),
+  // Management categories: only when loai includes "ma_tuy". Each category
+  // appears once, with its own period and decision number.
+  dienQuanLy: nullAsMissing(z.array(dienQuanLyEntrySchema).optional()),
   // "Thi hành án cộng đồng": only when loai includes "thi_hanh_an_cong_dong".
   thadToiDanh: emptyAsNull(
     z.string().trim().max(300, "Tội danh tối đa 300 ký tự")
@@ -263,22 +381,34 @@ const doiTuongBaseSchema = z.object({
 })
 
 type ManagementFields = {
-  dienQuanLyTuNgay?: string | null
-  dienQuanLyDenNgay?: string | null
+  dienQuanLy?: DienQuanLyEntry[]
 }
 
 /**
- * Period rule of "Diện quản lý": both dates are optional; when both are
- * filled in, "Đến ngày" must not be before "Từ ngày".
+ * Rules of "Diện quản lý": a category is chosen once; its dates are optional,
+ * and when both are filled in, "Đến ngày" must not be before "Từ ngày".
  */
 function checkDienQuanLy(value: ManagementFields, ctx: z.RefinementCtx) {
-  const { dienQuanLyTuNgay: tu, dienQuanLyDenNgay: den } = value
-  if (tu && den && den < tu) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["dienQuanLyDenNgay"],
-      message: "Đến ngày không được trước từ ngày",
-    })
+  const seen = new Set<string>()
+  for (const entry of value.dienQuanLy ?? []) {
+    const label =
+      DIEN_QUAN_LY.find((option) => option.value === entry.dienQuanLy)?.label ??
+      entry.dienQuanLy
+    if (seen.has(entry.dienQuanLy)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["dienQuanLy"],
+        message: `Diện quản lý "${label}" đã được chọn`,
+      })
+    }
+    seen.add(entry.dienQuanLy)
+    if (entry.tuNgay && entry.denNgay && entry.denNgay < entry.tuNgay) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["dienQuanLy"],
+        message: `${label}: đến ngày không được trước từ ngày`,
+      })
+    }
   }
 }
 

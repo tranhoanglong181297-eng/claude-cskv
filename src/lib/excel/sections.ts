@@ -13,6 +13,8 @@ import {
 import {
   buildWorkbook,
   cellText,
+  mergeCombinedColumns,
+  type CombinedColumns,
   columnCellText,
   headerKey,
   type SheetColumn,
@@ -30,6 +32,8 @@ export type SectionSheet<T, TInput> = Pick<
   SheetSpec<T, TInput>,
   "sheetName" | "fileName" | "schema" | "duplicateKey"
 > & {
+  /** Columns merged into one property when a row is read. */
+  combined?: CombinedColumns
   /** Value of the type field for every record of this file. */
   section: string
   typeKey: string
@@ -61,7 +65,9 @@ export function inSection<T, TInput>(
 const isRequired = <T, TInput>(
   sheet: SectionSheet<T, TInput>,
   column: SectionColumn<T>
-) => Boolean(column.required) && column.key !== sheet.typeKey
+) =>
+  Boolean(column.required || column.requiredOnCreate) &&
+  column.key !== sheet.typeKey
 
 export async function buildSectionTemplate<T, TInput>(
   sheet: SectionSheet<T, TInput>
@@ -93,6 +99,8 @@ type ReadRow<TInput> = {
   data: TInput
   /** Keys whose cell has a value; only these are written on update. */
   filled: string[]
+  /** Headers of `requiredOnCreate` columns left empty; fatal for a new record. */
+  missingOnCreate: string[]
 }
 
 type ReadSection<TInput> =
@@ -164,9 +172,16 @@ export async function readSection<T, TInput>(
     const failed = new Set<string>()
     const empty: string[] = []
     const filled: string[] = []
+    const missingOnCreate: string[] = []
     for (const { column, text } of values) {
       if (!text) {
         if (column.key === sheet.typeKey) continue
+        if (column.requiredOnCreate) {
+          // Decided once we know whether the row is a new record.
+          candidate[column.key] = column.requiredOnCreate.standIn
+          missingOnCreate.push(column.header)
+          continue
+        }
         if (column.required) {
           problems.push(`Thiếu ${column.header}`)
           failed.add(column.key)
@@ -182,6 +197,25 @@ export async function readSection<T, TInput>(
         problems.push((error as Error).message)
         failed.add(column.key)
       }
+    }
+
+    if (sheet.combined) {
+      const { keys, key } = sheet.combined
+      const hasValue = mergeCombinedColumns(
+        sheet.combined,
+        candidate,
+        problems,
+        failed
+      )
+      // One property: written on update only when one of its cells has a value.
+      const drop = (list: string[]) => {
+        const kept = list.filter((item) => !keys.includes(item))
+        list.length = 0
+        list.push(...kept)
+      }
+      drop(empty)
+      drop(filled)
+      if (hasValue) filled.push(key)
     }
 
     const type = candidate[sheet.typeKey]
@@ -217,7 +251,12 @@ export async function readSection<T, TInput>(
       // Optional fields left empty are stored as null.
       const data = { ...parsed.data } as Record<string, unknown>
       for (const key of empty) data[key] = null
-      rows.push({ row: number, data: data as TInput, filled })
+      rows.push({
+        row: number,
+        data: data as TInput,
+        filled,
+        missingOnCreate,
+      })
     }
   }
 
@@ -299,10 +338,21 @@ export async function importSection<T extends BaseRecord, TInput>(
   const added: ReadRow<TInput>[] = []
   const matched: (ReadRow<TInput> & { id: string })[] = []
   const seen = new Map<string, number>()
+  // A new record needs every `requiredOnCreate` value; report the file row.
+  const addNew = (item: ReadRow<TInput>) => {
+    if (item.missingOnCreate.length > 0) {
+      errors.push({
+        row: item.row,
+        message: `Thiếu ${item.missingOnCreate.join(", ")}`,
+      })
+      return
+    }
+    added.push(item)
+  }
   for (const item of rows) {
     const key = sheet.duplicateKey(item.data)
     if (key === null) {
-      added.push(item)
+      addNew(item)
       continue
     }
     if (seen.has(key)) {
@@ -312,7 +362,7 @@ export async function importSection<T extends BaseRecord, TInput>(
     seen.set(key, item.row)
     const record = existing.get(key)
     if (!record) {
-      added.push(item)
+      addNew(item)
       continue
     }
     const type = (record as Record<string, unknown>)[sheet.typeKey]

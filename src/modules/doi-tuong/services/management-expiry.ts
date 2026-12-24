@@ -1,6 +1,8 @@
 // Shared by client and server: no server-only imports here.
 import {
   hasLoai,
+  toDienQuanLyList,
+  type DienQuanLyValue,
   type DoiTuong,
 } from "./types/doi-tuong-types"
 
@@ -31,16 +33,29 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((day(to) - day(from)) / 86_400_000)
 }
 
+/**
+ * Whether a "Ma túy" subject matches the filter-only option "Diện TA,TS, đã từng
+ * QL": no category is currently active. No category at all, or every end date
+ * before today, matches; no end date, or ending today, counts as active.
+ */
+export function hasNoActiveManagement(
+  record: Parameters<typeof toDienQuanLyList>[0] & {
+    loai?: readonly string[] | string | null
+  },
+  today: string
+): boolean {
+  if (!hasLoai(record, "ma_tuy")) return false
+  return toDienQuanLyList(record).every(
+    (entry) => Boolean(entry.denNgay) && entry.denNgay! < today
+  )
+}
+
 /** The two groups that have a period with "Đến ngày". */
 export type ExpiryGroup = "ma_tuy" | "thi_hanh_an"
 
 type PeriodFields = Pick<
   DoiTuong,
-  | "loai"
-  | "dienQuanLy"
-  | "dienQuanLyDenNgay"
-  | "thadToiDanh"
-  | "thadDenNgay"
+  "loai" | "dienQuanLy" | "thadToiDanh" | "thadDenNgay"
 >
 
 function stageOf(denNgay: string, today: string) {
@@ -49,23 +64,31 @@ function stageOf(denNgay: string, today: string) {
   return { stage: (daysLeft <= 0 ? "den_han" : "sap_het") as ExpiryStage, daysLeft }
 }
 
+/** The "Ma túy" categories of a record that have an end date. */
+export function managementPeriods(record: Partial<PeriodFields>) {
+  if (!record.loai || !hasLoai({ loai: record.loai }, "ma_tuy")) return []
+  return toDienQuanLyList(record).filter((entry) => Boolean(entry.denNgay))
+}
+
+/** Expiry state of one "Ma túy" category entry (see getExpiry). */
+export function getEntryExpiry(
+  entry: { denNgay?: string | null },
+  today: string
+): { stage: ExpiryStage; daysLeft: number } | null {
+  return entry.denNgay ? stageOf(entry.denNgay, today) : null
+}
+
 /**
- * The expiry state of the active period of one group, or null when there is
- * nothing to warn about (type not chosen, no "Đến ngày", or more than 10 days
- * left). "Ma túy" also needs a management category.
- * `daysLeft` is negative once "Đến ngày" has passed.
+ * The expiry state of the community sentence of a record, or null when there
+ * is nothing to warn about (type not chosen, no "Đến ngày", or more than 10
+ * days left). "Ma túy" is per category: use managementPeriods and
+ * getEntryExpiry. `daysLeft` is negative once "Đến ngày" has passed.
  */
 export function getExpiry(
   record: Partial<PeriodFields>,
-  today: string,
-  group: ExpiryGroup = "ma_tuy"
+  today: string
 ): { stage: ExpiryStage; daysLeft: number } | null {
   if (!record.loai) return null
-  if (group === "ma_tuy") {
-    if (!hasLoai({ loai: record.loai }, "ma_tuy")) return null
-    if (!record.dienQuanLy || !record.dienQuanLyDenNgay) return null
-    return stageOf(record.dienQuanLyDenNgay, today)
-  }
   if (!hasLoai({ loai: record.loai }, "thi_hanh_an_cong_dong")) return null
   if (!record.thadDenNgay) return null
   return stageOf(record.thadDenNgay, today)
@@ -80,7 +103,7 @@ export type ExpiryAlert = {
   khuPho: DoiTuong["khuPho"]
   group: ExpiryGroup
   /** Management category ("Ma túy" only). */
-  dienQuanLy?: NonNullable<DoiTuong["dienQuanLy"]>
+  dienQuanLy?: DienQuanLyValue
   /** Offence ("Thi hành án cộng đồng" only). */
   toiDanh?: string
   denNgay: string
@@ -94,21 +117,23 @@ export function buildExpiryAlerts(
 ): ExpiryAlert[] {
   const alerts: ExpiryAlert[] = []
   for (const record of records) {
-    const drugs = getExpiry(record, today, "ma_tuy")
-    if (drugs) {
+    // One alert per management category that is about to end.
+    for (const entry of managementPeriods(record)) {
+      const drugs = getEntryExpiry(entry, today)
+      if (!drugs) continue
       alerts.push({
-        key: `${record.id}:${record.dienQuanLyDenNgay}:${drugs.stage}`,
+        key: `${record.id}:${entry.dienQuanLy}:${entry.denNgay}:${drugs.stage}`,
         recordId: record.id,
         hoTen: record.hoTen,
         khuPho: record.khuPho,
         group: "ma_tuy",
-        dienQuanLy: record.dienQuanLy!,
-        denNgay: record.dienQuanLyDenNgay!,
+        dienQuanLy: entry.dienQuanLy,
+        denNgay: entry.denNgay!,
         stage: drugs.stage,
         daysLeft: drugs.daysLeft,
       })
     }
-    const sentence = getExpiry(record, today, "thi_hanh_an")
+    const sentence = getExpiry(record, today)
     if (sentence) {
       alerts.push({
         key: `${record.id}:thad:${record.thadDenNgay}:${sentence.stage}`,

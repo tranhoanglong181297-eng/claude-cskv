@@ -11,6 +11,13 @@ export type SheetColumn<T> = {
   width?: number
   /** The import file must contain this column. */
   required?: boolean
+  /**
+   * Sub-section import only: a new record must have a value in this column,
+   * but an empty cell on a row that updates an existing record keeps the
+   * saved value. `standIn` is a valid value used only to run the schema on
+   * such a row; it is never saved.
+   */
+  requiredOnCreate?: { standIn: unknown }
   /** Keep the cells as text (leading zeros of phone / CCCD numbers). */
   asText?: boolean
   /** Choices offered as a dropdown in the template. */
@@ -33,6 +40,49 @@ export const columnCellText = (
 export const headerKey = (text: string) =>
   normalizeText(text.replace(/\(\*\)\s*$/, ""))
 
+/**
+ * Several columns that together make up ONE property of the input record
+ * (e.g. a category column with its date columns, one value per cell line).
+ * The columns' own `parse` should return the cell text unchanged.
+ */
+export type CombinedColumns = {
+  /** Property the result is saved under. */
+  key: string
+  /** Keys of every column that is merged (including `key`). */
+  keys: string[]
+  /** Cell texts by column key -> the property value; throws a Vietnamese Error. */
+  build: (cells: Record<string, string>) => unknown
+}
+
+/**
+ * Replace the merged columns of a parsed row by their one property.
+ * Returns whether any of the merged cells had a value.
+ */
+export function mergeCombinedColumns(
+  combined: CombinedColumns,
+  candidate: Record<string, unknown>,
+  problems: string[],
+  failed: Set<string>
+): boolean {
+  const cells = Object.fromEntries(
+    combined.keys.map((key) => [
+      key,
+      typeof candidate[key] === "string" ? (candidate[key] as string) : "",
+    ])
+  )
+  const hasValue = Object.values(cells).some(Boolean)
+  const parseFailed = combined.keys.some((key) => failed.has(key))
+  for (const key of combined.keys) delete candidate[key]
+  if (parseFailed) return hasValue
+  try {
+    candidate[combined.key] = hasValue ? combined.build(cells) : []
+  } catch (error) {
+    problems.push((error as Error).message)
+    failed.add(combined.key)
+  }
+  return hasValue
+}
+
 export type SheetSpec<T, TInput> = {
   sheetName: string
   /** Without extension. */
@@ -41,6 +91,8 @@ export type SheetSpec<T, TInput> = {
   schema: z.ZodType<TInput>
   /** Two records with the same key are the same thing; null = never. */
   duplicateKey: (record: T | TInput) => string | null
+  /** Columns merged into one property when a row is read. */
+  combined?: CombinedColumns
   /** Leave export-only columns out of the import template. */
   templateInputOnly?: boolean
   /** Imported rows may update existing records, after confirmation. Without
@@ -273,6 +325,10 @@ export async function readWorkbook<T, TInput>(
         problems.push((error as Error).message)
         failed.add(column.key)
       }
+    }
+
+    if (spec.combined) {
+      mergeCombinedColumns(spec.combined, candidate, problems, failed)
     }
 
     const parsed = spec.schema.safeParse(candidate)

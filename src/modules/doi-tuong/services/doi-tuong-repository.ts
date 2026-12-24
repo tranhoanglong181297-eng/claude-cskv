@@ -16,7 +16,9 @@ import {
   criminalHistory,
   hasLoai,
   isEndedManagement,
+  toDienQuanLyList,
   toLoaiList,
+  type DienQuanLyValue,
   type DoiTuong,
   type DoiTuongInput,
 } from "./types/doi-tuong-types"
@@ -29,6 +31,33 @@ function withLoaiList(repository: Repository<DoiTuong>): Repository<DoiTuong> {
     ...record,
     loai: (toLoaiList(record.loai) ?? []) as DoiTuong["loai"],
   })
+  return {
+    ...repository,
+    list: async (options) => (await repository.list(options)).map(fill),
+    getById: async (id) => {
+      const record = await repository.getById(id)
+      return record ? fill(record) : null
+    },
+  }
+}
+
+/**
+ * Records saved with one "Diện quản lý" (and its dates in separate fields) are
+ * read as a list of one entry, so old data keeps working before the migration
+ * (scripts/migrations/doi-tuong-dien-quan-ly-to-list.mjs) has run.
+ */
+function withDienQuanLyList(
+  repository: Repository<DoiTuong>
+): Repository<DoiTuong> {
+  const fill = (record: DoiTuong): DoiTuong => {
+    const {
+      dienQuanLyTuNgay: _from,
+      dienQuanLyDenNgay: _to,
+      soQuyetDinh: _decision,
+      ...rest
+    } = record as DoiTuong & Record<string, unknown>
+    return { ...rest, dienQuanLy: toDienQuanLyList(record) } as DoiTuong
+  }
   return {
     ...repository,
     list: async (options) => (await repository.list(options)).map(fill),
@@ -96,12 +125,14 @@ function withProtectedEndedManagement(
 export const doiTuongRepository = withProtectedEndedManagement(
   withUpdatedAt(
     withNamSinhText(
-      withLoaiList(
-        withKhuPho(
-          createRepository<DoiTuong>({
-            collection: DOI_TUONG_COLLECTION,
-            mockData: () => structuredClone(doiTuongMockData),
-          })
+      withDienQuanLyList(
+        withLoaiList(
+          withKhuPho(
+            createRepository<DoiTuong>({
+              collection: DOI_TUONG_COLLECTION,
+              mockData: () => structuredClone(doiTuongMockData),
+            })
+          )
         )
       )
     )
@@ -120,15 +151,17 @@ export class ManagementEndError extends Error {
 }
 
 /**
- * Confirm that the current management of a "Ma túy" subject has ended: the
- * status (type, from, to, decision number) moves into "tiền án, tiền sự" as
- * a "Diện quản lý đã kết thúc" entry and the current status is cleared.
- * Nothing else is touched, and no entry is overwritten or removed.
+ * Confirm that one management category of a "Ma túy" subject has ended: its
+ * data (category, from, to, decision number) moves into "tiền án, tiền sự" as
+ * a "Diện quản lý đã kết thúc" entry and that category is removed from the
+ * current list. The other categories and everything else are untouched, and
+ * no entry is overwritten or removed.
  *
  * The checks run on the stored record inside one atomic update, so a second
  * confirmation of the same item (double click, two users) is refused.
  * `expectedDenNgay` must be the "Đến ngày" the user saw, so a period that was
- * renewed in the meantime is never ended by mistake.
+ * renewed in the meantime is never ended by mistake. `category` may be left
+ * out only when exactly one category has that "Đến ngày".
  * Returns null if the record does not exist.
  */
 export async function confirmManagementEnd(
@@ -136,28 +169,41 @@ export async function confirmManagementEnd(
   expectedDenNgay: string,
   actor: Actor,
   by: { name?: string | null; email?: string | null },
-  now: Date = new Date()
+  now: Date = new Date(),
+  category?: DienQuanLyValue
 ): Promise<DoiTuong | null> {
   return doiTuongRepository.updateWith(
     id,
     (before) => {
-      if (
-        !hasLoai(before, "ma_tuy") ||
-        !before.dienQuanLy ||
-        !before.dienQuanLyDenNgay
-      ) {
+      const entries = hasLoai(before, "ma_tuy") ? toDienQuanLyList(before) : []
+      const matches = entries.filter(
+        (entry) =>
+          entry.denNgay &&
+          (category ? entry.dienQuanLy === category : true)
+      )
+      if (matches.length === 0) {
         throw new ManagementEndError(
           "Đối tượng không còn diện quản lý cần xác nhận (có thể đã được xác nhận trước đó)",
           409
         )
       }
-      if (before.dienQuanLyDenNgay !== expectedDenNgay) {
+      const sameDate = matches.filter(
+        (entry) => entry.denNgay === expectedDenNgay
+      )
+      if (sameDate.length === 0) {
         throw new ManagementEndError(
           "Thông tin diện quản lý đã thay đổi. Vui lòng tải lại trang",
           409
         )
       }
-      if (todayInVietnam(now) < before.dienQuanLyDenNgay) {
+      if (sameDate.length > 1) {
+        throw new ManagementEndError(
+          "Có nhiều diện quản lý cùng ngày hết hạn. Vui lòng chọn diện quản lý cần xác nhận",
+          400
+        )
+      }
+      const ended = sameDate[0]
+      if (todayInVietnam(now) < expectedDenNgay) {
         throw new ManagementEndError(
           "Chưa đến ngày hết thời hạn quản lý",
           400
@@ -168,19 +214,16 @@ export async function confirmManagementEnd(
           ...(before.tienAnTienSu ?? []),
           {
             loaiMuc: DIEN_QUAN_LY_KET_THUC,
-            dienQuanLy: before.dienQuanLy,
-            tuNgay: before.dienQuanLyTuNgay ?? null,
-            denNgay: before.dienQuanLyDenNgay,
-            soQuyetDinh: before.soQuyetDinh ?? null,
+            dienQuanLy: ended.dienQuanLy,
+            tuNgay: ended.tuNgay ?? null,
+            denNgay: expectedDenNgay,
+            soQuyetDinh: ended.soQuyetDinh ?? null,
             xacNhanBoi: by.name?.trim() || by.email || actor.uid,
             xacNhanBoiEmail: by.email ?? null,
             xacNhanLuc: now.toISOString(),
           },
         ],
-        dienQuanLy: null,
-        dienQuanLyTuNgay: null,
-        dienQuanLyDenNgay: null,
-        soQuyetDinh: null,
+        dienQuanLy: entries.filter((entry) => entry !== ended),
       }
     },
     actor
