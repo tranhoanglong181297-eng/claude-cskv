@@ -91,10 +91,13 @@ export function ImagesView({
   label,
   values,
   savedSrc,
+  renderBelow,
 }: {
   label: string
   values: string[]
   savedSrc: (id: string) => string
+  /** Extra content under each photo, e.g. its note. */
+  renderBelow?: (index: number) => React.ReactNode
 }) {
   if (values.length === 0) {
     return <p className="text-sm text-muted-foreground">Chưa có ảnh</p>
@@ -102,11 +105,13 @@ export function ImagesView({
   return (
     <div className="flex flex-wrap gap-2">
       {values.map((value, index) => (
-        <Thumbnail
-          key={value}
-          src={toSrc(value, savedSrc)}
-          alt={`${label} ${index + 1}`}
-        />
+        <div key={value} className={cn("space-y-1", renderBelow && "w-44")}>
+          <Thumbnail
+            src={toSrc(value, savedSrc)}
+            alt={`${label} ${index + 1}`}
+          />
+          {renderBelow?.(index)}
+        </div>
       ))}
     </div>
   )
@@ -124,6 +129,8 @@ interface ImagesFieldProps {
   sizeError: string
   onChange: (values: string[]) => void
   onError: (message: string) => void
+  /** Extra content under each photo, e.g. its note input. */
+  renderBelow?: (index: number) => React.ReactNode
 }
 
 /** Multiple PNG/JPG picker with previews and per-photo delete. */
@@ -138,6 +145,7 @@ export function ImagesField({
   sizeError,
   onChange,
   onError,
+  renderBelow,
 }: ImagesFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -177,12 +185,17 @@ export function ImagesField({
     <div className="space-y-2">
       <div className={cn("flex flex-wrap gap-2", values.length === 0 && "hidden")}>
         {values.map((value, index) => (
-          <Thumbnail
+          <div
             key={value.slice(0, 80) + index}
-            src={toSrc(value, savedSrc)}
-            alt={`${label} ${index + 1}`}
-            onRemove={() => onChange(values.filter((_, i) => i !== index))}
-          />
+            className={cn("space-y-1", renderBelow && "w-44")}
+          >
+            <Thumbnail
+              src={toSrc(value, savedSrc)}
+              alt={`${label} ${index + 1}`}
+              onRemove={() => onChange(values.filter((_, i) => i !== index))}
+            />
+            {renderBelow?.(index)}
+          </div>
         ))}
       </div>
       <input

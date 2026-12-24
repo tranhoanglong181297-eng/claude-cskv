@@ -8,6 +8,7 @@ declare module "next-auth" {
       id: string
       roles: string[]
       isAdmin: boolean
+      signedInAt?: number
     } & DefaultSession["user"]
   }
 

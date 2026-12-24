@@ -62,6 +62,18 @@ export type FormValues = Record<
   string | boolean | string[] | ListItem[]
 >
 
+export type CustomFieldProps = {
+  id: string
+  label: string
+  value: ListItem[]
+  /** Read-only mode. */
+  viewing: boolean
+  canEdit: boolean
+  record: Record<string, unknown>
+  onChange: (value: ListItem[]) => void
+  onError: (message: string) => void
+}
+
 export type FormField = {
   name: string
   label: string
@@ -86,9 +98,13 @@ export type FormField = {
      * a list of entries, each with the option under `entryOptionKey`.
      */
     | "optionentries"
+    /** A list value drawn by the field itself (`render`). */
+    | "custom"
     /** Read-only value derived from the other fields; never submitted. */
     | "computed"
   compute?: (values: FormValues, record: Record<string, unknown>) => string
+  /** Custom fields. */
+  render?: (props: CustomFieldProps) => React.ReactNode
   /**
    * Location fields: the two record properties (both numbers, or both null).
    * `name` only identifies the text input.
@@ -166,7 +182,8 @@ const isListLike = (field: FormField) =>
   field.type === "phones" ||
   field.type === "multiselect" ||
   field.type === "optionentries" ||
-  field.type === "images"
+  field.type === "images" ||
+  field.type === "custom"
 
 const EMPTY = "—"
 const RESTRICTED = "Chỉ quản trị viên được xem"
@@ -434,6 +451,21 @@ export function RecordFormDialog<TInput>({
               }}
             />
           )
+        ) : field.type === "custom" ? (
+          field.render!({
+            id,
+            label: field.label,
+            value: value as ListItem[],
+            viewing: isViewing,
+            canEdit,
+            record: initialValues,
+            onChange: (next) => {
+              setValue(field.name, next)
+              setErrors((prev) => ({ ...prev, [field.name]: "" }))
+            },
+            onError: (message) =>
+              setErrors((prev) => ({ ...prev, [field.name]: message })),
+          })
         ) : field.type === "images" ? (
           <>
             <Label htmlFor={id}>{field.label}</Label>

@@ -13,6 +13,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Suspicious people and hotspots (unverified, sensitive).
+    match /nghi_van/{id} {
+      allow read, write: if false;
+    }
+
+    // Their photos, stored in chunks (served only by the admin-only API).
+    match /nghi_van_anh/{id} {
+      allow read, write: if false;
+    }
+
+    // Hashed access code of that module, failed attempts, unlock sessions.
+    match /nghi_van_access/{id} {
+      allow read, write: if false;
+    }
+
     match /doi_tuong/{id} {
       allow read, write: if false;
     }

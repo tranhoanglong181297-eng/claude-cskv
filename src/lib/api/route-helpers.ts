@@ -102,6 +102,11 @@ export function withAuth<P = Record<string, never>>(
   options?: {
     authorize?: (user: SessionUser) => boolean
     forbiddenMessage?: string
+    /** Extra check after the permission check; a response rejects. */
+    guard?: (
+      request: NextRequest,
+      user: SessionUser
+    ) => Promise<NextResponse | null>
   }
 ) {
   return async (request: NextRequest, context: RouteContext<P>) => {
@@ -117,6 +122,9 @@ export function withAuth<P = Record<string, never>>(
     }
 
     try {
+      const rejection = await options?.guard?.(request, session.user)
+      if (rejection) return rejection
+
       const params = (await context?.params) ?? ({} as P)
       return await handler(request, {
         actor: { uid: session.user.id, email: session.user.email },

@@ -25,6 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 import { usePreferenceStore } from "@/components/preferences/preferences-provider"
 import { RecordDetailDialog } from "@/components/records/record-detail-dialog"
+import { AccessCodeCard } from "@/modules/nghi-van/components/access-code-card"
 import { AssignRolesDialog } from "@/modules/users/components/assign-roles-dialog"
 import { getRoleColumns } from "@/modules/users/components/role-columns"
 import { RoleDataTable } from "@/modules/users/components/role-data-table"
@@ -323,6 +324,10 @@ export default function UsersPage() {
             </Card>
           </TabsContent>
         </Tabs>
+      </div>
+
+      <div className="px-4 md:px-6">
+        <AccessCodeCard />
       </div>
 
       {/* Dialogs */}

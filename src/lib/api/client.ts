@@ -19,6 +19,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Window event: the server says the module on screen is locked (423). */
+export const MODULE_LOCKED_EVENT = "module-locked"
+
 export type ApiResult<T> = {
   data: T
   message: string
@@ -51,6 +54,10 @@ async function request<T>(
     // Non-JSON response (e.g. a crash page).
   }
 
+  if (response.status === 423) {
+    window.dispatchEvent(new Event(MODULE_LOCKED_EVENT))
+  }
+
   if (!response.ok || !payload?.success) {
     const message =
       payload?.message ??
@@ -73,6 +80,8 @@ export const api = {
     request<T>(url, { method: "POST", body: body ?? {} }),
   patch: <T>(url: string, body: unknown) =>
     request<T>(url, { method: "PATCH", body }),
+  put: <T>(url: string, body: unknown) =>
+    request<T>(url, { method: "PUT", body }),
   delete: <T>(url: string) => request<T>(url, { method: "DELETE" }),
 }
 

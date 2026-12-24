@@ -17,7 +17,7 @@ function dataUrlBytes(value: string) {
  * Either the id of the stored image (unchanged), a PNG/JPG data URL (new upload),
  * or empty / null (no image).
  */
-const imageValue = z
+export const imageValueSchema = z
   .string()
   .refine(
     (v) => !v.startsWith("data:") || HINH_ANH_DATA_URL.test(v),
@@ -28,7 +28,7 @@ const imageValue = z
     HINH_ANH_SIZE_ERROR
   )
 
-export const hinhAnhSchema = imageValue
+export const hinhAnhSchema = imageValueSchema
   .transform((v) => v || null)
   .nullable()
   .optional()
@@ -38,6 +38,6 @@ export const HINH_ANH_MAX_COUNT = 10
 
 /** Several photos: each is a stored id (unchanged) or a PNG/JPG data URL. */
 export const hinhAnhListSchema = z
-  .array(imageValue.min(1, "Hình ảnh không hợp lệ"))
+  .array(imageValueSchema.min(1, "Hình ảnh không hợp lệ"))
   .max(HINH_ANH_MAX_COUNT, `Tối đa ${HINH_ANH_MAX_COUNT} hình ảnh`)
   .optional()

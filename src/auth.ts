@@ -3,6 +3,8 @@ import CredentialsProvider from "next-auth/providers/credentials"
 
 import { getUserAuthorization } from "@/lib/auth/user-access"
 
+import { revokeUnlock } from "@/modules/nghi-van/services/nghi-van-access"
+
 import { authConfig } from "./auth.config"
 
 async function verifyFirebaseIdToken(idToken: string) {
@@ -92,6 +94,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
+  events: {
+    // Logging out ends the unlock of the access-code module.
+    async signOut(message) {
+      if ("token" in message && message.token?.uid) {
+        await revokeUnlock(message.token.uid)
+      }
+    },
+  },
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
@@ -117,6 +127,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = token.uid as string
         session.user.roles = token.roles ?? []
         session.user.isAdmin = token.isAdmin ?? false
+        session.user.signedInAt = token.signedInAt
       }
       return session
     },

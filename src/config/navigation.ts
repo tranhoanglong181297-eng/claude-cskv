@@ -6,6 +6,7 @@ import {
   ShieldAlert,
   Globe,
   Store,
+  UserSearch,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -43,6 +44,11 @@ export const navGroups: NavGroup[] = [
   {
     label: "Dữ liệu địa bàn",
     items: [
+      {
+        title: "Người, tụ điểm nghi vấn",
+        url: "/nghi-van",
+        icon: UserSearch,
+      },
       {
         title: "Đối tượng",
         url: "/doi-tuong",

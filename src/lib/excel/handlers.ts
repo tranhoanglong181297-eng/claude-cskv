@@ -31,12 +31,14 @@ function xlsx(content: ArrayBuffer, fileName: string) {
 
 export function createExcelHandlers<T extends BaseRecord, TInput>(
   spec: SheetSpec<T, TInput>,
-  repository: Repository<T>
+  repository: Repository<T>,
+  options?: Pick<NonNullable<Parameters<typeof withAuth>[1]>, "guard">
 ) {
   // Bulk import and export are for administrators only.
   const access = {
     authorize: hasAdminAccess,
     forbiddenMessage: "Chỉ quản trị viên mới được nhập, xuất dữ liệu",
+    ...options,
   }
 
   // POST export — the records shown in the table, in the same order.

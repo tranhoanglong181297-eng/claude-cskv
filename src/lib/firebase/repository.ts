@@ -52,7 +52,12 @@ export type SystemField = keyof BaseRecord
 export type WritableData<T extends BaseRecord> = Omit<T, SystemField>
 
 /** "seed" is no longer written; older audit logs still contain it. */
-export type AuditAction = "create" | "update" | "delete" | "seed"
+export type AuditAction =
+  | "create"
+  | "update"
+  | "delete"
+  | "seed"
+  | "unlock_failed"
 
 export type AuditLog = {
   id: string
