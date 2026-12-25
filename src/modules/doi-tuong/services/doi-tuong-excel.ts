@@ -4,6 +4,7 @@ import {
   normalizeText,
   optionColumn,
   textColumn,
+  withGroups,
   type CombinedColumns,
   type SheetColumn,
   type SheetSpec,
@@ -245,7 +246,7 @@ export const doiTuongSheet: SheetSpec<DoiTuong, DoiTuongInput> = {
   schema: doiTuongInputSchema,
   templateInputOnly: true,
   combined: dienQuanLyCombined,
-  columns: [
+  columns: withGroups<DoiTuong>([
     khuPhoSheetColumn<DoiTuong>(),
     // Export only: the server sets the date, so an imported one is ignored.
     { key: "updatedAt", header: "Ngày cập nhật", value: updatedAtLabel },
@@ -320,7 +321,30 @@ export const doiTuongSheet: SheetSpec<DoiTuong, DoiTuongInput> = {
           }),
     },
     textColumn("ghiChu", "Ghi chú", { width: 30 }),
-  ],
+  ], {
+    "Thông tin chung": ["khuPho", "updatedAt", "loai", "tinhTrang", "ghiChu"],
+    "Nhân thân": [
+      "hoTen",
+      "tenGoiKhac",
+      "namSinh",
+      "gioiTinh",
+      "soCccd",
+      "noiThuongTru",
+      "noiOHienTai",
+      "soDienThoai",
+      "hienTrangCuTru",
+    ],
+    "Diện quản lý": dienQuanLyCombined.keys,
+    "Thi hành án cộng đồng": [
+      "thadToiDanh",
+      "thadHinhPhat",
+      "thadTand",
+      "thadSoBanAn",
+      "thadTuNgay",
+      "thadDenNgay",
+    ],
+    "Tiền án, tiền sự": ["tienAnTienSu"],
+  }),
   // Same rule as the form: one person (CCCD) once per set of types.
   duplicateKey: (record) =>
     record.soCccd ? `${record.soCccd}:${[...record.loai].sort().join("+")}` : null,

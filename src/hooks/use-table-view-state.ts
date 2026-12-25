@@ -158,7 +158,12 @@ export function useTableViewState({
     const filters = functionalUpdate(updater, current.filters)
     const pagination = { ...current.pagination, pageIndex: 0 }
     commit({ ...current, visiting: false, filters, pagination })
-    save({ filters, pageIndex: 0 })
+    save({
+      filters: filters.filter(
+        ({ id }) => !filterSpecs.some((spec) => spec.id === id && spec.transient)
+      ),
+      pageIndex: 0,
+    })
     writeUrl(filters)
   }
 

@@ -188,5 +188,5 @@ export function createImageRepository(collection: string) {
     }
   }
 
-  return { readImage, resolveImage, resolveImages }
+  return { readImage, saveImage, removeImage, resolveImage, resolveImages }
 }

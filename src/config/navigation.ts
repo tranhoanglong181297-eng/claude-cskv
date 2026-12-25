@@ -1,5 +1,6 @@
 import {
   House,
+  IdCard,
   UsersRound,
   LayoutDashboard,
   Settings,
@@ -13,6 +14,8 @@ import {
 
 import { LOAI_HINH_CO_SO } from "@/modules/co-so-kinh-doanh/services/types/co-so-types"
 import { LOAI_DOI_TUONG } from "@/modules/doi-tuong/services/types/doi-tuong-types"
+
+import { CA_NHAN_MUC } from "@/modules/ca-nhan/config"
 
 export type NavItem = {
   title: string
@@ -80,6 +83,15 @@ export const navGroups: NavGroup[] = [
       },
       { title: "Dân cư", url: "/dan-cu", icon: House },
       { title: "BĐH Khu phố", url: "/ban-dieu-hanh", icon: UsersRound },
+      {
+        title: "Cá nhân",
+        url: "/ca-nhan",
+        icon: IdCard,
+        items: CA_NHAN_MUC.map((muc) => ({
+          title: muc.title,
+          url: `/ca-nhan/${muc.slug}`,
+        })),
+      },
     ],
   },
   {

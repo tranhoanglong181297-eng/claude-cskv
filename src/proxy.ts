@@ -49,7 +49,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // /api/nghi-van is left out: API routes check access themselves, and the
-  // proxy would cut request bodies (several photos) off at 10 MB.
-  matcher: ["/((?!api/auth|api/nghi-van|_next/static|_next/image|favicon.ico).*)", "/"],
+  // /api/nghi-van and /api/ca-nhan are left out: API routes check access
+  // themselves, and the proxy would cut request bodies (several photos or
+  // files) off at 10 MB.
+  matcher: ["/((?!api/auth|api/nghi-van|api/ca-nhan|_next/static|_next/image|favicon.ico).*)", "/"],
 }

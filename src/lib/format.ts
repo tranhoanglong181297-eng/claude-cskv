@@ -10,6 +10,12 @@ const numberFormat = new Intl.NumberFormat("vi-VN")
 /** 40444 -> "40.444". */
 export const formatNumber = (value: number) => numberFormat.format(value)
 
+/** 1500000 or "1.500.000" -> "1.500.000 đ". Empty input stays empty. */
+export function formatMoney(value?: number | string | null): string {
+  const digits = String(value ?? "").replace(/\D/g, "")
+  return digits ? `${formatNumber(Number(digits))} đ` : ""
+}
+
 export function labelOf(
   options: readonly { value: string; label: string }[],
   value?: string

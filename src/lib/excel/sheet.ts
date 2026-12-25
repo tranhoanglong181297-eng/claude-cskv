@@ -9,6 +9,8 @@ export type SheetColumn<T> = {
   key: string
   header: string
   width?: number
+  /** Heading of the field in the export dialog. */
+  group?: string
   /** The import file must contain this column. */
   required?: boolean
   /**
@@ -20,6 +22,8 @@ export type SheetColumn<T> = {
   requiredOnCreate?: { standIn: unknown }
   /** Keep the cells as text (leading zeros of phone / CCCD numbers). */
   asText?: boolean
+  /** Excel number format, e.g. "#,##0". */
+  numFmt?: string
   /** Choices offered as a dropdown in the template. */
   options?: readonly { label: string }[]
   value: (record: T) => string | number
@@ -111,6 +115,17 @@ export const normalizeText = (text: string) =>
   text.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi")
 
 // ---------- column helpers ----------
+
+/** Set the export dialog heading of each column, by key. */
+export function withGroups<T>(
+  columns: SheetColumn<T>[],
+  groups: Record<string, string[]>
+): SheetColumn<T>[] {
+  return columns.map((column) => ({
+    ...column,
+    group: Object.keys(groups).find((name) => groups[name].includes(column.key)),
+  }))
+}
 
 export function textColumn<T>(
   key: keyof T & string,
@@ -216,7 +231,11 @@ export async function buildWorkbook<T, TInput>(
     ...spec.columns.map((column) => ({
       header: column.header,
       width: column.width ?? 20,
-      style: column.asText ? { numFmt: "@" } : {},
+      style: column.asText
+        ? { numFmt: "@" }
+        : column.numFmt
+          ? { numFmt: column.numFmt }
+          : {},
     })),
   ]
   sheet.getRow(1).font = { bold: true }

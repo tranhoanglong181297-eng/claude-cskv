@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Download, Upload } from "lucide-react"
+import { Upload } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -24,13 +24,10 @@ async function readBody(response: Response) {
 
 export function ExcelActions({
   apiUrl,
-  getIds,
   onImported,
 }: {
   /** e.g. "/api/doi-tuong" */
   apiUrl: string
-  /** Ids of the rows that match the current filters, in table order. */
-  getIds: () => string[]
   onImported: () => Promise<void>
 }) {
   const [importing, setImporting] = useState(false)
@@ -42,28 +39,6 @@ export function ExcelActions({
     message: string
     rows?: string[]
   } | null>(null)
-
-  async function handleExport() {
-    try {
-      const response = await fetch(`${apiUrl}/export`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: getIds() }),
-      })
-      if (!response.ok) {
-        const body = await readBody(response)
-        toast.error(body?.message ?? "Không xuất được tệp Excel")
-        return
-      }
-      const link = document.createElement("a")
-      link.href = URL.createObjectURL(await response.blob())
-      link.download = `${apiUrl.split("/").pop()}.xlsx`
-      link.click()
-      URL.revokeObjectURL(link.href)
-    } catch {
-      toast.error(NETWORK_ERROR)
-    }
-  }
 
   function handleImport(event: React.FormEvent) {
     event.preventDefault()
@@ -123,15 +98,6 @@ export function ExcelActions({
       >
         <Upload className="h-4 w-4" />
         <span className="hidden lg:block">Nhập Excel</span>
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        className="cursor-pointer"
-        onClick={handleExport}
-      >
-        <Download className="h-4 w-4" />
-        <span className="hidden lg:block">Xuất Excel</span>
       </Button>
 
       {importing ? (

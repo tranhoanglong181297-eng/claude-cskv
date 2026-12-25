@@ -141,6 +141,12 @@ Dữ liệu địa bàn: **doi-tuong** (xem: mọi tài khoản đăng nhập; t
 - Mọi bản ghi nghiệp vụ có trường `khuPho` (bắt buộc, kiểm tra cả ở server bằng `khuPhoSchema`). Repository bọc `withKhuPho`: bản ghi cũ thiếu trường được đọc là An Lộc.
 - Module mới: dùng `khuPhoField`, `khuPhoFilter`, `khuPhoColumn` (`src/components/records/khu-pho.tsx`); nhập/xuất Excel khai báo `SheetSpec` (`src/lib/excel/`).
 
+### Mục có khóa mã truy cập
+
+- Dùng chung `src/lib/access-lock/` (server) và `src/components/access-lock/` (giao diện). Mỗi mục gọi `createAccessLock` với collection và cookie **riêng**; mọi route dữ liệu phải có `guard: requireUnlock`; thêm `revokeUnlock` vào sự kiện `signOut` trong `src/auth.ts`.
+- **nghi-van**: một mã chung do admin đặt. **ca-nhan**: mỗi người tự đặt mã của mình.
+- **ca-nhan** (6 trang, API `/api/ca-nhan/**`): chỉ chủ sở hữu xem được, kể cả admin cũng không. Luôn truy cập qua `createOwnedRepository` (lọc theo `ownerUid`, nhật ký không ghi nội dung). Không đưa dữ liệu này vào dashboard, tìm kiếm hay báo cáo chung. Bộ lọc có dữ liệu riêng tư dùng `transient: true` (không lưu, không lên URL).
+
 ### Trạng thái hiển thị theo tài khoản
 
 - Bộ lọc, từ khóa, sắp xếp, phân trang, cột ẩn/hiện, tab, sidebar, giao diện được lưu theo `uid` (collection `user_preferences`, API `/api/preferences`). `localStorage` chỉ giữ thay đổi chưa gửi được.

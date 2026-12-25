@@ -288,9 +288,15 @@ export function createRepository<T extends BaseRecord>(options: {
   collection: string
   /** Initial data in mock mode. */
   mockData: () => T[]
+  /** Log who did what and when, but not the content of the record. */
+  privateContent?: boolean
 }): Repository<T> {
   const { collection: name, mockData } = options
   const initialData = () => mockData() as unknown as Record<string, unknown>[]
+  const audit = (entry: Parameters<typeof writeAuditLog>[0]) =>
+    writeAuditLog(
+      options.privateContent ? { ...entry, before: null, after: null } : entry
+    )
 
   // ---------- MOCK implementation ----------
   const mock: Repository<T> = {
@@ -324,7 +330,7 @@ export function createRepository<T extends BaseRecord>(options: {
         isDeleted: false,
       }
       getMockCollection(name, initialData).set(id, record)
-      await writeAuditLog({
+      await audit({
         collection: name,
         docId: id,
         action: "create",
@@ -352,7 +358,7 @@ export function createRepository<T extends BaseRecord>(options: {
         updatedBy: actor.uid,
       }
       collection.set(id, after)
-      await writeAuditLog({
+      await audit({
         collection: name,
         docId: id,
         action: "update",
@@ -377,7 +383,7 @@ export function createRepository<T extends BaseRecord>(options: {
         updatedBy: actor.uid,
       }
       collection.set(id, after)
-      await writeAuditLog({
+      await audit({
         collection: name,
         docId: id,
         action: "update",
@@ -402,7 +408,7 @@ export function createRepository<T extends BaseRecord>(options: {
         updatedAt: at,
         updatedBy: actor.uid,
       })
-      await writeAuditLog({
+      await audit({
         collection: name,
         docId: id,
         action: "delete",
@@ -453,7 +459,7 @@ export function createRepository<T extends BaseRecord>(options: {
       }
       await docRef.set(payload)
       const created = (await firestore.getById(docRef.id)) as T
-      await writeAuditLog({
+      await audit({
         collection: name,
         docId: docRef.id,
         action: "create",
@@ -483,7 +489,7 @@ export function createRepository<T extends BaseRecord>(options: {
       await batch.commit()
       await Promise.all(
         written.map(({ id, data }) =>
-          writeAuditLog({
+          audit({
             collection: name,
             docId: id,
             action: "create",
@@ -508,7 +514,7 @@ export function createRepository<T extends BaseRecord>(options: {
           updatedBy: actor.uid,
         })
       const after = (await firestore.getById(id)) as T
-      await writeAuditLog({
+      await audit({
         collection: name,
         docId: id,
         action: "update",
@@ -537,7 +543,7 @@ export function createRepository<T extends BaseRecord>(options: {
       })
       if (!before) return null
       const after = (await firestore.getById(id)) as T
-      await writeAuditLog({
+      await audit({
         collection: name,
         docId: id,
         action: "update",
@@ -559,7 +565,7 @@ export function createRepository<T extends BaseRecord>(options: {
         updatedAt: FieldValue.serverTimestamp(),
         updatedBy: actor.uid,
       })
-      await writeAuditLog({
+      await audit({
         collection: name,
         docId: id,
         action: "delete",

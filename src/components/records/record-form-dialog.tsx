@@ -54,7 +54,9 @@ import {
   googleMapsUrl,
   parseCoordinates,
 } from "@/lib/coordinates"
-import { formatDate } from "@/lib/format"
+import { maskDateInput } from "@/lib/date-input"
+import { formatDate, formatMoney } from "@/lib/format"
+import { maskMoneyInput } from "@/lib/money-input"
 import { cn } from "@/lib/utils"
 
 export type FormValues = Record<
@@ -70,6 +72,8 @@ export type CustomFieldProps = {
   viewing: boolean
   canEdit: boolean
   record: Record<string, unknown>
+  /** Current values of the whole form. */
+  values: FormValues
   onChange: (value: ListItem[]) => void
   onError: (message: string) => void
 }
@@ -81,6 +85,11 @@ export type FormField = {
     | "text"
     | "number"
     | "date"
+    /** Date typed as dd/MM/yyyy whatever the browser language is; the schema
+     * must accept that form and the stored yyyy-MM-dd. */
+    | "datetext"
+    /** Amount in VND, typed and shown with thousands separators. */
+    | "money"
     | "textarea"
     | "select"
     | "switch"
@@ -175,6 +184,7 @@ interface RecordFormDialogProps<TInput> {
   onEdit?: () => void
   /** View mode: extra buttons next to "Sửa" and "Đóng". */
   extraActions?: React.ReactNode
+  className?: string
 }
 
 const isListLike = (field: FormField) =>
@@ -235,7 +245,12 @@ function FieldView({
     return <Textarea id={id} readOnly value={value || EMPTY} />
   }
 
-  const text = field.type === "date" ? formatDate(value) : value
+  const text =
+    field.type === "date"
+      ? formatDate(value)
+      : field.type === "money"
+        ? formatMoney(value)
+        : value
   const parsed =
     field.type === "location" && value ? parseCoordinates(value) : null
 
@@ -275,6 +290,12 @@ function toFormValues(
       if (isListLike(field)) {
         return [field.name, Array.isArray(value) ? value : []]
       }
+      if (field.type === "datetext") {
+        return [field.name, formatDate(String(value ?? ""))]
+      }
+      if (field.type === "money") {
+        return [field.name, maskMoneyInput(String(value ?? ""))]
+      }
       return [
         field.name,
         field.type === "switch" ? Boolean(value) : String(value ?? ""),
@@ -295,6 +316,7 @@ export function RecordFormDialog<TInput>({
   canEdit = false,
   onEdit,
   extraActions,
+  className,
 }: RecordFormDialogProps<TInput>) {
   const [isViewing, setIsViewing] = useState(viewTitle !== undefined)
   const [values, setValues] = useState(() =>
@@ -459,6 +481,7 @@ export function RecordFormDialog<TInput>({
             viewing: isViewing,
             canEdit,
             record: initialValues,
+            values,
             onChange: (next) => {
               setValue(field.name, next)
               setErrors((prev) => ({ ...prev, [field.name]: "" }))
@@ -648,18 +671,35 @@ export function RecordFormDialog<TInput>({
             ) : (
               <Input
                 id={id}
-                type={field.type}
+                type={
+                  field.type === "datetext" || field.type === "money"
+                    ? "text"
+                    : field.type
+                }
                 value={String(value)}
-                placeholder={field.placeholder}
+                placeholder={
+                  field.placeholder ??
+                  (field.type === "datetext" ? "dd/MM/yyyy" : undefined)
+                }
                 maxLength={field.maxLength}
-                inputMode={field.digitsOnly ? "numeric" : undefined}
+                inputMode={
+                  field.digitsOnly ||
+                  field.type === "datetext" ||
+                  field.type === "money"
+                    ? "numeric"
+                    : undefined
+                }
                 aria-invalid={invalid}
                 onChange={(event) =>
                   setValue(
                     field.name,
-                    field.digitsOnly
-                      ? event.target.value.replace(/\D/g, "")
-                      : event.target.value
+                    field.type === "datetext"
+                      ? maskDateInput(event.target.value, String(value))
+                      : field.type === "money"
+                        ? maskMoneyInput(event.target.value)
+                        : field.digitsOnly
+                          ? event.target.value.replace(/\D/g, "")
+                          : event.target.value
                   )
                 }
               />
@@ -703,7 +743,10 @@ export function RecordFormDialog<TInput>({
   return (
     <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
       <DialogContent
-        className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]"
+        className={cn(
+          "max-h-[90vh] overflow-y-auto sm:max-w-[640px]",
+          className
+        )}
         onOpenAutoFocus={(event) => {
           if (!isViewing) return
           // Focus the dialog itself, not the first read-only value.

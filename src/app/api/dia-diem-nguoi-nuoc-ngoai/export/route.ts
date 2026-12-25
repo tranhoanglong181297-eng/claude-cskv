@@ -1,4 +1,7 @@
 import { excel } from "../handlers"
 
-// POST /api/dia-diem-nguoi-nuoc-ngoai/export — Excel file of the listed records
+// GET — the fields that can be exported
+export const GET = excel.exportFields
+
+// POST — Excel file of the chosen records and fields
 export const POST = excel.exportRecords

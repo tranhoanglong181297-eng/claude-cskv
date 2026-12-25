@@ -28,6 +28,46 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // "Cá nhân": personal records, readable only by their owner through the
+    // password-protected API (ca_nhan_*).
+    match /ca_nhan_thong_tin/{id} {
+      allow read, write: if false;
+    }
+
+    match /ca_nhan_cong_tac/{id} {
+      allow read, write: if false;
+    }
+
+    match /ca_nhan_bang_cap/{id} {
+      allow read, write: if false;
+    }
+
+    match /ca_nhan_khen_thuong/{id} {
+      allow read, write: if false;
+    }
+
+    match /ca_nhan_tai_san/{id} {
+      allow read, write: if false;
+    }
+
+    match /ca_nhan_gia_dinh/{id} {
+      allow read, write: if false;
+    }
+
+    match /ca_nhan_danh_muc/{id} {
+      allow read, write: if false;
+    }
+
+    // Portraits and attachments of these records, stored in chunks.
+    match /ca_nhan_tep/{id} {
+      allow read, write: if false;
+    }
+
+    // Hashed access code of each user, failed attempts, unlock sessions.
+    match /ca_nhan_access/{id} {
+      allow read, write: if false;
+    }
+
     match /doi_tuong/{id} {
       allow read, write: if false;
     }

@@ -4,6 +4,7 @@ import {
   normalizeText,
   optionColumn,
   textColumn,
+  withGroups,
   type SheetColumn,
   type SheetSpec,
 } from "@/lib/excel/sheet"
@@ -69,7 +70,7 @@ export const coSoSheet: SheetSpec<CoSo, CoSoInput> = {
   fileName: "co-so-kinh-doanh",
   schema: coSoInputSchema,
   templateInputOnly: true,
-  columns: [
+  columns: withGroups<CoSo>([
     khuPhoSheetColumn<CoSo>(),
     // Export only: the server sets the date, so an imported one is ignored.
     { key: "updatedAt", header: "Ngày cập nhật", value: updatedAtLabel },
@@ -138,7 +139,28 @@ export const coSoSheet: SheetSpec<CoSo, CoSoInput> = {
             `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`
         ),
     }),
-  ],
+  ], {
+    "Thông tin chung": [
+      "khuPho",
+      "updatedAt",
+      "tenCoSo",
+      "diaChi",
+      "nganhNghe",
+      "trangThai",
+      "loaiHinh",
+    ],
+    "Chủ cơ sở": ["chuCoSo", "namSinhChuCoSo", "soCccdChuCoSo", "soDienThoai"],
+    "Điều kiện ANTT": [
+      "loaiNganhAntt",
+      "coQuanQuanLy",
+      "tinhTrangGiayAntt",
+      "soGiayChungNhan",
+      "soGpkd",
+      "soNhanVien",
+      "loaiHinhKinhDoanh",
+      "ngayCap",
+    ],
+  }),
   // The same name at the same address in one neighborhood.
   duplicateKey: (record) =>
     [record.khuPho, record.tenCoSo, record.diaChi].map(normalizeText).join("|"),

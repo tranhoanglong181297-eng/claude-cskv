@@ -1,4 +1,7 @@
 import { sectionExcel } from "../../handlers"
 
-// POST /api/co-so-kinh-doanh/excel/:section/export — Excel file of the listed records
+// GET — the fields that can be exported
+export const GET = sectionExcel.exportFields
+
+// POST — Excel file of the chosen records and fields
 export const POST = sectionExcel.exportRecords

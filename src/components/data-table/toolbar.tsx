@@ -32,6 +32,8 @@ export type SelectFilter = {
   options: readonly FilterOption[]
   /** Pick several values; the column's filterFn then receives a list. */
   multiple?: { noun: string; maxNames?: number }
+  /** Neither saved nor put in the URL (the values are private). */
+  transient?: boolean
   /** Query parameter name, if it differs from the column id. */
   param?: string
   /**
@@ -41,7 +43,12 @@ export type SelectFilter = {
   showWhen?: { columnId: string; value: string }
 }
 
-export type SearchFilter = { columnId: string; placeholder: string }
+export type SearchFilter = {
+  columnId: string
+  placeholder: string
+  /** Do not save the search text (it is private). */
+  transient?: boolean
+}
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>

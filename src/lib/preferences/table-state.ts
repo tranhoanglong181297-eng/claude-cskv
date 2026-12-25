@@ -17,6 +17,8 @@ export type FilterSpec = {
   id: string
   /** Free text: saved, but kept out of the URL (names are personal data). */
   search?: boolean
+  /** Neither saved nor put in the URL (the values are private). */
+  transient?: boolean
   /** The filter value is a list. */
   multiple?: boolean
   /** Allowed values; unused for search. */
@@ -65,7 +67,8 @@ export function restoreFilters(
 }
 
 const paramName = (spec: FilterSpec) => spec.param ?? spec.id
-const urlSpecs = (specs: FilterSpec[]) => specs.filter((spec) => !spec.search)
+const urlSpecs = (specs: FilterSpec[]) =>
+  specs.filter((spec) => !spec.search && !spec.transient)
 const text = (value: unknown) => [value].flat().join(",")
 
 /** The query string that describes these filters (search excluded). */

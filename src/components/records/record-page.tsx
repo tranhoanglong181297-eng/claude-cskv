@@ -7,6 +7,7 @@ import type {
   ColumnDef,
   ColumnFiltersState,
   SortingState,
+  Table,
   VisibilityState,
 } from "@tanstack/react-table"
 import { flexRender } from "@tanstack/react-table"
@@ -36,6 +37,7 @@ import { hasAdminAccess } from "@/lib/auth/permissions"
 
 import { ConfirmDialog } from "./confirm-dialog"
 import { ExcelActions } from "./excel-actions"
+import { ExportButton } from "./export-dialog"
 import { SectionExcelActions } from "./section-excel-actions"
 import { NameButton } from "./name-button"
 import { RecordFormDialog, type FormField } from "./record-form-dialog"
@@ -50,7 +52,7 @@ export interface RecordPageProps<
   /** Lower-case noun used in buttons and messages, e.g. "đối tượng". */
   noun: string
   service: RecordService<T, TInput>
-  /** API base of the list; enables Excel import / export for admins. */
+  /** API base of the list; enables Excel import and "Xuất dữ liệu" for admins. */
   excelUrl: string
   /** Column holding the sub-section; filtering on it switches to that
    * sub-section's own Excel file. */
@@ -72,6 +74,13 @@ export interface RecordPageProps<
   /** Only admins may add / edit. Delete and Excel are always admin only.
    * The API enforces this too. */
   adminOnlyWrite?: boolean
+  /** The list holds only the user's own records: every user may add, edit,
+   * delete, import and export. */
+  ownRecords?: boolean
+  /** Extra buttons in the toolbar, before the Excel ones. */
+  toolbarActions?: React.ReactNode
+  /** Extra classes of the form dialog, e.g. a larger width. */
+  dialogClassName?: string
   recordLabel: (record: T) => string
   /** Make one column open the record read-only in the form dialog. */
   view?: { columnId: string; title: string }
@@ -113,6 +122,9 @@ export function RecordPage<
   initialVisibility,
   initialSorting,
   adminOnlyWrite,
+  ownRecords,
+  toolbarActions,
+  dialogClassName,
   recordLabel,
   view,
   rowClassName,
@@ -121,8 +133,8 @@ export function RecordPage<
   viewActions,
 }: RecordPageProps<T, TInput, TRow>) {
   const { data: session } = useSession()
-  const isAdmin = hasAdminAccess(session?.user)
-  const canWrite = !adminOnlyWrite || isAdmin
+  const canManage = ownRecords || hasAdminAccess(session?.user)
+  const canWrite = !adminOnlyWrite || canManage
 
   const [records, setRecords] = useState<T[]>([])
   const [mode, setMode] = useState<ApiResult<unknown>["mode"]>()
@@ -237,8 +249,9 @@ export function RecordPage<
       multiple: Boolean(filter.multiple),
       values: filter.options.map((option) => option.value),
       param: filter.param,
+      transient: filter.transient,
     })),
-    ...(search ? [{ id: search.columnId, search: true }] : []),
+    ...(search ? [{ id: search.columnId, search: true, transient: search.transient }] : []),
   ]
 
   const tableColumns = useMemo<ColumnDef<TRow>[]>(() => {
@@ -287,7 +300,7 @@ export function RecordPage<
               <DropdownMenuItem onClick={() => setDialog({ record: row.original })}>
                 Sửa
               </DropdownMenuItem>
-              {isAdmin ? (
+              {canManage ? (
                 <DropdownMenuItem
                   variant="destructive"
                   onClick={() => setDeleting(row.original)}
@@ -300,7 +313,20 @@ export function RecordPage<
         ),
       },
     ]
-  }, [canWrite, isAdmin, columns, view, viewInMenu])
+  }, [canWrite, canManage, columns, view, viewInMenu])
+
+  // The chosen sub-section. Only the form's own types have a file of their
+  // own, not e.g. "unclassified".
+  const sectionOf = (table: Table<TRow>) =>
+    excelSectionColumn
+      ? fields
+          .find((field) => field.name === excelSectionColumn)
+          ?.options?.find(
+            (option) =>
+              option.value ===
+              table.getColumn(excelSectionColumn)?.getFilterValue()
+          )?.value
+      : undefined
 
   return (
     <>
@@ -326,6 +352,9 @@ export function RecordPage<
               </p>
             ) : (
               <DataTable
+                // Ticked rows are only used by the export.
+                selectable={canManage}
+                getRowId={(row) => row.id}
                 // Without data, saved values cannot be checked.
                 persistKey={loadError ? undefined : persistKey}
                 filterSpecs={filterSpecs}
@@ -343,29 +372,21 @@ export function RecordPage<
                     search={search}
                     actions={
                       <>
-                        {isAdmin ? (
-                          <RecordExcelActions
-                            apiUrl={excelUrl}
-                            // Only the form's own types have a file of
-                            // their own, not e.g. "unclassified".
-                            section={
-                              fields
-                                .find((f) => f.name === excelSectionColumn)
-                                ?.options?.find(
-                                  (option) =>
-                                    option.value ===
-                                    table
-                                      .getColumn(excelSectionColumn!)
-                                      ?.getFilterValue()
-                                )?.value
-                            }
-                            getIds={() =>
-                              table
-                                .getPrePaginationRowModel()
-                                .rows.map((row) => row.original.id)
-                            }
-                            onImported={handleImported}
-                          />
+                        {toolbarActions}
+                        {canManage ? (
+                          <>
+                            <RecordExcelActions
+                              apiUrl={excelUrl}
+                              section={sectionOf(table)}
+                              onImported={handleImported}
+                            />
+                            <ExportButton
+                              table={table}
+                              apiUrl={excelUrl}
+                              section={sectionOf(table)}
+                              sectionColumnId={excelSectionColumn}
+                            />
+                          </>
                         ) : null}
                         {canWrite ? (
                           <Button
@@ -392,6 +413,7 @@ export function RecordPage<
           title={dialog.record === "new" ? `Thêm ${noun}` : `Sửa ${noun}`}
           viewTitle={dialog.viewing ? view?.title : undefined}
           canEdit={canWrite}
+          className={dialogClassName}
           fields={fields}
           schema={schema}
           initialValues={

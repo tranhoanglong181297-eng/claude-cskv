@@ -4,6 +4,7 @@ import * as React from "react"
 import {
   type ColumnDef,
   type ColumnFiltersState,
+  type RowSelectionState,
   type SortingState,
   type Table as TanstackTable,
   type VisibilityState,
@@ -23,7 +24,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Button } from "@/components/ui/button"
 
+import { selectColumn } from "@/components/data-table/select-column"
 import { sttColumn } from "@/components/data-table/stt-column"
 import {
   columnIdsOf,
@@ -47,6 +50,10 @@ interface DataTableProps<TData> {
   pageResetKey?: number
   /** Extra classes for a body row, from its data. */
   rowClassName?: (data: TData) => string | undefined
+  /** Add a checkbox column; ticked rows are kept across pages and filters. */
+  selectable?: boolean
+  /** Stable row id, so a ticked row stays ticked when data is reloaded. */
+  getRowId?: (data: TData) => string
 }
 
 export function DataTable<TData>({
@@ -60,11 +67,18 @@ export function DataTable<TData>({
   toolbar,
   pageResetKey,
   rowClassName,
+  selectable = false,
+  getRowId,
 }: DataTableProps<TData>) {
   const allColumns = React.useMemo(
-    () => [sttColumn<TData>(), ...columns],
-    [columns]
+    () => [
+      ...(selectable ? [selectColumn<TData>()] : []),
+      sttColumn<TData>(),
+      ...columns,
+    ],
+    [columns, selectable]
   )
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
 
   const view = useTableViewState({
     persistKey,
@@ -80,6 +94,9 @@ export function DataTable<TData>({
     data,
     columns: allColumns,
     ...view,
+    state: { ...view.state, rowSelection },
+    onRowSelectionChange: setRowSelection,
+    getRowId,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -95,6 +112,11 @@ export function DataTable<TData>({
   }, [table, pageResetKey])
 
   useLastPageClamp(table)
+
+  // Deleted records leave their id behind, so count the existing rows only.
+  const selectedCount = table
+    .getCoreRowModel()
+    .rows.filter((row) => row.getIsSelected()).length
 
   return (
     <div className="space-y-4">
@@ -122,6 +144,7 @@ export function DataTable<TData>({
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
+                  data-state={row.getIsSelected() ? "selected" : undefined}
                   className={rowClassName?.(row.original)}
                 >
                   {row.getVisibleCells().map((cell) => (
@@ -147,6 +170,19 @@ export function DataTable<TData>({
           </TableBody>
         </Table>
       </div>
+      {selectedCount > 0 ? (
+        <div className="flex items-center gap-2 px-2 text-sm text-muted-foreground">
+          Đã chọn {selectedCount} dòng.
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto cursor-pointer p-0"
+            onClick={() => table.resetRowSelection()}
+          >
+            Bỏ chọn
+          </Button>
+        </div>
+      ) : null}
       <DataTablePagination table={table} />
     </div>
   )

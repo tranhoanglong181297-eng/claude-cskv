@@ -1,11 +1,11 @@
 // SERVER ONLY — API handlers for the Excel file of one sub-section.
 import { NextResponse } from "next/server"
-import { z } from "zod"
 
 import { fail, ok, parseBody, withAuth } from "@/lib/api/route-helpers"
 import { hasAdminAccess } from "@/lib/auth/permissions"
 import type { BaseRecord, Repository } from "@/lib/firebase/repository"
 
+import { exportFieldsOf, exportSchema, pickColumns } from "./export"
 import {
   buildSectionTemplate,
   importSection,
@@ -15,8 +15,6 @@ import {
 import { buildWorkbook } from "./sheet"
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024
-
-const exportSchema = z.object({ ids: z.array(z.string()).max(20000) })
 
 type Params = { section: string }
 
@@ -43,20 +41,31 @@ export function createSectionExcelHandlers<T extends BaseRecord, TInput>(
     forbiddenMessage: "Chỉ quản trị viên mới được nhập, xuất dữ liệu",
   }
 
-  // POST export — the shown records of this sub-section, in table order.
+  // GET export — the fields that can be chosen.
+  const exportFields = withAuth<Params>(async (_request, { params }) => {
+    const sheet = getSheet(params.section)
+    if (!sheet) return unknownSection()
+    return ok(exportFieldsOf(sheet.columns))
+  }, access)
+
+  // POST export — the chosen records of this sub-section and fields.
   const exportRecords = withAuth<Params>(async (request, { params }) => {
     const sheet = getSheet(params.section)
     if (!sheet) return unknownSection()
     const parsed = await parseBody(request, exportSchema)
     if ("response" in parsed) return parsed.response
 
+    const columns = pickColumns(sheet.columns, parsed.data.fields)
+    if (!columns) return fail("Trường xuất dữ liệu không hợp lệ", 400)
     const byId = new Map(
       (await repository.list()).map((record) => [record.id, record])
     )
     const records = parsed.data.ids
       .flatMap((id) => byId.get(id) ?? [])
       .filter((record) => inSection(sheet, record))
-    const content = await buildWorkbook(sheet, records, { numbered: true })
+    const content = await buildWorkbook({ ...sheet, columns }, records, {
+      numbered: true,
+    })
     return xlsx(content, sheet.fileName)
   }, access)
 
@@ -101,5 +110,5 @@ export function createSectionExcelHandlers<T extends BaseRecord, TInput>(
     return ok(outcome.result, "Đã xử lý tệp")
   }, access)
 
-  return { exportRecords, template, importRecords }
+  return { exportFields, exportRecords, template, importRecords }
 }

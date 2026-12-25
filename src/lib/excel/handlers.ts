@@ -1,22 +1,21 @@
 // SERVER ONLY — API handlers for Excel export, template and import.
 import { NextResponse } from "next/server"
-import { z } from "zod"
 
 import { fail, ok, parseBody, withAuth } from "@/lib/api/route-helpers"
 import { hasAdminAccess } from "@/lib/auth/permissions"
 import {
   CREATE_MANY_LIMIT,
+  type Actor,
   type BaseRecord,
   type Repository,
   type WritableData,
 } from "@/lib/firebase/repository"
 
+import { exportFieldsOf, exportSchema, pickColumns } from "./export"
 import { buildWorkbook, readWorkbook, type SheetSpec } from "./sheet"
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 const MAX_ERRORS = 100
-
-const exportSchema = z.object({ ids: z.array(z.string()).max(20000) })
 
 function xlsx(content: ArrayBuffer, fileName: string) {
   return new NextResponse(content, {
@@ -29,35 +28,62 @@ function xlsx(content: ArrayBuffer, fileName: string) {
   })
 }
 
+type Access = NonNullable<Parameters<typeof withAuth>[1]>
+
 export function createExcelHandlers<T extends BaseRecord, TInput>(
   spec: SheetSpec<T, TInput>,
   repository: Repository<T>,
-  options?: Pick<NonNullable<Parameters<typeof withAuth>[1]>, "guard">
+  options?: Pick<Access, "guard">
 ) {
   // Bulk import and export are for administrators only.
-  const access = {
+  return createExcelHandlersFor(async () => ({ spec, repository }), {
     authorize: hasAdminAccess,
     forbiddenMessage: "Chỉ quản trị viên mới được nhập, xuất dữ liệu",
     ...options,
-  }
+  })
+}
 
-  // POST export — the records shown in the table, in the same order.
-  const exportRecords = withAuth(async (request) => {
+/**
+ * Same handlers when the sheet and the reachable records depend on the user.
+ * `access` decides who may call them.
+ */
+export function createExcelHandlersFor<T extends BaseRecord, TInput>(
+  resolve: (actor: Actor) => Promise<{
+    spec: SheetSpec<T, TInput>
+    repository: Repository<T>
+  }>,
+  access: Access
+) {
+  // GET export — the fields that can be chosen.
+  const exportFields = withAuth(
+    async (_request, { actor }) =>
+      ok(exportFieldsOf((await resolve(actor)).spec.columns)),
+    access
+  )
+
+  // POST export — the chosen records and fields, in the order sent.
+  const exportRecords = withAuth(async (request, { actor }) => {
+    const { spec, repository } = await resolve(actor)
     const parsed = await parseBody(request, exportSchema)
     if ("response" in parsed) return parsed.response
 
+    const columns = pickColumns(spec.columns, parsed.data.fields)
+    if (!columns) return fail("Trường xuất dữ liệu không hợp lệ", 400)
     const byId = new Map(
       (await repository.list()).map((record) => [record.id, record])
     )
     const records = parsed.data.ids.flatMap((id) => byId.get(id) ?? [])
-    const content = await buildWorkbook(spec, records, { numbered: true })
+    const content = await buildWorkbook({ ...spec, columns }, records, {
+      numbered: true,
+    })
     return xlsx(content, spec.fileName)
   }, access)
 
   // GET import — empty template.
   const template = withAuth(
-    async () =>
-      xlsx(
+    async (_request, { actor }) => {
+      const { spec } = await resolve(actor)
+      return xlsx(
         await buildWorkbook(
           spec.templateInputOnly
             ? { ...spec, columns: spec.columns.filter((c) => c.parse) }
@@ -66,12 +92,14 @@ export function createExcelHandlers<T extends BaseRecord, TInput>(
           { templateRows: CREATE_MANY_LIMIT }
         ),
         `mau-nhap-${spec.fileName}`
-      ),
+      )
+    },
     access
   )
 
   // POST import — all rows are saved, or none.
   const importRecords = withAuth(async (request, { actor }) => {
+    const { spec, repository } = await resolve(actor)
     let file: FormDataEntryValue | null
     let overwrite = false
     try {
@@ -150,5 +178,5 @@ export function createExcelHandlers<T extends BaseRecord, TInput>(
     return ok({ count }, `Đã nhập ${count} dòng`, 201)
   }, access)
 
-  return { exportRecords, template, importRecords }
+  return { exportFields, exportRecords, template, importRecords }
 }

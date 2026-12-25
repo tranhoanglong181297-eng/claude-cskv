@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Download, FileSpreadsheet, Upload } from "lucide-react"
+import { FileSpreadsheet, Upload } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -40,15 +40,12 @@ function save(blob: Blob, fileName: string) {
 export function SectionExcelActions({
   apiUrl,
   section,
-  getIds,
   onImported,
 }: {
   /** e.g. "/api/doi-tuong" */
   apiUrl: string
   /** e.g. "ma_tuy" */
   section: string
-  /** Ids of the rows that match the current filters, in table order. */
-  getIds: () => string[]
   onImported: () => Promise<void>
 }) {
   const url = `${apiUrl}/excel/${section}`
@@ -139,25 +136,6 @@ export function SectionExcelActions({
       >
         <Upload className="h-4 w-4" />
         <span className="hidden lg:block">Nhập Excel</span>
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        className="cursor-pointer"
-        onClick={() =>
-          download(
-            () =>
-              fetch(`${url}/export`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ids: getIds() }),
-              }),
-            `${fileName}.xlsx`
-          )
-        }
-      >
-        <Download className="h-4 w-4" />
-        <span className="hidden lg:block">Xuất Excel</span>
       </Button>
 
       {importing ? (

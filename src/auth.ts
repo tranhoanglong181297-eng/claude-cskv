@@ -3,7 +3,8 @@ import CredentialsProvider from "next-auth/providers/credentials"
 
 import { getUserAuthorization } from "@/lib/auth/user-access"
 
-import { revokeUnlock } from "@/modules/nghi-van/services/nghi-van-access"
+import { caNhanLock } from "@/modules/ca-nhan/services/ca-nhan-access"
+import { nghiVanLock } from "@/modules/nghi-van/services/nghi-van-access"
 
 import { authConfig } from "./auth.config"
 
@@ -95,10 +96,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   events: {
-    // Logging out ends the unlock of the access-code module.
+    // Logging out ends the unlock of every access-code module.
     async signOut(message) {
       if ("token" in message && message.token?.uid) {
-        await revokeUnlock(message.token.uid)
+        await Promise.all([
+          nghiVanLock.revokeUnlock(message.token.uid),
+          caNhanLock.revokeUnlock(message.token.uid),
+        ])
       }
     },
   },
