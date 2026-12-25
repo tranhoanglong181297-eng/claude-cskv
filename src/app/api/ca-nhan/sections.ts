@@ -21,6 +21,7 @@ import {
   giaDinhSheet,
   keKhaiSheet,
   khenThuongSheet,
+  thangCapSheet,
 } from "@/modules/ca-nhan/services/ca-nhan-excel"
 import {
   bangCapOf,
@@ -29,6 +30,7 @@ import {
   keKhaiOf,
   khenThuongOf,
   readDanhMuc,
+  thangCapOf,
 } from "@/modules/ca-nhan/services/ca-nhan-repositories"
 import { oneAtATime } from "@/modules/ca-nhan/services/owned-repository"
 import {
@@ -198,6 +200,11 @@ const sections = {
     repositoryOf: congTacOf,
     sheetOf: async () => congTacSheet,
     noun: "quá trình công tác",
+  }),
+  "thang-cap-bac-ham": createSection({
+    repositoryOf: thangCapOf,
+    sheetOf: async () => thangCapSheet,
+    noun: "quyết định cấp bậc hàm",
   }),
   "bang-cap": createSection({
     repositoryOf: bangCapOf,

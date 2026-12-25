@@ -12,11 +12,14 @@ import { tepListSchema, type TepDinhKem } from "./tep-types"
 export const LOAI_BANG_CAP = [
   { value: "van_bang", label: "Văn bằng" },
   { value: "chung_chi", label: "Chứng chỉ" },
+  { value: "giay_chung_nhan", label: "Giấy chứng nhận" },
 ] as const
 
 export const bangCapInputSchema = z
   .object({
-    loai: z.enum(["van_bang", "chung_chi"], { error: "Vui lòng chọn loại" }),
+    loai: z.enum(["van_bang", "chung_chi", "giay_chung_nhan"], {
+      error: "Vui lòng chọn loại",
+    }),
     ten: requiredText("Tên bằng cấp"),
     chuyenNganh: optionalText("Chuyên ngành"),
     coSoDaoTao: optionalText("Cơ sở đào tạo"),

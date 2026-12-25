@@ -63,6 +63,8 @@ export interface RecordPageProps<
   columns: ColumnDef<TRow>[]
   /** Derive table rows (extra computed properties) from the records. */
   toRows: (records: T[]) => TRow[]
+  /** Shown above the table once the records are loaded. */
+  summary?: (rows: TRow[]) => React.ReactNode
   filters: (rows: TRow[]) => SelectFilter[]
   search?: SearchFilter
   /** Saves this page's table view per user, e.g. "table-doi-tuong". */
@@ -115,6 +117,7 @@ export function RecordPage<
   defaultValues,
   columns,
   toRows,
+  summary,
   filters,
   search,
   persistKey,
@@ -342,6 +345,10 @@ export function RecordPage<
           <p className="text-sm text-destructive">{loadError}</p>
         ) : null}
       </div>
+
+      {summary && !loading && !loadError ? (
+        <div className="px-4 lg:px-6">{summary(rows)}</div>
+      ) : null}
 
       <div className="px-4 lg:px-6">
         <Card>

@@ -38,6 +38,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /ca_nhan_thang_cap/{id} {
+      allow read, write: if false;
+    }
+
     match /ca_nhan_bang_cap/{id} {
       allow read, write: if false;
     }

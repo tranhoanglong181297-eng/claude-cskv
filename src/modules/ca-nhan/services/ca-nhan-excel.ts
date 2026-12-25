@@ -1,4 +1,5 @@
 // SERVER ONLY — Excel files of the personal records.
+import { CAP_BAC_HAM, DIEN_CAP_BAC } from "@/config/cap-bac-ham"
 import { partialDateCellText } from "@/lib/excel/partial-date-column"
 import {
   normalizeText,
@@ -12,6 +13,7 @@ import { parseMoney } from "@/lib/money-input"
 import { updatedAtLabel } from "@/lib/updated-at"
 
 import { tongTaiSan } from "./ke-khai-compare"
+import { ngayDenHan } from "./thang-cap-term"
 import {
   bangCapInputSchema,
   LOAI_BANG_CAP,
@@ -44,6 +46,12 @@ import {
   type KeKhaiInput,
 } from "./types/tai-san-types"
 import type { TepDinhKem } from "./types/tep-types"
+import {
+  HINH_THUC_THANG_CAP,
+  thangCapInputSchema,
+  type ThangCap,
+  type ThangCapInput,
+} from "./types/thang-cap-types"
 import {
   GIOI_TINH,
   thongTinInputSchema,
@@ -145,6 +153,48 @@ export const congTacSheet: SheetSpec<CongTac, CongTacInput> = {
     dateColumn("ngayQuyetDinh", "Ngày quyết định"),
     textColumn("coQuanBanHanh", "Cơ quan ban hành", { width: 28 }),
     textColumn("ghiChu", "Ghi chú", { width: 30 }),
+    tepColumn(),
+    updatedAt(),
+  ],
+}
+
+export const thangCapSheet: SheetSpec<ThangCap, ThangCapInput> = {
+  sheetName: "Thăng cấp bậc hàm",
+  fileName: "thang-cap-bac-ham",
+  schema: thangCapInputSchema,
+  templateInputOnly: true,
+  duplicateKey: (r) => keyOf(r.soQuyetDinh, r.ngayQuyetDinh, r.capBacMoi),
+  columns: [
+    { ...optionColumn<ThangCap>("dien", "Diện", DIEN_CAP_BAC), width: 40 },
+    {
+      ...optionColumn<ThangCap>("hinhThuc", "Hình thức", HINH_THUC_THANG_CAP),
+      width: 24,
+    },
+    optionColumn("capBacCu", "Cấp bậc hàm cũ", CAP_BAC_HAM, {
+      required: false,
+      emptyValue: "",
+    }),
+    optionColumn("capBacMoi", "Cấp bậc hàm mới", CAP_BAC_HAM),
+    textColumn("soQuyetDinh", "Số quyết định", { ...digits, required: true }),
+    dateColumn("ngayQuyetDinh", "Ngày quyết định", { required: true }),
+    textColumn("nguoiKy", "Người/cơ quan ký quyết định", { width: 30 }),
+    dateColumn("ngayHuong", "Ngày hưởng cấp bậc hàm", {
+      required: true,
+      width: 24,
+    }),
+    textColumn("chucVu", "Chức vụ"),
+    textColumn("donVi", "Đơn vị", { width: 28 }),
+    textColumn("lyDo", "Thành tích/lý do", { width: 40 }),
+    dateColumn("ngayDenHanTuNhap", "Ngày đến hạn tự nhập", { width: 22 }),
+    textColumn("lyDoTuNhap", "Lý do tự nhập ngày đến hạn", { width: 30 }),
+    textColumn("ghiChu", "Ghi chú", { width: 30 }),
+    {
+      key: "ngayDenHan",
+      header: "Ngày dự kiến đến hạn",
+      width: 22,
+      asText: true,
+      value: (r) => formatDate(ngayDenHan(r) ?? undefined),
+    },
     tepColumn(),
     updatedAt(),
   ],

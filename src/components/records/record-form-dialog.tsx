@@ -139,7 +139,16 @@ export type FormField = {
   /** Image fields: also accept an image pasted from the clipboard. */
   pasteable?: boolean
   options?: readonly FilterOption[]
+  /**
+   * Select fields: the options offered for the current values (view mode uses
+   * `options`). A choice that is no longer offered is cleared.
+   */
+  optionsWhen?: (values: FormValues) => readonly FilterOption[]
+  /** Select fields: placeholder while `optionsWhen` offers nothing. */
+  emptyOptionsText?: string
   required?: boolean
+  /** Marks the field as required for the current values; the schema checks. */
+  requiredWhen?: (values: FormValues) => boolean
   placeholder?: string
   /** Value the server only lets editors see (view mode shows a notice). */
   restricted?: boolean
@@ -334,6 +343,12 @@ export function RecordFormDialog<TInput>({
           next[field.name] =
             field.type === "switch" ? false : isListLike(field) ? [] : ""
         }
+        if (
+          field.optionsWhen &&
+          !field.optionsWhen(next).some((o) => o.value === next[field.name])
+        ) {
+          next[field.name] = ""
+        }
       }
       return next
     })
@@ -408,6 +423,8 @@ export function RecordFormDialog<TInput>({
     const id = `field-${field.name}`
     const value = values[field.name]
     const invalid = Boolean(errors[field.name])
+    const options = field.optionsWhen?.(values) ?? field.options
+    const required = field.required || field.requiredWhen?.(values)
 
     return (
       <div
@@ -586,7 +603,7 @@ export function RecordFormDialog<TInput>({
               htmlFor={field.type === "location" ? undefined : id}
             >
               {field.label}
-              {field.required ? " *" : ""}
+              {required ? " *" : ""}
             </Label>
             {field.type === "location" ? (
               <LocationField
@@ -622,6 +639,7 @@ export function RecordFormDialog<TInput>({
               <>
               <Select
                 value={String(value)}
+                disabled={options?.length === 0}
                 onValueChange={(next) =>
                   setValue(field.name, next)
                 }
@@ -632,11 +650,17 @@ export function RecordFormDialog<TInput>({
                   aria-invalid={invalid}
                 >
                   <SelectValue
-                    placeholder={field.placeholder ?? "Chọn..."}
+                    placeholder={
+                      (options?.length === 0
+                        ? field.emptyOptionsText
+                        : undefined) ??
+                      field.placeholder ??
+                      "Chọn..."
+                    }
                   />
                 </SelectTrigger>
                 <SelectContent>
-                  {field.options?.map((option) => (
+                  {options?.map((option) => (
                     <SelectItem
                       key={option.value}
                       value={option.value}

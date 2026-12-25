@@ -125,7 +125,7 @@ export function BangCapView() {
   return (
     <RecordPage
       title="Bằng cấp"
-      description="Văn bằng, chứng chỉ của bạn. Chỉ bạn xem được dữ liệu này."
+      description="Văn bằng, chứng chỉ, giấy chứng nhận của bạn. Chỉ bạn xem được dữ liệu này."
       noun="bằng cấp"
       service={bangCapService}
       excelUrl={`/api/ca-nhan/${SLUG}`}

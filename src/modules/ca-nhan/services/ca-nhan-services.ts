@@ -7,12 +7,16 @@ import type { CongTac, CongTacInput } from "./types/cong-tac-types"
 import type { GiaDinh, GiaDinhInput } from "./types/gia-dinh-types"
 import type { KhenThuong, KhenThuongInput } from "./types/khen-thuong-types"
 import type { DanhMucInput, KeKhai, KeKhaiInput } from "./types/tai-san-types"
+import type { ThangCap, ThangCapInput } from "./types/thang-cap-types"
 import type { ThongTin, ThongTinInput } from "./types/thong-tin-types"
 
 const url = (slug: string) => `${CA_NHAN_API}/${slug}`
 
 export const congTacService = createRecordService<CongTac, CongTacInput>(
   url("qua-trinh-cong-tac")
+)
+export const thangCapService = createRecordService<ThangCap, ThangCapInput>(
+  url("thang-cap-bac-ham")
 )
 export const bangCapService = createRecordService<BangCap, BangCapInput>(
   url("bang-cap")

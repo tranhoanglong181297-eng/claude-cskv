@@ -208,6 +208,9 @@ export function khuPhoSheetColumn<
 
 // ---------- writing ----------
 
+/** Hidden sheet with the choices that do not fit an inline list. */
+const LIST_SHEET = "DanhMuc"
+
 /** Records to an .xlsx file; no records = an empty template. */
 export async function buildWorkbook<T, TInput>(
   spec: SheetSpec<T, TInput>,
@@ -246,14 +249,28 @@ export async function buildWorkbook<T, TInput>(
     ])
   })
 
+  // Reading only looks at the first sheet, so the lists do not disturb it.
+  let listSheet: ExcelJS.Worksheet | undefined
+  const listFormula = (labels: string[]) => {
+    const inline = labels.join(",")
+    // Excel splits an inline list at commas and limits it to 255 characters.
+    if (inline.length <= 255 && !labels.some((label) => label.includes(","))) {
+      return `"${inline}"`
+    }
+    listSheet ??= workbook.addWorksheet(LIST_SHEET, { state: "veryHidden" })
+    const column = listSheet.getColumn(listSheet.columnCount + 1)
+    column.values = labels
+    return `${LIST_SHEET}!$${column.letter}$1:$${column.letter}$${labels.length}`
+  }
+
   spec.columns.forEach((column, index) => {
-    if (!column.options) return
-    const list = column.options.map((option) => option.label).join(",")
+    if (!column.options || templateRows === 0) return
+    const formula = listFormula(column.options.map((option) => option.label))
     for (let row = 2; row <= templateRows + 1; row++) {
       sheet.getCell(row, offset + index + 1).dataValidation = {
         type: "list",
         allowBlank: true,
-        formulae: [`"${list}"`],
+        formulae: [formula],
         // Other text is allowed here; the import checks it (former names).
         showErrorMessage: false,
       }
