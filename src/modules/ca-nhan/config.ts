@@ -2,6 +2,7 @@
 export const CA_NHAN_MUC = [
   { slug: "thong-tin", title: "Thông tin cá nhân" },
   { slug: "qua-trinh-cong-tac", title: "Quá trình công tác" },
+  { slug: "xep-loai-hang-nam", title: "Xếp loại hàng năm" },
   { slug: "thang-cap-bac-ham", title: "Thăng cấp bậc hàm" },
   { slug: "bang-cap", title: "Bằng cấp" },
   { slug: "khen-thuong", title: "Hình thức khen thưởng" },

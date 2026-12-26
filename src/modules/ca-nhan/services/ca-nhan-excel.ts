@@ -1,5 +1,6 @@
 // SERVER ONLY — Excel files of the personal records.
 import { CAP_BAC_HAM, DIEN_CAP_BAC } from "@/config/cap-bac-ham"
+import { DANH_HIEU_THI_DUA, XEP_LOAI_CONG_VIEC } from "@/config/xep-loai-hang-nam"
 import { partialDateCellText } from "@/lib/excel/partial-date-column"
 import {
   normalizeText,
@@ -58,6 +59,11 @@ import {
   type ThongTin,
   type ThongTinInput,
 } from "./types/thong-tin-types"
+import {
+  xepLoaiInputSchema,
+  type XepLoai,
+  type XepLoaiInput,
+} from "./types/xep-loai-types"
 
 /** dd/MM/yyyy as text; the schema of the record turns it into a date. */
 const dateColumn = <T>(
@@ -152,6 +158,57 @@ export const congTacSheet: SheetSpec<CongTac, CongTacInput> = {
     textColumn("soQuyetDinh", "Số quyết định", digits),
     dateColumn("ngayQuyetDinh", "Ngày quyết định"),
     textColumn("coQuanBanHanh", "Cơ quan ban hành", { width: 28 }),
+    textColumn("ghiChu", "Ghi chú", { width: 30 }),
+    tepColumn(),
+    updatedAt(),
+  ],
+}
+
+export const xepLoaiSheet: SheetSpec<XepLoai, XepLoaiInput> = {
+  sheetName: "Xếp loại hàng năm",
+  fileName: "xep-loai-hang-nam",
+  schema: xepLoaiInputSchema,
+  templateInputOnly: true,
+  duplicateKey: (r) => String(r.nam),
+  duplicateName: (r) => `xếp loại năm ${r.nam}`,
+  columns: [
+    { ...textColumn("nam", "Năm", { required: true }), value: (r) => r.nam },
+    {
+      ...optionColumn<XepLoai>(
+        "danhHieu",
+        "Danh hiệu thi đua",
+        DANH_HIEU_THI_DUA
+      ),
+      width: 26,
+    },
+    textColumn("soQuyetDinhDanhHieu", "Số quyết định danh hiệu", {
+      ...digits,
+      width: 26,
+    }),
+    dateColumn("ngayQuyetDinhDanhHieu", "Ngày quyết định danh hiệu", {
+      width: 28,
+    }),
+    textColumn("coQuanQuyetDinhDanhHieu", "Cơ quan quyết định danh hiệu", {
+      width: 32,
+    }),
+    {
+      ...optionColumn<XepLoai>(
+        "xepLoai",
+        "Xếp loại công việc",
+        XEP_LOAI_CONG_VIEC
+      ),
+      width: 32,
+    },
+    textColumn("soQuyetDinhXepLoai", "Số quyết định xếp loại", {
+      ...digits,
+      width: 26,
+    }),
+    dateColumn("ngayQuyetDinhXepLoai", "Ngày quyết định xếp loại", {
+      width: 28,
+    }),
+    textColumn("coQuanQuyetDinhXepLoai", "Cơ quan quyết định xếp loại", {
+      width: 32,
+    }),
     textColumn("ghiChu", "Ghi chú", { width: 30 }),
     tepColumn(),
     updatedAt(),

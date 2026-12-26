@@ -95,6 +95,8 @@ export type SheetSpec<T, TInput> = {
   schema: z.ZodType<TInput>
   /** Two records with the same key are the same thing; null = never. */
   duplicateKey: (record: T | TInput) => string | null
+  /** Names the repeated thing in the duplicate errors of the import. */
+  duplicateName?: (record: TInput) => string
   /** Columns merged into one property when a row is read. */
   combined?: CombinedColumns
   /** Leave export-only columns out of the import template. */

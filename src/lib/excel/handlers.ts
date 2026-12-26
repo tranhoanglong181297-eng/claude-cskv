@@ -1,5 +1,5 @@
 // SERVER ONLY — API handlers for Excel export, template and import.
-import { NextResponse } from "next/server"
+import { NextResponse, type NextRequest } from "next/server"
 
 import { fail, ok, parseBody, withAuth } from "@/lib/api/route-helpers"
 import { hasAdminAccess } from "@/lib/auth/permissions"
@@ -52,7 +52,13 @@ export function createExcelHandlersFor<T extends BaseRecord, TInput>(
     spec: SheetSpec<T, TInput>
     repository: Repository<T>
   }>,
-  access: Access
+  access: Access,
+  /** Runs an import apart from the user's other writes, so that its duplicate
+   * check stays true until the rows are saved. */
+  exclusively: (
+    uid: string,
+    run: () => Promise<NextResponse>
+  ) => Promise<NextResponse> = (_uid, run) => run()
 ) {
   // GET export — the fields that can be chosen.
   const exportFields = withAuth(
@@ -98,7 +104,7 @@ export function createExcelHandlersFor<T extends BaseRecord, TInput>(
   )
 
   // POST import — all rows are saved, or none.
-  const importRecords = withAuth(async (request, { actor }) => {
+  const runImport = async (request: NextRequest, actor: Actor) => {
     const { spec, repository } = await resolve(actor)
     let file: FormDataEntryValue | null
     let overwrite = false
@@ -138,14 +144,15 @@ export function createExcelHandlersFor<T extends BaseRecord, TInput>(
         continue
       }
       const id = existing.get(key)
+      const name = spec.duplicateName ? `${spec.duplicateName(data)} ` : ""
       if (seen.has(key)) {
-        errors.push(`Dòng ${row}: trùng với dòng ${seen.get(key)}`)
+        errors.push(`Dòng ${row}: ${name}trùng với dòng ${seen.get(key)}`)
       } else if (id === undefined) {
         added.push(data)
       } else if (spec.replace) {
         replaced.push({ id, data })
       } else {
-        errors.push(`Dòng ${row}: đã có trong danh sách`)
+        errors.push(`Dòng ${row}: ${name}đã có trong danh sách`)
       }
       seen.set(key, row)
     }
@@ -176,7 +183,12 @@ export function createExcelHandlersFor<T extends BaseRecord, TInput>(
       if (await repository.update(id, prepare(data), actor)) count++
     }
     return ok({ count }, `Đã nhập ${count} dòng`, 201)
-  }, access)
+  }
+  const importRecords = withAuth(
+    (request, { actor }) =>
+      exclusively(actor.uid, () => runImport(request, actor)),
+    access
+  )
 
   return { exportFields, exportRecords, template, importRecords }
 }

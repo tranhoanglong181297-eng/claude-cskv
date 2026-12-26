@@ -22,6 +22,7 @@ import {
   keKhaiSheet,
   khenThuongSheet,
   thangCapSheet,
+  xepLoaiSheet,
 } from "@/modules/ca-nhan/services/ca-nhan-excel"
 import {
   bangCapOf,
@@ -31,6 +32,7 @@ import {
   khenThuongOf,
   readDanhMuc,
   thangCapOf,
+  xepLoaiOf,
 } from "@/modules/ca-nhan/services/ca-nhan-repositories"
 import { oneAtATime } from "@/modules/ca-nhan/services/owned-repository"
 import {
@@ -43,6 +45,7 @@ import type {
   TepDinhKem,
   TepInput,
 } from "@/modules/ca-nhan/services/types/tep-types"
+import type { XepLoaiInput } from "@/modules/ca-nhan/services/types/xep-loai-types"
 
 type Params = { muc: string; id: string; tepId: string }
 
@@ -148,7 +151,8 @@ function createSection<
       spec: await sheetOf(actor.uid),
       repository: repositoryOf(actor.uid),
     }),
-    access
+    access,
+    oneAtATime
   )
 
   const run =
@@ -195,11 +199,29 @@ async function checkKeKhai(
     : null
 }
 
+/** One record per year. */
+async function checkXepLoai(
+  input: XepLoaiInput,
+  uid: string,
+  id?: string
+): Promise<ApiErrors | null> {
+  const records = await xepLoaiOf(uid).list()
+  return records.some((record) => record.nam === input.nam && record.id !== id)
+    ? { nam: [`Đã có xếp loại năm ${input.nam}`] }
+    : null
+}
+
 const sections = {
   "qua-trinh-cong-tac": createSection({
     repositoryOf: congTacOf,
     sheetOf: async () => congTacSheet,
     noun: "quá trình công tác",
+  }),
+  "xep-loai-hang-nam": createSection({
+    repositoryOf: xepLoaiOf,
+    sheetOf: async () => xepLoaiSheet,
+    noun: "xếp loại hàng năm",
+    check: checkXepLoai,
   }),
   "thang-cap-bac-ham": createSection({
     repositoryOf: thangCapOf,

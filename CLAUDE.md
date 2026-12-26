@@ -145,11 +145,15 @@ Dữ liệu địa bàn: **doi-tuong** (xem: mọi tài khoản đăng nhập; t
 
 - Danh sách cấp bậc, diện và thời hạn thăng cấp khai báo **một chỗ duy nhất**: `src/config/cap-bac-ham.ts`. Cách tính ngày: `src/modules/ca-nhan/services/thang-cap-term.ts`.
 
+### Xếp loại hàng năm
+
+- Danh hiệu thi đua và xếp loại công việc khai báo **một chỗ duy nhất**: `src/config/xep-loai-hang-nam.ts`. Mỗi người một bản ghi mỗi năm.
+
 ### Mục có khóa mã truy cập
 
 - Dùng chung `src/lib/access-lock/` (server) và `src/components/access-lock/` (giao diện). Mỗi mục gọi `createAccessLock` với collection và cookie **riêng**; mọi route dữ liệu phải có `guard: requireUnlock`; thêm `revokeUnlock` vào sự kiện `signOut` trong `src/auth.ts`.
 - **nghi-van**: một mã chung do admin đặt. **ca-nhan**: mỗi người tự đặt mã của mình.
-- **ca-nhan** (7 trang, API `/api/ca-nhan/**`): chỉ chủ sở hữu xem được, kể cả admin cũng không. Luôn truy cập qua `createOwnedRepository` (lọc theo `ownerUid`, nhật ký không ghi nội dung). Không đưa dữ liệu này vào dashboard, tìm kiếm hay báo cáo chung. Bộ lọc có dữ liệu riêng tư dùng `transient: true` (không lưu, không lên URL).
+- **ca-nhan** (8 trang, API `/api/ca-nhan/**`): chỉ chủ sở hữu xem được, kể cả admin cũng không. Luôn truy cập qua `createOwnedRepository` (lọc theo `ownerUid`, nhật ký không ghi nội dung). Không đưa dữ liệu này vào dashboard, tìm kiếm hay báo cáo chung. Bộ lọc có dữ liệu riêng tư dùng `transient: true` (không lưu, không lên URL).
 
 ### Trạng thái hiển thị theo tài khoản
 

@@ -14,6 +14,7 @@ import {
 } from "./types/tai-san-types"
 import type { ThangCap } from "./types/thang-cap-types"
 import type { ThongTin } from "./types/thong-tin-types"
+import type { XepLoai } from "./types/xep-loai-types"
 
 /** One record per user. */
 export const thongTinOf = createOwnedRepository<ThongTin>("ca_nhan_thong_tin")
@@ -21,6 +22,8 @@ export const thongTinOf = createOwnedRepository<ThongTin>("ca_nhan_thong_tin")
 export const danhMucOf = createOwnedRepository<DanhMuc>("ca_nhan_danh_muc")
 
 export const congTacOf = createOwnedRepository<CongTac>("ca_nhan_cong_tac")
+/** One record per user and year. */
+export const xepLoaiOf = createOwnedRepository<XepLoai>("ca_nhan_xep_loai")
 export const thangCapOf = createOwnedRepository<ThangCap>("ca_nhan_thang_cap")
 export const bangCapOf = createOwnedRepository<BangCap>("ca_nhan_bang_cap")
 export const khenThuongOf =
