@@ -84,7 +84,7 @@ export const navGroups: NavGroup[] = [
       { title: "Dân cư", url: "/dan-cu", icon: House },
       { title: "BĐH Khu phố", url: "/ban-dieu-hanh", icon: UsersRound },
       {
-        title: "Cá nhân",
+        title: "Personal",
         url: "/ca-nhan",
         icon: IdCard,
         items: CA_NHAN_MUC.map((muc) => ({

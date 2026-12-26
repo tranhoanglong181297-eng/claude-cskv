@@ -22,7 +22,7 @@ export function CaNhanGate({ children }: { children: React.ReactNode }) {
   return (
     <AccessGate
       url={`${CA_NHAN_API}/unlock`}
-      title="Cá nhân"
+      title="Personal"
       renderSetup={(onSaved) => <CaNhanCodeCard onSaved={onSaved} />}
     >
       {children}
