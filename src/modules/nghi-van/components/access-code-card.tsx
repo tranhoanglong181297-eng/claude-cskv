@@ -8,7 +8,7 @@ export function AccessCodeCard() {
     <SharedAccessCodeCard
       url="/api/admin/nghi-van-code"
       title="Mã truy cập mục nghi vấn"
-      description="Một mã dùng chung để mở mục “Người, tụ điểm nghi vấn”. Đổi mã sẽ khóa ngay mọi phiên đang mở."
+      description="Một mã dùng chung để mở mục “Người, tụ điểm nghi vấn” và mục “Pandora”. Đổi mã sẽ khóa ngay mọi phiên đang mở."
     />
   )
 }

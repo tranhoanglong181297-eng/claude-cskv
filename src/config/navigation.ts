@@ -1,4 +1,5 @@
 import {
+  FolderLock,
   House,
   IdCard,
   UsersRound,
@@ -92,6 +93,7 @@ export const navGroups: NavGroup[] = [
           url: `/ca-nhan/${muc.slug}`,
         })),
       },
+      { title: "Pandora", url: "/pandora", icon: FolderLock },
     ],
   },
   {

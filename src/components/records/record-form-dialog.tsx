@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import type { FilterOption } from "@/components/data-table/toolbar"
 import {
@@ -166,6 +167,9 @@ export type FormField = {
   clearable?: boolean
   /** Consecutive fields with the same key are shown on one row. */
   row?: string
+  /** Name of the tab holding this field; fields without one stay above the
+   * tabs. */
+  tab?: string
   /** Heading shown above this field, to label a group of fields. */
   section?: string
   /** Number fields: submit null (not undefined) when empty, so clearing saves. */
@@ -175,6 +179,8 @@ export type FormField = {
   maxLength?: number
   /** Shown only in view mode, never in the form. */
   viewOnly?: boolean
+  /** While editing this saved record, the field is shown but not editable. */
+  readOnlyWhen?: (record: Record<string, unknown>) => boolean
 }
 
 interface RecordFormDialogProps<TInput> {
@@ -191,6 +197,8 @@ interface RecordFormDialogProps<TInput> {
   canEdit?: boolean
   /** View mode: "Sửa" calls this instead of editing in this dialog. */
   onEdit?: () => void
+  /** View mode: no "Sửa" for this record, whatever the user may edit. */
+  locked?: boolean
   /** View mode: extra buttons next to "Sửa" and "Đóng". */
   extraActions?: React.ReactNode
   className?: string
@@ -323,6 +331,7 @@ export function RecordFormDialog<TInput>({
   onClose,
   viewTitle,
   canEdit = false,
+  locked = false,
   onEdit,
   extraActions,
   className,
@@ -332,6 +341,24 @@ export function RecordFormDialog<TInput>({
     toFormValues(fields, initialValues)
   )
   const [errors, setErrors] = useState<Record<string, string>>({})
+  // View mode lists every field, also those the form currently hides.
+  const visibleFields = fields.filter((field) =>
+    isViewing
+      ? !field.hideInView || (field.visibleWhen?.(values) ?? true)
+      : !field.viewOnly && (field.visibleWhen?.(values) ?? true)
+  )
+  // A tab without visible fields is not offered.
+  const tabs = [...new Set(visibleFields.flatMap((field) => field.tab ?? []))]
+  const [chosenTab, setActiveTab] = useState("")
+  const activeTab = tabs.includes(chosenTab) ? chosenTab : tabs[0]
+
+  /** Show the errors, opening the tab of the first one if none is in sight. */
+  function showErrors(next: Record<string, string>) {
+    setErrors(next)
+    const wrong = fields.filter((field) => next[field.name])
+    if (wrong.some((field) => !field.tab || field.tab === activeTab)) return
+    if (wrong[0]?.tab) setActiveTab(wrong[0].tab)
+  }
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Fields that become hidden are cleared, so no stale value is submitted.
@@ -397,7 +424,7 @@ export function RecordFormDialog<TInput>({
         const key = String(issue.path[0])
         next[key] ??= issue.message
       }
-      setErrors(next)
+      showErrors(next)
       return
     }
 
@@ -413,7 +440,7 @@ export function RecordFormDialog<TInput>({
           if (messages?.[0]) next[key] = messages[0]
         }
       }
-      setErrors(next)
+      showErrors(next)
     } finally {
       setIsSubmitting(false)
     }
@@ -421,6 +448,7 @@ export function RecordFormDialog<TInput>({
 
   function renderField(field: FormField) {
     const id = `field-${field.name}`
+    const viewing = isViewing || Boolean(field.readOnlyWhen?.(initialValues))
     const value = values[field.name]
     const invalid = Boolean(errors[field.name])
     const options = field.optionsWhen?.(values) ?? field.options
@@ -437,13 +465,13 @@ export function RecordFormDialog<TInput>({
             <Input
               id={id}
               readOnly
-              tabIndex={isViewing ? undefined : -1}
-              className={cn(!isViewing && "bg-muted")}
+              tabIndex={viewing ? undefined : -1}
+              className={cn(!viewing && "bg-muted")}
               value={field.compute!(values, initialValues) || EMPTY}
             />
           </>
         ) : field.type === "multiselect" ? (
-          isViewing ? (
+          viewing ? (
             <MultiCheckView
               label={field.label}
               options={field.options ?? []}
@@ -466,7 +494,7 @@ export function RecordFormDialog<TInput>({
             </>
           )
         ) : field.type === "optionentries" ? (
-          isViewing ? (
+          viewing ? (
             <OptionEntriesView
               label={field.label}
               options={field.options ?? []}
@@ -495,7 +523,7 @@ export function RecordFormDialog<TInput>({
             id,
             label: field.label,
             value: value as ListItem[],
-            viewing: isViewing,
+            viewing,
             canEdit,
             record: initialValues,
             values,
@@ -509,7 +537,7 @@ export function RecordFormDialog<TInput>({
         ) : field.type === "images" ? (
           <>
             <Label htmlFor={id}>{field.label}</Label>
-            {isViewing ? (
+            {viewing ? (
               field.restricted && !canEdit ? (
                 <Input id={id} readOnly value={RESTRICTED} />
               ) : (
@@ -542,7 +570,7 @@ export function RecordFormDialog<TInput>({
             )}
           </>
         ) : field.type === "phones" ? (
-          isViewing ? (
+          viewing ? (
             <PhoneListView label={field.label} rows={value as ListItem[]} />
           ) : (
             <PhoneListField
@@ -557,7 +585,7 @@ export function RecordFormDialog<TInput>({
             />
           )
         ) : field.type === "list" ? (
-          isViewing ? (
+          viewing ? (
             <ListView
               label={field.label}
               itemFields={field.itemFields!}
@@ -574,7 +602,7 @@ export function RecordFormDialog<TInput>({
               onChange={(next) => setValue(field.name, next)}
             />
           )
-        ) : isViewing && field.type !== "switch" ? (
+        ) : viewing && field.type !== "switch" ? (
           <>
             <Label htmlFor={id}>{field.label}</Label>
             <FieldView
@@ -590,7 +618,7 @@ export function RecordFormDialog<TInput>({
             <Switch
               id={id}
               checked={Boolean(value)}
-              disabled={isViewing}
+              disabled={viewing}
               onCheckedChange={(checked) =>
                 setValue(field.name, checked)
               }
@@ -739,12 +767,6 @@ export function RecordFormDialog<TInput>({
     )
   }
 
-  // View mode lists every field, also those the form currently hides.
-  const visibleFields = fields.filter((field) =>
-    isViewing
-      ? !field.hideInView || (field.visibleWhen?.(values) ?? true)
-      : !field.viewOnly && (field.visibleWhen?.(values) ?? true)
-  )
   const portrait = visibleFields.find(
     (field) => field.header && field.type === "image"
   )
@@ -752,8 +774,8 @@ export function RecordFormDialog<TInput>({
     (field) => field.header && field !== portrait
   )
   // Fields sharing a `row` key are rendered together on one line.
-  const gridItems = visibleFields
-    .filter((field) => !field.header)
+  const toGridItems = (tab?: string) => visibleFields
+    .filter((field) => !field.header && field.tab === tab)
     .reduce<(FormField | FormField[])[]>((items, field) => {
       const last = items[items.length - 1]
       if (field.row && Array.isArray(last) && last[0].row === field.row) {
@@ -805,8 +827,29 @@ export function RecordFormDialog<TInput>({
             </div>
           ) : null}
 
+          {[undefined, ...(activeTab ? [activeTab] : [])].map((tab) => (
+          <Fragment key={tab ?? "main"}>
+          {tab ? (
+            <Tabs value={tab} onValueChange={setActiveTab}>
+              <TabsList className="h-auto! w-full flex-wrap justify-start">
+                {tabs.map((name) => (
+                  <TabsTrigger
+                    key={name}
+                    value={name}
+                    className={cn(
+                      "cursor-pointer",
+                      fields.some((f) => f.tab === name && errors[f.name]) &&
+                        "text-destructive!"
+                    )}
+                  >
+                    {name}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          ) : null}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {gridItems.map((item) => {
+            {toGridItems(tab).map((item) => {
               const first = Array.isArray(item) ? item[0] : item
               const heading = first.section ? (
                 <p
@@ -833,6 +876,8 @@ export function RecordFormDialog<TInput>({
               )
             })}
           </div>
+          </Fragment>
+          ))}
 
           {/* Keys stop React from turning the clicked "Sửa" into "Lưu",
               which would submit the form on the same click. */}
@@ -840,7 +885,7 @@ export function RecordFormDialog<TInput>({
             {isViewing ? (
               <>
                 {extraActions}
-                {canEdit ? (
+                {canEdit && !locked ? (
                   <Button
                     key="edit"
                     type="button"

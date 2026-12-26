@@ -1,0 +1,52 @@
+// Fictitious sample records (mock mode only).
+import type { Pandora } from "./types/pandora-types"
+
+export const pandoraMockData: Pandora[] = [
+  {
+    id: "pd-001",
+    doiTuong: [{ doiTuongId: "dt-001", ten: "" }],
+    khuPho: "an_loc",
+    canCu: "HS-MẪU-001",
+    mucDich: "Hồ sơ mẫu để kiểm tra phần mềm.",
+    canBo: "Cán bộ mẫu",
+    ngayRaSoat: "2027-03-31",
+    hoTen: "Nguyễn Văn Hùng (mẫu)",
+    ngaySinh: "1992",
+    gioiTinh: "nam",
+    soCccd: "000000000001",
+    ngheNghiep: "Lao động tự do",
+    truongTuyChinh: [{ ten: "Nhóm máu", giaTri: "O" }],
+    giaDinh: [{ hoTen: "Nguyễn Văn B (mẫu)", moiQuanHe: "Anh ruột", ghiChu: "" }],
+    soThich: "Đá bóng",
+    hinhAnh: [],
+    dienBien: [
+      {
+        id: "db-001",
+        ngay: "2026-12-01",
+        noiDung: "Nội dung mẫu, không có thật.",
+        nguon: "Dữ liệu mẫu",
+        trangThai: "chua_xac_minh",
+        nguoiNhap: "mau@example.com",
+      },
+    ],
+  },
+  {
+    id: "pd-002",
+    loaiHoSo: "vu_viec",
+    soVuViec: "VV-MẪU-001",
+    vaiTro: "nhan_chung",
+    trangThai: "cho_duyet",
+    lichSu: [],
+    createdBy: "nguoi-tao-mau",
+    nguoiTao: "mau@example.com",
+    doiTuong: [],
+    khuPho: "an_loc",
+    canCu: "QĐ-MẪU-001",
+    mucDich: "Hồ sơ mẫu để kiểm tra bước phê duyệt.",
+    canBo: "Cán bộ mẫu",
+    ngayRaSoat: "2027-06-30",
+    hoTen: "Trần Thị Mẫu",
+    soDienThoai: "0900000000",
+    dienBien: [],
+  },
+]

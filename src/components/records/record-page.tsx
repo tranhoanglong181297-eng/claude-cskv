@@ -52,8 +52,9 @@ export interface RecordPageProps<
   /** Lower-case noun used in buttons and messages, e.g. "đối tượng". */
   noun: string
   service: RecordService<T, TInput>
-  /** API base of the list; enables Excel import and "Xuất dữ liệu" for admins. */
-  excelUrl: string
+  /** API base of the list; enables Excel import and "Xuất dữ liệu" for admins.
+   * Omit for a module without Excel. */
+  excelUrl?: string
   /** Column holding the sub-section; filtering on it switches to that
    * sub-section's own Excel file. */
   excelSectionColumn?: string
@@ -84,6 +85,8 @@ export interface RecordPageProps<
   /** Extra classes of the form dialog, e.g. a larger width. */
   dialogClassName?: string
   recordLabel: (record: T) => string
+  /** Records for which this is false offer no "Sửa" (default: all do). */
+  isEditable?: (record: T) => boolean
   /** Make one column open the record read-only in the form dialog. */
   view?: { columnId: string; title: string }
   /** Extra classes for a table row, e.g. to highlight it. */
@@ -129,6 +132,7 @@ export function RecordPage<
   toolbarActions,
   dialogClassName,
   recordLabel,
+  isEditable,
   view,
   rowClassName,
   viewInMenu,
@@ -300,9 +304,13 @@ export function RecordPage<
                   Xem chi tiết
                 </DropdownMenuItem>
               ) : null}
-              <DropdownMenuItem onClick={() => setDialog({ record: row.original })}>
-                Sửa
-              </DropdownMenuItem>
+              {isEditable?.(row.original) === false ? null : (
+                <DropdownMenuItem
+                  onClick={() => setDialog({ record: row.original })}
+                >
+                  Sửa
+                </DropdownMenuItem>
+              )}
               {canManage ? (
                 <DropdownMenuItem
                   variant="destructive"
@@ -316,7 +324,7 @@ export function RecordPage<
         ),
       },
     ]
-  }, [canWrite, canManage, columns, view, viewInMenu])
+  }, [canWrite, canManage, columns, view, viewInMenu, isEditable])
 
   // The chosen sub-section. Only the form's own types have a file of their
   // own, not e.g. "unclassified".
@@ -360,7 +368,7 @@ export function RecordPage<
             ) : (
               <DataTable
                 // Ticked rows are only used by the export.
-                selectable={canManage}
+                selectable={canManage && Boolean(excelUrl)}
                 getRowId={(row) => row.id}
                 // Without data, saved values cannot be checked.
                 persistKey={loadError ? undefined : persistKey}
@@ -380,7 +388,7 @@ export function RecordPage<
                     actions={
                       <>
                         {toolbarActions}
-                        {canManage ? (
+                        {canManage && excelUrl ? (
                           <>
                             <RecordExcelActions
                               apiUrl={excelUrl}
@@ -420,6 +428,9 @@ export function RecordPage<
           title={dialog.record === "new" ? `Thêm ${noun}` : `Sửa ${noun}`}
           viewTitle={dialog.viewing ? view?.title : undefined}
           canEdit={canWrite}
+          locked={
+            dialog.record !== "new" && isEditable?.(dialog.record) === false
+          }
           className={dialogClassName}
           fields={fields}
           schema={schema}

@@ -28,6 +28,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // "Pandora": confidential profiles of subjects.
+    match /pandora/{id} {
+      allow read, write: if false;
+    }
+
+    // Their photos, stored in chunks (served only by the admin-only API).
+    match /pandora_anh/{id} {
+      allow read, write: if false;
+    }
+
+    // Unlock sessions of that module.
+    match /pandora_access/{id} {
+      allow read, write: if false;
+    }
+
     // "Cá nhân": personal records, readable only by their owner through the
     // password-protected API (ca_nhan_*).
     match /ca_nhan_thong_tin/{id} {

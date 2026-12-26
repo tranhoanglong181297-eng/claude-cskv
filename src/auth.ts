@@ -5,6 +5,7 @@ import { getUserAuthorization } from "@/lib/auth/user-access"
 
 import { caNhanLock } from "@/modules/ca-nhan/services/ca-nhan-access"
 import { nghiVanLock } from "@/modules/nghi-van/services/nghi-van-access"
+import { pandoraLock } from "@/modules/pandora/services/pandora-access"
 
 import { authConfig } from "./auth.config"
 
@@ -102,6 +103,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         await Promise.all([
           nghiVanLock.revokeUnlock(message.token.uid),
           caNhanLock.revokeUnlock(message.token.uid),
+          pandoraLock.revokeUnlock(message.token.uid),
         ])
       }
     },

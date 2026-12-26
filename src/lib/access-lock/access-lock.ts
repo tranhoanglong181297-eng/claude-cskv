@@ -79,9 +79,15 @@ export function createAccessLock({
   cookie,
   cookiePath,
   codeId,
+  codeCollection = collection,
 }: {
   /** Closed to browsers in firestore.rules. */
   collection: string
+  /**
+   * Set to use the code of another module. The failed attempts are shared with
+   * it too; the unlock session stays separate.
+   */
+  codeCollection?: string
   cookie: string
   /** The cookie is only sent to this module's API. */
   cookiePath: string
@@ -90,8 +96,11 @@ export function createAccessLock({
 }) {
   // ---------- storage ----------
 
-  const mockId = (id: string) => `${collection}/${id}`
-  const docRef = (id: string) => getAdminDb().collection(collection).doc(id)
+  const collectionOf = (id: string) =>
+    id.startsWith("session_") ? collection : codeCollection
+  const mockId = (id: string) => `${collectionOf(id)}/${id}`
+  const docRef = (id: string) =>
+    getAdminDb().collection(collectionOf(id)).doc(id)
 
   async function read<T extends object>(id: string): Promise<T | null> {
     if (isMockDataMode()) {

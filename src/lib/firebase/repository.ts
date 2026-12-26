@@ -58,6 +58,10 @@ export type AuditAction =
   | "delete"
   | "seed"
   | "unlock_failed"
+  /** Decisions on a record (see updateWith). */
+  | "approve"
+  | "extend"
+  | "close"
 
 export type AuditLog = {
   id: string
@@ -97,12 +101,14 @@ export type Repository<T extends BaseRecord> = {
    * Atomic read-modify-write: `compute` sees the stored record and returns the
    * patch to write, so two concurrent calls never act on the same state.
    * `compute` may throw to abort; the error is passed on unchanged.
-   * Returns null if the record does not exist.
+   * Returns null if the record does not exist. `action` is what the audit log
+   * calls the change (default "update").
    */
   updateWith(
     id: string,
     compute: (before: T) => Partial<WritableData<T>>,
-    actor: Actor
+    actor: Actor,
+    action?: AuditAction
   ): Promise<T | null>
   /** Soft delete. Returns false if the record does not exist. */
   remove(id: string, actor: Actor): Promise<boolean>
@@ -370,7 +376,7 @@ export function createRepository<T extends BaseRecord>(options: {
       return structuredClone(after) as T
     },
 
-    async updateWith(id, compute, actor) {
+    async updateWith(id, compute, actor, action = "update") {
       const collection = getMockCollection(name, initialData)
       const before = collection.get(id)
       if (!before || before.isDeleted) return null
@@ -386,7 +392,7 @@ export function createRepository<T extends BaseRecord>(options: {
       await audit({
         collection: name,
         docId: id,
-        action: "update",
+        action,
         before,
         after,
         userId: actor.uid,
@@ -526,7 +532,7 @@ export function createRepository<T extends BaseRecord>(options: {
       return after
     },
 
-    async updateWith(id, compute, actor) {
+    async updateWith(id, compute, actor, action = "update") {
       const docRef = ref().doc(id)
       const before = await getAdminDb().runTransaction(async (transaction) => {
         const doc = await transaction.get(docRef)
@@ -546,7 +552,7 @@ export function createRepository<T extends BaseRecord>(options: {
       await audit({
         collection: name,
         docId: id,
-        action: "update",
+        action,
         before,
         after,
         userId: actor.uid,
@@ -589,7 +595,8 @@ export function createRepository<T extends BaseRecord>(options: {
     create: (data, actor) => pick().create(data, actor),
     createMany: (items, actor) => pick().createMany(items, actor),
     update: (id, patch, actor) => pick().update(id, patch, actor),
-    updateWith: (id, compute, actor) => pick().updateWith(id, compute, actor),
+    updateWith: (id, compute, actor, action) =>
+      pick().updateWith(id, compute, actor, action),
     remove: (id, actor) => pick().remove(id, actor),
   }
 }
